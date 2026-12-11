@@ -4,7 +4,7 @@ controllers:
       app:
         image:
           repository: lscr.io/linuxserver/tautulli
-          tag: v2.19.1-ls253
+          tag: v2.19.2-ls256
         env:
           PUID: "1000"
           PGID: "1000"
