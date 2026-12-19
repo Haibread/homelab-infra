@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   sources:
-  - repoURL: https://istio-release.storage.googleapis.com/charts
+  - repoURL: https://blob.istio.io/istio-release/charts
     targetRevision: "1.30.9"
     chart: ambient
       #valueFiles:
