@@ -39,8 +39,11 @@ servers:
   # Serves a /metrics endpoint on :9153, required for serviceMonitor
   - name: prometheus
     parameters: 0.0.0.0:9153
+  # No /etc/resolv.conf upstream: it leads through kube-dns to the node's
+  # resolvers, and a node that lists 172.16.111.20 sends the query back here,
+  # which the loop plugin turns into a fatal crash at startup.
   - name: forward
-    parameters: . 10.0.10.1 192.168.0.1 /etc/resolv.conf
+    parameters: . 10.0.10.1 192.168.0.1
   - name: cache
     parameters: 30
   - name: loop
