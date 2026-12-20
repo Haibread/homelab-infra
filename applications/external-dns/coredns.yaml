@@ -7,7 +7,7 @@ spec:
   project: default
   sources:
   - repoURL: https://coredns.github.io/helm
-    targetRevision: "1.50.8"
+    targetRevision: "1.50.10"
     chart: coredns
     helm:
       valueFiles:
