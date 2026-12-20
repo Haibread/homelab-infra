@@ -24,6 +24,14 @@ repos:
     hooks:
       - id: actionlint
 
+  - repo: https://github.com/renovatebot/pre-commit-hooks
+    rev: 92294954fc8de33829d589d1788f483e76763ef3  # frozen: 45.44.5
+    hooks:
+      - id: renovate-config-validator
+        args:
+          - --strict
+          - --no-global
+
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:

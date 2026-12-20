@@ -3,13 +3,18 @@
   "extends": [
     "config:recommended"
   ],
+  "dependencyDashboard": {
+    "enabled": false
+  },
   "vulnerabilityAlerts": {
     "enabled": true,
-    "labels": ["security"],
     "minimumReleaseAge": null,
     "schedule": ["at any time"]
   },
   "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "minimumReleaseAge": "3 days",
+  "addLabels": ["renovate"],
   "argocd": {
     "managerFilePatterns": [
       "/^applications/.+\\.yaml$/",
@@ -83,14 +88,10 @@
       ]
     },
     {
-      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
-      "automerge": true,
-      "platformAutomerge": true
-    },
-    {
-      "description": "Ceph daemon image upgrades walk the mons, mgrs and OSDs in sequence and need a healthy cluster to start from, so they are sequenced by hand instead of landing on their own.",
-      "matchPackageNames": ["quay.io/ceph/ceph"],
-      "automerge": false
+      "description": "quay.io and Docker Hub official images over 1000 tags (redis) expose no release timestamp, so minimumReleaseAge would hold their updates pending forever; their own publication is the delay.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["quay.io/**", "redis", "docker.io/library/redis"],
+      "minimumReleaseAge": null
     }
   ]
 }
