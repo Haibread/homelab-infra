@@ -7,7 +7,7 @@ spec:
   project: default
   sources:
   - repoURL: https://blob.istio.io/istio-release/charts
-    targetRevision: "1.30.9"
+    targetRevision: "1.32.2"
     chart: ambient
       #valueFiles:
       #- $values/values/istio-system/istio/base/values.yaml
