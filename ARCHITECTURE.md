@@ -149,6 +149,24 @@ flowchart LR
   account to its first visitor.
 - **No outpost.** Applications speak OIDC, which needs none. authentik
   therefore has no Kubernetes credentials.
+- **The gateway logs users in for the applications that cannot.** A
+  `SecurityPolicy` on the application's public route makes Envoy its OIDC
+  client; the application receives only requests that passed. It uses the
+  policy's OIDC support rather than its external authorization, of which there
+  is a single slot.
+- **Each application is its own OIDC client, open to one authentik group.** The
+  clients and the groups are in the same blueprints file. Who belongs to a group
+  is set in the admin interface, because this repository is public.
+- **Access is checked again every 12 hours**, when the gateway's session ends
+  and the browser goes back to authentik, without a prompt while the user is
+  still logged in there. The session is not renewed by a refresh token:
+  authentik does not check the group on a refresh, so a removed user would stay
+  in.
+- **Envoy fetches the tokens from the authentik Service**, not from
+  `auth.basget.io`, so a login does not depend on how the cluster resolves or
+  reaches its own public address.
+- **A client secret is one Secret in the `authentik` namespace**, read by the
+  worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`.
 - **PostgreSQL also holds the cache, the sessions and the task queue**, so
   authentik is down when its database is, and there is no other store to run.
 
@@ -158,6 +176,10 @@ flowchart LR
   `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
   both.
 - Users manage their account from the LAN only.
+- The gateway's login covers the public route alone. On the LAN, an application
+  is only as protected as it is by itself.
+- A client that is not a browser, such as a mobile application calling an API,
+  cannot pass the gateway's login.
 - Files cannot be uploaded to authentik, which has no volume. Icons are given
   by URL.
 

@@ -4,6 +4,8 @@
 #                            authentik's own `hash_password` needs a database:
 #     docker run --rm -i --entrypoint python ghcr.io/goauthentik/server:2026.11.1 -c \
 #       'from django.conf import settings; settings.configure(); from django.contrib.auth.hashers import make_password; print(make_password(input()))'
+# Each application of the applications blueprint also needs its Secret, before
+# the worker starts: `oidc-<application>`, with a random `client-secret`.
 authentik:
   web:
     base_url: https://auth.basget.io

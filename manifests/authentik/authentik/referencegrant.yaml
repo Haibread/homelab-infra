@@ -1,0 +1,19 @@
+# Envoy Gateway is the OIDC client of the applications that have no login of
+# their own, and shares their client secrets with authentik.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: oidc-client-secrets
+  namespace: authentik
+spec:
+  from:
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: media-management
+  to:
+    - group: ""
+      kind: Secret
+      name: oidc-tautulli
+    - group: ""
+      kind: Secret
+      name: oidc-polohouse
