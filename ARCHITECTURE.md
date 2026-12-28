@@ -4,6 +4,57 @@ The cluster is reconciled by Argo CD from this repository; the layout and the
 validation checks are in the [README](README.md). This file explains the
 design choices that the manifests alone do not.
 
+## Public ingress
+
+Two `Gateway`s share the `envoy` `GatewayClass`, each with its own Envoy
+Deployment and its own address: `homelab` serves `*.newgamer.lan` to the LAN,
+`public` serves `*.basget.io` to the Internet.
+
+```mermaid
+flowchart LR
+  internet["Internet client"]
+  lan["LAN client"]
+  subgraph cluster["cluster"]
+    public["Gateway public"]
+    homelab["Gateway homelab"]
+    apps["application Services"]
+    cm["cert-manager"]
+    webhook["cert-manager-webhook-ovh"]
+  end
+  le["Let's Encrypt"]
+  ovh["OVH DNS API"]
+
+  internet -->|"HTTPS, *.basget.io"| public
+  lan -->|"HTTP or HTTPS, *.newgamer.lan"| homelab
+  public -->|"HTTPRoute, allowed namespaces"| apps
+  homelab -->|"HTTPRoute, any namespace"| apps
+  cm -->|"ACME order"| le
+  cm -->|"DNS-01 challenge"| webhook
+  webhook -->|"TXT record, HTTPS"| ovh
+```
+
+- **An application is public only if its `HTTPRoute` names the `public`
+  Gateway.** Envoy routes on the `Host` header, which the client chooses: on a
+  shared Gateway, a request from the Internet carrying a `newgamer.lan` name
+  would reach the internal application behind it. The namespaces allowed to
+  attach are listed on the listener, in
+  [public-gateway.yaml](manifests/envoy-gateway/envoy-gateway/public-gateway.yaml).
+- **Port 80 only redirects to HTTPS.** Its listener accepts routes from the
+  `envoy-gateway` namespace alone, so an application route cannot attach to it
+  and be served in clear text.
+- **The client address is preserved** by `externalTrafficPolicy: Local`. Access
+  logs and any per-client rule depend on it.
+- **The certificate is a wildcard issued over DNS-01.** It needs no inbound
+  connection, and the certificate transparency logs show `*.basget.io` rather
+  than one name per application. cert-manager has no built-in OVH solver, hence
+  the webhook.
+- **The `letsencrypt` `ClusterIssuer` belongs to the webhook's chart**, not to
+  `manifests/`: the chart derives from its own issuers the only Secrets the
+  webhook may read.
+
+The record of this choice is
+[ADR 0001](docs/adr/0001-serve-public-hostnames-from-a-dedicated-gateway.md).
+
 ## PostgreSQL backups
 
 Every PostgreSQL database runs as a CloudNativePG `Cluster`. Each one ships its
