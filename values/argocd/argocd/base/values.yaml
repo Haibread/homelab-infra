@@ -1,5 +1,6 @@
 ---
 global:
+  domain: argocd.newgamer.lan
   networkPolicy:
     # Chart 10.x defaults this to true. Nothing else in this cluster runs a
     # NetworkPolicy, so enabling it here would make argocd the only
@@ -49,6 +50,22 @@ server:
               value: "^application/grpc.*$"
 
 configs:
+  cm:
+    # The client secret is in the `oidc-argocd` Secret of this namespace, created
+    # by hand with the label `app.kubernetes.io/part-of: argocd`, without which
+    # Argo CD does not read it. The authentik namespace holds a copy.
+    oidc.config: |
+      name: authentik
+      issuer: https://auth.basget.io/application/o/argocd/
+      clientID: argocd
+      clientSecret: $oidc-argocd:client-secret
+      requestedScopes:
+        - openid
+        - profile
+        - email
+  rbac:
+    policy.csv: |
+      g, infra-admins, role:admin
   params:
     server.insecure: "true"
     server.rootpath: ""

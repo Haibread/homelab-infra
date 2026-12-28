@@ -105,6 +105,11 @@ worker:
         secretKeyRef:
           name: github-login
           key: client-secret
+    - name: OIDC_ARGOCD_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-argocd
+          key: client-secret
     - name: OIDC_GRAFANA_CLIENT_SECRET
       valueFrom:
         secretKeyRef:
