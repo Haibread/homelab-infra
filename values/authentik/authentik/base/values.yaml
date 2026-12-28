@@ -125,6 +125,11 @@ worker:
         secretKeyRef:
           name: oidc-sftpgo
           key: client-secret
+    - name: OIDC_SFTPGO_FILES_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-sftpgo-files
+          key: client-secret
   resources:
     requests:
       cpu: 200m

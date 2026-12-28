@@ -351,8 +351,16 @@ flowchart LR
 
 ## File access
 
-SFTPGo gives the users of polohouse read and write access to one directory of
-the NAS, from a browser or an SFTP client.
+SFTPGo gives read and write access to files of the NAS, from a browser or an SFTP
+client. There is one instance per audience:
+
+| | `sftpgo` | `sftpgo-files` |
+| --- | --- | --- |
+| Files | the directory of polohouse | every NFS share of both NAS |
+| authentik group | `polohouse-users` | `files-users` |
+| Web client | `polodrive.basget.io` | `files.basget.io` |
+| Administration | `sftpgo.newgamer.lan` | `sftpgo-files.newgamer.lan` |
+| SFTP | from the Internet | from the LAN |
 
 ```mermaid
 flowchart LR
@@ -367,13 +375,18 @@ flowchart LR
   end
   nas["NAS"]
 
-  browser -->|"polodrive.basget.io, HTTPS"| public -->|"web client, port 8080"| sftpgo
+  browser -->|"HTTPS"| public -->|"web client, port 8080"| sftpgo
   client -->|"SFTP, own address"| sftpgo
-  admin -->|"sftpgo.newgamer.lan"| homelab -->|"administration, port 8081"| sftpgo
+  admin -->|"HTTP"| homelab -->|"administration, port 8081"| sftpgo
   sftpgo -->|"OIDC, HTTPS"| authentik
   sftpgo -->|"NFS"| nas
 ```
 
+- **An instance mounts only the files of its audience.** A flaw or a mistake in the
+  one of polohouse cannot reach the rest of the NAS. They share their settings, in
+  [base/values.yaml](values/media-management/sftpgo/base/values.yaml), and the rule
+  that creates accounts, a ConfigMap of the `sftpgo` application. Accounts,
+  Secrets and state are separate.
 - **SFTPGo is its own OIDC client**, so its public route has no
   `SecurityPolicy`. The gateway's login would come on top of SFTPGo's own, which
   it needs to know whose files to show.
@@ -393,18 +406,21 @@ flowchart LR
   account that exists.
 - **A new account has no password.** Its user adds an SSH key to it from the web
   client. An administrator can set a password instead.
-- **The process runs with the UID that owns the files on the NAS**, 1001.
+- **The process runs with the UID that owns the files on the NAS**, 1001 for
+  polohouse and 1000 for the rest.
 - **The state is one file on a volume**, next to the SSH host keys, so there is a
   single replica.
-- **The `sftpgo-admin` Secret** (`password`) and the `oidc-sftpgo` one
-  (`client-secret`) are created by hand in the namespace. The password is only
-  read when the database is empty.
+- **Two Secrets per instance** are created by hand in the namespace:
+  `<instance>-admin` (`password`) and `oidc-<instance>` (`client-secret`). The
+  password is only read when the database is empty.
 
 ### Limitations of the file access
 
 - SFTPGo reads authentik's configuration when it starts, and stops if it cannot:
   started while authentik is down, it serves nothing, SFTP included. Once
   started, SFTP does not depend on authentik.
+- An instance starts only if all its shares can be mounted: with one NAS down,
+  `sftpgo-files` does not restart.
 - Removing someone from the authentik group closes the web access only. SFTP is
   closed by disabling the SFTPGo account. Deleting it is not enough while the user
   is still in the group: the next web login creates it again.
