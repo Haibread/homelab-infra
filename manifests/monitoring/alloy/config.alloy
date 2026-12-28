@@ -42,8 +42,7 @@ prometheus.scrape "cadvisor"{
   scheme     = "https"
   bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
   tls_config {
-    // Talos kubelets serve a self-signed certificate.
-    insecure_skip_verify = true
+    ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
   }
   clustering {
     enabled = true
@@ -114,8 +113,7 @@ prometheus.scrape "kubelet"{
   scheme     = "https"
   bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
   tls_config {
-    // Talos kubelets serve a self-signed certificate.
-    insecure_skip_verify = true
+    ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
   }
   clustering {
     enabled = true

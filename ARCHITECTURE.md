@@ -109,9 +109,15 @@ cAdvisor's. The kubelet authorises those paths against `nodes/metrics`. The API
 server's node proxy would need `nodes/proxy`, which also opens the rest of the
 kubelet API.
 
-The Talos kubelets serve self-signed certificates, so Alloy does not verify
-them: whoever can intercept traffic between a pod and a node can capture
-Alloy's service account token, which reads the cluster's Secrets.
+Alloy and metrics-server verify the kubelet's certificate against the cluster
+CA. Both send it their service account token, and Alloy's reads the cluster's
+Secrets: without the check, whoever intercepts traffic between a pod and a node
+could capture it.
+
+Kubelets get such a certificate only when the Talos machine config sets
+`serverTLSBootstrap: true` in `machine.kubelet.extraConfig`. That config is not
+in this repository. A node without it serves a self-signed certificate, and has
+no metrics.
 
 Of cAdvisor's CPU, memory and disk series, Mimir gets those of each container
 and of the node as a whole (`id="/"`, the only source of node totals, as no
