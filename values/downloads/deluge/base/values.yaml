@@ -204,6 +204,8 @@ rawResources:
           matchLabels:
             app.kubernetes.io/instance: "{{ .Release.Name }}"
         egress:
+          # Names are resolved outside the tunnel only to open it: any other
+          # query is refused.
           - toCIDR:
               - 1.1.1.1/32
               - 1.0.0.1/32
@@ -211,13 +213,23 @@ rawResources:
               - ports:
                   - port: "53"
                     protocol: ANY
-          # PIA: API, then key registration and WireGuard itself.
-          - toEntities:
-              - world
+                rules:
+                  dns:
+                    - matchName: serverlist.piaservers.net
+                    - matchName: www.privateinternetaccess.com
+          - toFQDNs:
+              - matchName: serverlist.piaservers.net
+              - matchName: www.privateinternetaccess.com
             toPorts:
               - ports:
                   - port: "443"
                     protocol: TCP
+          # Key registration, then WireGuard. PIA lists these servers by address
+          # only, and the list changes.
+          - toEntities:
+              - world
+            toPorts:
+              - ports:
                   - port: "1337"
                     protocol: ANY
 

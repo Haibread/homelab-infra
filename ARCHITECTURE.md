@@ -95,7 +95,8 @@ flowchart LR
   containers do not support.
 - **Traffic outside the tunnel is blocked twice**: by the firewall the `vpn`
   container sets in the pod's network namespace, and by a
-  `CiliumNetworkPolicy` that only lets the pod reach what opens the tunnel.
+  `CiliumNetworkPolicy` that only lets the pod reach what opens the tunnel: two
+  PIA host names, for DNS queries as well as HTTPS, and port 1337.
   Deluge is also bound to `wg0`.
 - **Deluge starts after the tunnel is up.** `vpn` is a sidecar init container
   whose startup probe sends traffic through `wg0`.
