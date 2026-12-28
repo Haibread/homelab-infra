@@ -12,6 +12,8 @@ defaultPodOptions:
 
 controllers:
   sftpgo:
+    annotations:
+      reloader.stakater.com/auto: "true"
     # The database is a file that a single process may open.
     strategy: Recreate
     containers:
@@ -31,6 +33,11 @@ controllers:
               secretKeyRef:
                 name: sftpgo-admin
                 key: password
+          # Applied at each start. The file holds the rule alone: accounts are not
+          # touched.
+          SFTPGO_LOADDATA_FROM: /etc/sftpgo-init/init.json
+          SFTPGO_LOADDATA_MODE: "0"
+          SFTPGO_LOADDATA_FAIL_ON_ERROR: "true"
           # Public: the web client alone, and no login other than authentik's.
           SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
           SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN: "false"
@@ -106,3 +113,10 @@ persistence:
     size: 1Gi
     globalMounts:
       - path: /var/lib/sftpgo
+  # The rule that creates accounts, from manifests/media-management/sftpgo/.
+  init:
+    type: configMap
+    name: sftpgo-init
+    globalMounts:
+      - path: /etc/sftpgo-init
+        readOnly: true

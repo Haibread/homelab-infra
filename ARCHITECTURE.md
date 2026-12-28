@@ -383,9 +383,13 @@ flowchart LR
   preserving the client address.
 - **An SFTPGo account is not a system account.** It has no shell and no port
   forwarding, and sees nothing outside its home directory.
-- **Accounts are created by hand in the administration**, because this repository
-  is public. An account has the username of its authentik user, which is how a
-  web login finds it, and its directory under `/srv/sftpgo/data` as its home.
+- **An account is created by the first web login**, with the username of its
+  authentik user and the shared directory as its home. An event rule of SFTPGo
+  does it, loaded at each start from
+  [init.json](manifests/media-management/sftpgo/init.json). It never changes an
+  account that exists.
+- **A new account has no password.** Its user adds an SSH key to it from the web
+  client. An administrator can set a password instead.
 - **The process runs with the UID that owns the files on the NAS**, 1001.
 - **The state is one file on a volume**, next to the SSH host keys, so there is a
   single replica.
@@ -399,7 +403,8 @@ flowchart LR
   started while authentik is down, it serves nothing, SFTP included. Once
   started, SFTP does not depend on authentik.
 - Removing someone from the authentik group closes the web access only. SFTP is
-  closed by disabling the SFTPGo account.
+  closed by disabling the SFTPGo account. Deleting it is not enough while the user
+  is still in the group: the next web login creates it again.
 
 The record of this choice is
 [ADR 0005](docs/adr/0005-share-files-with-sftpgo.md).
