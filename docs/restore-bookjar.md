@@ -53,7 +53,7 @@ unreachable node in `Terminating`: the new pod stays `Pending`.
 2. Remove the old pod:
 
    ```sh
-   kubectl delete pod -n bookjar -l app.kubernetes.io/controller=bookjar --force
+   kubectl delete pod -n bookjar -l app.kubernetes.io/component=app --force
    ```
 
 Kubernetes can take another six minutes to detach the volume from the lost node.
@@ -132,7 +132,7 @@ fix can make another one, of the damaged database.
 1. Before deploying the fix, list the copies and note the path of the right one:
 
    ```sh
-   kubectl debug -n bookjar -it --profile=restricted --image=docker.io/library/busybox:1.38 --target=app "$(kubectl get pod -n bookjar -l app.kubernetes.io/controller=bookjar -o name)" -- ls -l /proc/1/root/var/lib/bookjar/backups
+   kubectl debug -n bookjar -it --profile=restricted --image=docker.io/library/busybox:1.38 --target=app "$(kubectl get pod -n bookjar -l app.kubernetes.io/component=app -o name)" -- ls -l /proc/1/root/var/lib/bookjar/backups
    ```
 
 2. Deploy the fixed version.

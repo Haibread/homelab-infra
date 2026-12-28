@@ -7,9 +7,9 @@ spec:
   project: default
   revisionHistoryLimit: 0
   sources:
-  - repoURL: ghcr.io/bjw-s-labs/helm
-    targetRevision: "5.5.2"
-    chart: app-template
+  - repoURL: ghcr.io/haibread/charts
+    targetRevision: "0.1.0-rc1"
+    chart: bookjar
     helm:
       valueFiles:
       - $values/values/bookjar/bookjar/base/values.yaml
