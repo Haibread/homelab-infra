@@ -5,6 +5,8 @@ kind: HTTPRoute
 metadata:
   name: authentik-public
   namespace: authentik
+  labels:
+    basget.io/login: none
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io

@@ -32,7 +32,7 @@ pull request:
 | `kubeconform (argocd applications)` | Every `applications/**` file against the real `argoproj.io` `Application` schema. |
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. |
-| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. |
+| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 
@@ -47,10 +47,12 @@ Install [pre-commit](https://pre-commit.com/), then:
 pre-commit install && pre-commit run --all-files
 ```
 
-The heavier rendering check needs `helm`, `yq` and `kubeconform` on `PATH`
+The heavier rendering checks need `helm`, `yq`, `jq` and `kubeconform` on `PATH`
 (pinned versions live in the `env:` block of
 [.github/workflows/validate.yml](.github/workflows/validate.yml)):
 
 ```bash
+export RENDER_DIR="$(mktemp -d)"
 bash .github/scripts/render-apps.sh
+bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
 ```

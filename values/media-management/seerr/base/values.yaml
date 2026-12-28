@@ -5,6 +5,8 @@ config:
 route:
   main:
     enabled: true
+    labels:
+      basget.io/login: none
     hostnames:
       - seerr.newgamer.lan
       - seerr.basget.io
