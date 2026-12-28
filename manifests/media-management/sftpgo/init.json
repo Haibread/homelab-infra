@@ -1,0 +1,36 @@
+{
+  "version": 17,
+  "event_actions": [
+    {
+      "name": "create-account",
+      "description": "Creates the account if it does not exist, and never changes an existing one",
+      "type": 13,
+      "options": {
+        "idp_config": {
+          "mode": 1,
+          "template_user": "{\"username\":\"{{.Name}}\",\"status\":1,\"home_dir\":\"/srv/sftpgo/data\",\"permissions\":{\"/\":[\"*\"]}}"
+        }
+      }
+    }
+  ],
+  "event_rules": [
+    {
+      "name": "first-login",
+      "description": "Runs at each login of a user through authentik",
+      "status": 1,
+      "trigger": 7,
+      "conditions": {
+        "idp_login_event": 1
+      },
+      "actions": [
+        {
+          "name": "create-account",
+          "order": 1,
+          "relation_options": {
+            "execute_sync": true
+          }
+        }
+      ]
+    }
+  ]
+}
