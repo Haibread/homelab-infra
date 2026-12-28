@@ -179,6 +179,23 @@ kernel can read.
   either an account on it or access to `/dev/ipmi0`, which gives control over the
   server's power and configuration.
 
+## Alerting
+
+Grafana evaluates the alert rules against Mimir and posts them to a Discord
+channel. The rules, the contact point and the notification policy are
+ConfigMaps labelled `grafana_alert`, in
+[alerting.yaml](manifests/monitoring/grafana/alerting.yaml), so the Grafana
+interface cannot edit them.
+
+- **Grafana evaluates them, not Mimir's ruler.** The ruler needs an Alertmanager
+  to send anything, while Grafana embeds one.
+- **The two Grafana replicas share their notification state** over port 9094.
+  Both evaluate every rule, so each alert would otherwise arrive twice.
+- **An alert depends on the cluster it watches.** When Mimir or Grafana is down,
+  nothing is sent.
+- **The `grafana-discord` Secret** (`webhook-url`) is created by hand in the
+  `monitoring` namespace. New Grafana pods do not start without it.
+
 ## Single sign-on
 
 authentik is the OIDC identity provider. It runs in the `authentik` namespace,

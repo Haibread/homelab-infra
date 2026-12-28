@@ -1,5 +1,7 @@
 replicas: 2
 
+headlessService: true
+
 #serviceMonitor:
 
 resources:
@@ -21,6 +23,11 @@ grafana.ini:
     ssl_mode: require     # CNPG enables TLS by default
   server:
     root_url: https://grafana.basget.io
+  # Without it, each replica sends its own copy of every notification.
+  unified_alerting:
+    ha_listen_address: ${POD_IP}:9094
+    ha_advertise_address: ${POD_IP}:9094
+    ha_peers: grafana-headless:9094
   # The gateway does the login and forwards authentik's ID token.
   auth.jwt:
     enabled: true
@@ -41,6 +48,10 @@ envValueFrom:
     secretKeyRef:
       name: grafana-pg-app
       key: password
+  DISCORD_WEBHOOK_URL:
+    secretKeyRef:
+      name: grafana-discord
+      key: webhook-url
 
 extraSecretMounts:
   - name: cnpg-ca

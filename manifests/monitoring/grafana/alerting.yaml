@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-notifications
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  notifications.yaml: |-
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: discord
+        receivers:
+          - uid: discord
+            type: discord
+            settings:
+              url: $DISCORD_WEBHOOK_URL
+    policies:
+      - orgId: 1
+        receiver: discord
+        group_by:
+          - grafana_folder
+          - alertname
+        repeat_interval: 12h
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-ceph
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  ceph.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: ceph
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: ceph-osd-memory
+            title: Ceph OSD close to its memory limit
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (pod) (container_memory_working_set_bytes{namespace="rook-ceph", container="osd"})
+                      / max by (pod) (container_spec_memory_limit_bytes{namespace="rook-ceph", container="osd"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.875
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $labels.pod }} uses {{ humanizePercentage $values.usage.Value }} of its memory limit'
+              description: At the limit, it is OOM-killed. Restart its Deployment first, once "ceph osd ok-to-stop <id>" allows it.
+              runbook_url: https://github.com/Haibread/homelab-infra/issues/481
