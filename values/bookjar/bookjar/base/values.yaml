@@ -18,7 +18,7 @@ defaultPodOptions:
 
 controllers:
   bookjar:
-    # SQLite takes one writer, and the volume is ReadWriteOnce.
+    # SQLite takes one writer, and the volume a single pod.
     replicas: 1
     strategy: Recreate
     annotations:
@@ -70,7 +70,7 @@ controllers:
         resources: *litestream-resources
     containers:
       app:
-        image:
+        image: &bookjar
           repository: ghcr.io/haibread/bookjar
           tag: to-be-published
         env:
@@ -94,12 +94,45 @@ controllers:
             type: HTTP
             path: /healthz
           liveness: *probe
-        resources:
+        resources: &bookjar-resources
           requests:
             cpu: 10m
             memory: 64Mi
           limits:
             memory: 256Mi
+
+  # Started by hand, see docs/restore-bookjar.md: it rebuilds the library from the
+  # bucket alone, so it works when the application is down.
+  backup-check:
+    type: cronjob
+    cronjob:
+      suspend: true
+      schedule: "0 4 * * 0"
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 86400
+    initContainers:
+      restore:
+        image: *litestream
+        args:
+          - restore
+          - -integrity-check
+          - full
+          - -o
+          - /check/replica.db
+          - /var/lib/bookjar/bookjar.db
+        env: *bucket-credentials
+        securityContext: *container-security-context
+        resources: *litestream-resources
+    containers:
+      count:
+        image: *bookjar
+        args:
+          - restore
+          - -db
+          - /check/library.db
+          - /check/replica.db
+        securityContext: *container-security-context
+        resources: *bookjar-resources
 
 service:
   app:
@@ -115,18 +148,23 @@ persistence:
     # one would start the app on an empty volume.
     forceRename: bookjar
     retain: true
-    accessMode: ReadWriteOnce
+    # ReadWriteOnce would let two pods of the same node write to the database.
+    accessMode: ReadWriteOncePod
     # Also holds the copies the app makes before a restore or a migration.
     size: 5Gi
-    globalMounts:
-      - path: /var/lib/bookjar
-  # Only for the backup check in docs/restore-bookjar.md.
-  tmp:
-    type: emptyDir
     advancedMounts:
       bookjar:
-        backup:
-          - path: /tmp
+        restore: &data
+          - path: /var/lib/bookjar
+        backup: *data
+        app: *data
+  check:
+    type: emptyDir
+    advancedMounts:
+      backup-check:
+        restore: &check
+          - path: /check
+        count: *check
   litestream:
     type: configMap
     identifier: litestream
@@ -137,3 +175,5 @@ persistence:
             subPath: litestream.yml
             readOnly: true
         backup: *litestream-config
+      backup-check:
+        restore: *litestream-config

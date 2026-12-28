@@ -13,6 +13,20 @@ spec:
   hostnames:
     - bookjar.basget.io
   rules:
+    # The timeout covers the whole response, and the interface leaves 5 min to
+    # download an export.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/export
+      timeouts:
+        request: 330s
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: bookjar
+          port: 8090
+          weight: 1
     - matches:
         - path:
             type: PathPrefix

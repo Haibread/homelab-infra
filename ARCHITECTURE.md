@@ -309,18 +309,22 @@ flowchart LR
 ```
 
 - **One pod, stopped before the next one starts**, because SQLite takes a single
-  writer.
+  writer. The volume is `ReadWriteOncePod`, so a second pod cannot mount it.
 - **An empty volume is filled from the bucket before the application starts.** If
   the bucket does not answer, the pod waits: an empty library would look like a
-  data loss. With a database already on the volume, the bucket is not needed to
+  data loss. A bucket that answers without a backup starts a new library, as on
+  the first deployment. With a database already on the volume, the bucket is not needed to
   start.
 - **`backup` is a sidecar init container**, so it stops after the application and
   ships its last writes.
 - **Any point of the last 30 days can be restored**, from daily snapshots and the
   changes in between. The procedures are in
-  [docs/restore-bookjar.md](docs/restore-bookjar.md).
-- **The bucket comes from `rook-ceph-bucket-main-retain`**, for the same reason as
-  the PostgreSQL ones below: it outlives its claim and the namespace.
+  [docs/restore-bookjar.md](docs/restore-bookjar.md). They start with a check of
+  the bucket, a suspended `CronJob` that rebuilds the library without the volume.
+- **The bucket's claim outlives the Application** (`Delete=false`). The bucket
+  comes from `rook-ceph-bucket-main-retain` and survives its claim, but Rook names
+  the bucket's owner after the UID of the claim and refuses to give the bucket to
+  a new one: with its claim gone, the application could not start again.
 - **The application trusts `X-Forwarded-For` from the whole pod CIDR**, because the
   gateway's pods have no fixed address. That is safe only with its
   `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
@@ -331,9 +335,11 @@ flowchart LR
 ### Limitations of the SQLite backups
 
 - The bucket and the volume live in the same Ceph cluster. The backup covers a
-  lost volume, a deleted namespace, a bad migration or a mistake, not the loss of
-  Ceph or of the site. Only a file exported from the application and kept
-  elsewhere survives that.
+  lost volume, a bad migration or a mistake, not the loss of Ceph or of the site.
+- Deleting the namespace deletes the volume and the bucket's claim. The objects
+  stay in Ceph, out of the application's reach.
+- In both cases, the way back is a file exported from the application and kept
+  elsewhere.
 - Nothing raises an alert when the replication stops.
 
 ## PostgreSQL backups
