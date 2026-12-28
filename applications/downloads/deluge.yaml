@@ -11,6 +11,7 @@ spec:
   - list:
       elements:
       - instance: dlg3
+      - instance: dlg4
   syncPolicy:
     applicationsSync: sync
     preserveResourcesOnDeletion: true
