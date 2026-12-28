@@ -85,6 +85,7 @@ spec:
                   - bookjar
                   - downloads
                   - media-management
+                  - monitoring
                   - wodtrack
 ---
 # Envoy appends the client address to the X-Forwarded-For it receives, and

@@ -247,6 +247,11 @@ flowchart LR
   a public route that has neither a login nor the label `basget.io/login: none`,
   which states that it is open on purpose. The address of
   each one is also listed in the client's redirect URIs.
+- **Grafana learns who the user is from the gateway**, which forwards the ID token
+  it got from authentik. Grafana checks its signature and that it was issued for
+  Grafana, and makes the members of `infra-admins` administrators. There is no
+  second login, and nothing of Grafana answers before the first. Its local
+  `admin` account remains, for its sidecars.
 - **`home.basget.io` links to all of them.** It is one HTML page and its icons, in
   [manifests/media-management/home](manifests/media-management/home), served by
   nginx. It holds no data and calls no application, so nothing depends on it.
