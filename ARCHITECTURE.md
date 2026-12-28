@@ -250,9 +250,10 @@ flowchart LR
 - **`home.basget.io` links to all of them.** It is one HTML page and its icons, in
   [manifests/media-management/home](manifests/media-management/home), served by
   nginx. It holds no data and calls no application, so nothing depends on it.
-- **These applications have no LAN address.** Several of them ask no password to
-  a local address, and the gateway is one, so a second route would be a way
-  around the login.
+- **These applications have no LAN address, and Radarr, Sonarr, Lidarr and
+  Prowlarr no login of their own.** They speak no OIDC, but can leave the login
+  to what stands in front of them. A second route, on the LAN, would be a way
+  around it. Inside the cluster, any pod can open their interface.
 - **Access is checked again every 12 hours**, when the gateway's session ends
   and the browser goes back to authentik, without a prompt while the user is
   still logged in there. The session is not renewed by a refresh token:
