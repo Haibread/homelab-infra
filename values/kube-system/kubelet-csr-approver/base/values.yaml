@@ -1,0 +1,13 @@
+# A pending CSR waits for the approver, so one replica is enough.
+replicas: 1
+leaderElection: false
+
+metrics:
+  enable: false
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

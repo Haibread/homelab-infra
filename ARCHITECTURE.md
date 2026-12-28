@@ -247,6 +247,26 @@ The record of this choice is
 and GitHub logins
 [ADR 0004](docs/adr/0004-log-users-in-with-google-and-github.md).
 
+## Kubelet serving certificates
+
+A kubelet can ask the cluster CA for its serving certificate, through a
+`CertificateSigningRequest`. Kubernetes never approves these by itself, because
+it cannot tell which names a node may claim: `kubelet-csr-approver` decides.
+
+- **The names in the request are what matters.** The cluster CA also signs the
+  API server's certificate. An approver that checks only who is asking would let
+  one compromised node get a certificate for `kubernetes.default.svc` and pose
+  as the API server.
+- **A request passes only if** any DNS name in it starts with the requesting
+  node's name and matches the node name pattern, and every address in it is a
+  node's. Anything else is denied. Both rules are in
+  [values.yaml](values/kube-system/kubelet-csr-approver/homelab/values.yaml).
+- **A new node must be added to those values**, or its request is denied and its
+  kubelet serves no certificate: `kubectl logs` and `exec` then fail on that
+  node.
+- **The approver does not tie an address to a node.** A compromised node can get
+  a certificate for another node's address, and pose as its kubelet.
+
 ## PostgreSQL backups
 
 Every PostgreSQL database runs as a CloudNativePG `Cluster`. Each one ships its

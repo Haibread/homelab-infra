@@ -1,0 +1,12 @@
+providerRegex: ^blade-24[1-4]$
+
+# One address per node, not their subnet: it also holds the LoadBalancer
+# addresses, which no node may have a certificate for.
+providerIpPrefixes:
+  - 172.16.111.241/32
+  - 172.16.111.242/32
+  - 172.16.111.243/32
+  - 172.16.111.244/32
+
+# The node names are not in any DNS zone.
+bypassDnsResolution: true

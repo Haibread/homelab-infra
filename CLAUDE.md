@@ -69,6 +69,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 ### TLS & Identity
 - **cert-manager** issues certificates: `homelab-ca-issuer` for `newgamer.lan`, `letsencrypt` for `basget.io`
 - **authentik** is the OIDC identity provider, on `auth.basget.io` (login only) and `auth.newgamer.lan` (administration) — see `ARCHITECTURE.md`
+- **kubelet-csr-approver** (`kube-system/`) approves the kubelets' serving certificate requests — see `ARCHITECTURE.md`
 
 ### Observability Stack
 Grafana, Loki (logs), Mimir (long-term metrics), Alloy (agent). Prometheus itself is not deployed as a standalone app — only `prometheus-crds` lives under `applications/monitoring/`; metric scraping is handled by Alloy shipping to Mimir.
