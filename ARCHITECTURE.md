@@ -341,10 +341,9 @@ together.
 
 ### Limitations
 
-- `wodtrack-pg` and `ai-registry-postgres` are rendered by their application
-  charts, which expose no `spec.plugins` value. Their claim and `ObjectStore`
-  exist; WAL archiving and the `ScheduledBackup` need the chart to accept the
-  plugin configuration.
+- `wodtrack-pg` is rendered by its application chart, which exposes no
+  `spec.plugins` value. Its claim and `ObjectStore` exist; WAL archiving and the
+  `ScheduledBackup` need the chart to accept the plugin configuration.
 - A backup lives in the same Ceph cluster as the database it protects. It
   covers a lost volume, a bad migration or a dropped table, not the loss of
   the Ceph cluster itself.
