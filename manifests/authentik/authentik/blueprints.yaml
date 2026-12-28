@@ -19,8 +19,9 @@ data:
         identifiers:
           slug: default-authentication-flow
         attrs:
-          name: Connexion
-          title: Connexion
+          # The same in every language: authentik does not translate titles.
+          name: basget.io
+          title: basget.io
           designation: authentication
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
@@ -42,8 +43,8 @@ data:
         identifiers:
           slug: no-account
         attrs:
-          name: Pas de compte
-          title: Accès refusé
+          name: basget.io
+          title: basget.io
           designation: enrollment
           authentication: require_unauthenticated
       - model: authentik_stages_deny.denystage
@@ -51,7 +52,9 @@ data:
         identifiers:
           name: no-account
         attrs:
-          deny_message: Aucun compte n'est associé à votre adresse e-mail. Demandez l'accès à l'administrateur.
+          deny_message: >-
+            Aucun compte n'est associé à votre adresse e-mail. Demandez l'accès à l'administrateur. /
+            No account is linked to your email address. Ask the administrator for access.
       - model: authentik_flows.flowstagebinding
         identifiers:
           order: 0
@@ -327,6 +330,11 @@ data:
         attrs:
           identifiers:
             name: Default - Brand
+      # The entry above also restores the default title of the login page.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Login hardening
       - model: authentik_brands.brand
         identifiers:
           domain: authentik-default
@@ -335,6 +343,7 @@ data:
           branding_custom_css: |
             /* Colours are set on the page and inherited by every component. */
             html {
+              --login-or: "or";
               --login-page: radial-gradient(60rem 40rem at 15% -10%, #c9d4ff, transparent),
                 radial-gradient(50rem 36rem at 100% 110%, #cdeee6, transparent), #f5f6fa;
               --login-card: #fff;
@@ -343,6 +352,9 @@ data:
               --login-line: #dde1ec;
               --login-accent: #4a5fe0;
               --login-github: #1b1f2a;
+            }
+            html:lang(fr) {
+              --login-or: "ou";
             }
             html[data-theme="dark"] {
               --login-page: radial-gradient(60rem 40rem at 20% -10%, #3b2f7a55, transparent),
@@ -396,10 +408,14 @@ data:
               justify-content: flex-start;
               padding: 2.5rem 2.5rem 0 !important;
             }
+            /* The error pages, which have a title of their own. */
             .pf-c-login__main .pf-c-brand::before {
               content: "basget.io";
               color: var(--login-accent);
               font-weight: 600;
+            }
+            :host(ak-flow-executor) .pf-c-brand::before {
+              content: none !important;
             }
             .pf-c-login__main-header {
               order: -2;
@@ -437,7 +453,7 @@ data:
               gap: 0.75rem;
             }
             ak-flow-card:has(fieldset[name="login-sources"]) > form::before {
-              content: "ou";
+              content: var(--login-or);
               padding-top: 1rem;
               text-align: center;
               color: var(--login-muted);
@@ -490,8 +506,11 @@ data:
             }
 
             /* The password button is not the main action next to Google and GitHub. */
-            ak-flow-card .pf-c-button.pf-m-primary:not(.source-button-promoted),
-            .pf-c-login__main a.pf-c-button.pf-m-primary {
+            /* "Go home" on the error pages: that page is not public. */
+            .pf-c-login__main a.pf-c-button[href="/"] {
+              display: none;
+            }
+            ak-flow-card .pf-c-button.pf-m-primary:not(.source-button-promoted) {
               display: flex;
               align-items: center;
               justify-content: center;
