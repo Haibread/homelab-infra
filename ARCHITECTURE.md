@@ -213,7 +213,8 @@ flowchart LR
 - **Users log in with Google or GitHub**, so there is no password to hand out
   or to reset. An account of these providers is linked to the authentik user
   that has its email address, then recognised by its own identifier. There is no
-  enrolment: an administrator creates each user, and anyone else is refused.
+  enrolment: an administrator creates each user, and anyone else is refused. The
+  `no-account` enrolment flow only shows that refusal.
   From GitHub, only a primary address that GitHub has verified counts.
 - **A password login needs a second factor**, and is what the administrator
   uses. A user without one enrols it during the login. A Google or GitHub login
