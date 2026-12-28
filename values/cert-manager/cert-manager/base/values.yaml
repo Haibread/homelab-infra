@@ -1,2 +1,9 @@
 crds:
   enabled: true
+
+# The LAN resolver at 192.168.0.1 answers 0.0.0.0 for OVH's nameservers
+# (*.anycast.me). By default the DNS-01 self-check looks them up through the
+# cluster DNS and queries them directly: it dials 0.0.0.0:53 and the challenge
+# never completes.
+dns01RecursiveNameservers: "1.1.1.1:53,8.8.8.8:53"
+dns01RecursiveNameserversOnly: true
