@@ -3,15 +3,18 @@ kind: HTTPRoute
 metadata:
   name: lidarr
   namespace: media-management
+  labels:
+    # Without it, the application is on the Internet with no login.
+    basget.io/login: media-admins
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: homelab
+      name: public
       namespace: envoy-gateway
-      #sectionName: https
+      sectionName: https
   hostnames:
-    - lidarr.newgamer.lan
+    - lidarr.basget.io
   rules:
     - matches:
         - path:
@@ -23,3 +26,7 @@ spec:
           name: lidarr
           port: 8686
           weight: 1
+      # Envoy cuts a response after 15 s by default, and a search through every
+      # indexer takes longer.
+      timeouts:
+        request: 0s

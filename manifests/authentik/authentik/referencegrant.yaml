@@ -10,7 +10,13 @@ spec:
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
       namespace: media-management
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: downloads
   to:
+    - group: ""
+      kind: Secret
+      name: oidc-media-admins
     - group: ""
       kind: Secret
       name: oidc-tautulli

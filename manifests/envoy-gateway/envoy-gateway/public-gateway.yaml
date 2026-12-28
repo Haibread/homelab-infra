@@ -82,6 +82,7 @@ spec:
                 operator: In
                 values:
                   - authentik
+                  - downloads
                   - media-management
                   - wodtrack
 ---

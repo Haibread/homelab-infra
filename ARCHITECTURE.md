@@ -110,8 +110,8 @@ values, so that they differ only by their name and the storage behind `/data`.
 
 ```mermaid
 flowchart LR
-  lan["LAN client"]
-  gw["Gateway homelab"]
+  client["Internet client"]
+  gw["Gateway public<br/>authentik login"]
   subgraph pod["Deluge pod, one network namespace"]
     vpn["vpn sidecar<br/>WireGuard, firewall"]
     app["Deluge"]
@@ -120,7 +120,7 @@ flowchart LR
   pia["PIA"]
   peers["peers, trackers"]
 
-  lan --> gw -->|"web UI"| app
+  client --> gw -->|"web UI"| app
   app -->|"wg0"| vpn
   vpn -->|"WireGuard"| pia --> peers
   vpn -->|"forwarded port, file"| sync
@@ -202,9 +202,17 @@ flowchart LR
   client; the application receives only requests that passed. It uses the
   policy's OIDC support rather than its external authorization, of which there
   is a single slot.
-- **Each application is its own OIDC client, open to one authentik group.** The
+- **An application is open to one authentik group**, set by its OIDC client. The
   clients and the groups are in the same blueprints file. Who belongs to a group
   is set in the admin interface, because this repository is public.
+- **The applications of the `media-admins` group share one client and one
+  policy.** Their routes carry the label `basget.io/login: media-admins`, which
+  the `SecurityPolicy` of their namespace selects. The label is what puts them
+  behind the login: a public route without it is open to anyone. The address of
+  each one is also listed in the client's redirect URIs.
+- **These applications have no LAN address.** Several of them ask no password to
+  a local address, and the gateway is one, so a second route would be a way
+  around the login.
 - **Access is checked again every 12 hours**, when the gateway's session ends
   and the browser goes back to authentik, without a prompt while the user is
   still logged in there. The session is not renewed by a refresh token:
