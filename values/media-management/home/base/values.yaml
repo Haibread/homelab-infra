@@ -12,7 +12,7 @@ controllers:
       app:
         image:
           repository: docker.io/nginxinc/nginx-unprivileged
-          tag: 1.30.6-alpine
+          tag: 1.31.7-alpine
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
