@@ -199,3 +199,196 @@ data:
           order: 0
           target: !KeyOf polohouse-application
           group: !KeyOf polohouse-users
+  # The look of the login page.
+  brand.yaml: |
+    version: 1
+    metadata:
+      name: Brand
+    entries:
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - Brand
+      - model: authentik_flows.flow
+        identifiers:
+          slug: default-authentication-flow
+        attrs:
+          name: Connexion
+          title: Connexion
+          designation: authentication
+      - model: authentik_brands.brand
+        identifiers:
+          domain: authentik-default
+        attrs:
+          branding_title: basget.io
+          branding_custom_css: |
+            /* Colours are set on the page and inherited by every component. */
+            html {
+              --login-page: radial-gradient(60rem 40rem at 15% -10%, #c9d4ff, transparent),
+                radial-gradient(50rem 36rem at 100% 110%, #cdeee6, transparent), #f5f6fa;
+              --login-card: #fff;
+              --login-text: #161a26;
+              --login-muted: #626a7f;
+              --login-line: #dde1ec;
+              --login-accent: #4a5fe0;
+              --login-github: #1b1f2a;
+            }
+            html[data-theme="dark"] {
+              --login-page: radial-gradient(60rem 40rem at 20% -10%, #3b2f7a55, transparent),
+                radial-gradient(50rem 36rem at 100% 110%, #0e6b6b44, transparent), #0b0d14;
+              --login-card: #141722;
+              --login-text: #f3f4f8;
+              --login-muted: #9aa1b5;
+              --login-line: #2c3246;
+              --login-accent: #8ea2ff;
+              --login-github: #242938;
+            }
+
+            body:has(ak-flow-executor) {
+              min-height: 100vh;
+              background: var(--login-page) !important;
+            }
+            body:has(ak-flow-executor)::before {
+              display: none !important;
+            }
+            ak-flow-executor::part(locale-select) {
+              display: none;
+            }
+            .pf-c-login,
+            .pf-c-login::before,
+            .pf-c-login::after,
+            ak-flow-executor {
+              background: none !important;
+            }
+            .pf-c-login__main {
+              width: calc(100% - 2rem);
+              max-width: 26rem;
+              margin-inline: auto;
+              background: var(--login-card) !important;
+              color: var(--login-text) !important;
+              border: 1px solid var(--login-line);
+              border-radius: 20px;
+              box-shadow: 0 24px 60px #0003;
+            }
+            .pf-c-login__footer,
+            .pf-c-login__footer *,
+            :host(ak-brand-links) * {
+              color: var(--login-muted) !important;
+              filter: none !important;
+              text-shadow: none !important;
+            }
+
+            .pf-c-login__main .branding-logo {
+              display: none !important;
+            }
+            .pf-c-login__main .pf-c-brand {
+              justify-content: flex-start;
+              padding: 2.5rem 2.5rem 0 !important;
+            }
+            .pf-c-login__main .pf-c-brand::before {
+              content: "basget.io";
+              color: var(--login-accent);
+              font-weight: 600;
+            }
+            .pf-c-login__main-header {
+              order: -2;
+              padding-inline: 2.5rem !important;
+            }
+            .pf-c-login__main-header .pf-c-title {
+              color: var(--login-text);
+              font-weight: 650;
+            }
+            .pf-c-login__main-body {
+              padding: 0 2.5rem 2.5rem !important;
+            }
+
+            /* Google and GitHub first, the password below. The other stages have no login
+               sources, and keep their order. */
+            ak-flow-card:has(fieldset[name="login-sources"]) {
+              --login-sources-order: -1;
+            }
+            :host(ak-flow-card) {
+              display: flex;
+              flex-direction: column;
+            }
+            :host(ak-flow-card) > * {
+              flex-shrink: 0;
+            }
+            .pf-c-login__main-footer {
+              order: var(--login-sources-order, 0);
+              margin: 0 !important;
+              padding: 0 !important;
+            }
+            fieldset[name="login-sources"] {
+              width: 100%;
+              margin: 0 !important;
+              padding: 0.5rem 2.5rem 0 !important;
+              gap: 0.75rem;
+            }
+            ak-flow-card:has(fieldset[name="login-sources"]) > form::before {
+              content: "ou";
+              padding-top: 1rem;
+              text-align: center;
+              color: var(--login-muted);
+              background: linear-gradient(var(--login-line), var(--login-line)) left 0 top calc(50% + 0.5rem) / 42% 1px no-repeat,
+                linear-gradient(var(--login-line), var(--login-line)) right 0 top calc(50% + 0.5rem) / 42% 1px no-repeat;
+            }
+            /* "Log in to continue to …" would sit under the divider, away from the title. */
+            ak-flow-card:has(fieldset[name="login-sources"]) > form > p:first-child {
+              display: none;
+            }
+            .source-button-promoted {
+              display: flex !important;
+              align-items: center;
+              justify-content: center;
+              gap: 0.75rem;
+              width: 100%;
+              height: 3.1rem;
+              margin: 0 !important;
+              border-radius: 12px !important;
+              border: 1px solid var(--login-line) !important;
+            }
+            .source-button-promoted:hover {
+              filter: brightness(0.96);
+            }
+            .source-button-promoted::after {
+              display: none !important;
+            }
+            .source-button-promoted::before {
+              content: "" !important;
+              position: static !important;
+              width: 1.25rem;
+              height: 1.25rem;
+              border: 0 !important;
+              background: center / contain no-repeat;
+            }
+            button[name="source-google"] {
+              order: -1;
+              background: #fff !important;
+              color: #1f2330 !important;
+            }
+            button[name="source-google"]::before {
+              background-image: url("/static/authentik/sources/google/light.svg");
+            }
+            button[name="source-git-hub"] {
+              background: var(--login-github) !important;
+              color: #fff !important;
+            }
+            button[name="source-git-hub"]::before {
+              background-image: url("/static/authentik/sources/github/dark.svg");
+            }
+
+            /* The password button is not the main action next to Google and GitHub. */
+            ak-flow-card .pf-c-button.pf-m-primary[type="submit"] {
+              height: 2.9rem;
+              border-radius: 12px;
+              background: var(--login-accent);
+              color: var(--login-card);
+            }
+            ak-flow-card .pf-c-form-control {
+              border-radius: 10px !important;
+            }
+            /* authentik squeezes the text of these buttons in the column of a missing icon. */
+            .authenticator-button > .content:first-child {
+              grid-column: 1 / -1;
+            }
