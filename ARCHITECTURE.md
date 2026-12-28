@@ -162,6 +162,23 @@ flowchart LR
 - **The `pia-credentials` Secret** (`username`, `password`) is created by hand
   in the namespace.
 
+## Hardware sensors
+
+The Alloy pod of each node reads the temperatures the kernel publishes under
+`/sys/class/hwmon` and sends them to Mimir, with the node name as `instance`.
+They cover the CPU packages and cores, and the drives whose temperature the
+kernel can read.
+
+- **Alloy reads them itself, not a separate node_exporter.** It embeds the same
+  collector, and a container already sees the host's `/sys/class/hwmon`: it takes
+  no privilege, no `hostPath` and no other DaemonSet.
+- **Only the temperatures, the fan speeds and the names of the sensors are
+  kept**, which is about a hundred series per node.
+- **The fan speeds of the blades are not collected.** Dell servers give them to
+  their management controller, not to the kernel. Reading them there takes
+  either an account on it or access to `/dev/ipmi0`, which gives control over the
+  server's power and configuration.
+
 ## Single sign-on
 
 authentik is the OIDC identity provider. It runs in the `authentik` namespace,

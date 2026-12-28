@@ -134,6 +134,25 @@ prometheus.relabel "kubelet" {
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
+// Hardware sensors of the node
+prometheus.exporter.unix "sensors" {
+  set_collectors = ["hwmon"]
+}
+prometheus.scrape "sensors" {
+  targets         = prometheus.exporter.unix.sensors.targets
+  scrape_interval = "1m"
+  // No clustering: it would hand a node's target to another node's pod, which
+  // would then read its own sensors.
+  forward_to = [prometheus.relabel.sensors.receiver]
+}
+prometheus.relabel "sensors" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "up|node_hwmon_temp_celsius|node_hwmon_fan_rpm|node_hwmon_sensor_label|node_hwmon_chip_names"
+    action = "keep"
+  }
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}
 mimir.rules.kubernetes "local" {
   address = "http://mimir-gateway.monitoring"
   tenant_id = "platform-admin"
