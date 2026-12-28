@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: deluge
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+  - missingkey=error
+  generators:
+  - list:
+      elements:
+      - instance: dlg3
+  syncPolicy:
+    applicationsSync: sync
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .instance }}"
+    spec:
+      project: default
+      revisionHistoryLimit: 0
+      sources:
+      - repoURL: ghcr.io/bjw-s-labs/helm
+        targetRevision: "5.5.2"
+        chart: app-template
+        helm:
+          valueFiles:
+          - $values/values/downloads/deluge/base/values.yaml
+          - $values/values/downloads/deluge/{{ .instance }}/values.yaml
+      - repoURL: https://github.com/Haibread/homelab-infra.git
+        targetRevision: "main"
+        ref: values
+      destination:
+        name: in-cluster
+        namespace: downloads
+      syncPolicy:
+        managedNamespaceMetadata:
+          labels:
+            # The VPN container needs NET_ADMIN, which baseline forbids.
+            pod-security.kubernetes.io/enforce: privileged
+        syncOptions:
+        - ApplyOutOfSyncOnly=true
+        - CreateNamespace=true
+        - IncludeMutationWebhook=true
+        - RespectIgnoreDifferences=true
+        - ServerSideApply=true
+        - ServerSideDiff=true
+        - Validate=false
