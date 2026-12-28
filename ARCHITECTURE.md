@@ -309,12 +309,13 @@ flowchart LR
 ```
 
 - **One pod, stopped before the next one starts**, because SQLite takes a single
-  writer. The volume is `ReadWriteOncePod`, so a second pod cannot mount it.
+  writer. The volume is `ReadWriteOncePod`, so a second pod cannot mount it. When
+  a node is lost, its pod has to be removed by hand first.
 - **An empty volume is filled from the bucket before the application starts.** If
   the bucket does not answer, the pod waits: an empty library would look like a
   data loss. A bucket that answers without a backup starts a new library, as on
-  the first deployment. With a database already on the volume, the bucket is not needed to
-  start.
+  the first deployment. With a database already on the volume, the bucket is not
+  needed to start.
 - **`backup` is a sidecar init container**, so it stops after the application and
   ships its last writes.
 - **Any point of the last 30 days can be restored**, from daily snapshots and the

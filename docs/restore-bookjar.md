@@ -7,14 +7,15 @@ seconds, and stays recoverable for 30 days. How it works is in
 | What happened | Procedure |
 | --- | --- |
 | The database is corrupt | [Rebuild the database](#rebuild-the-database) |
+| The node is lost | [Free the volume of a lost node](#free-the-volume-of-a-lost-node) |
 | The volume cannot be used any more | [Replace the volume](#replace-the-volume) |
 | Something was deleted by mistake | [Go back to a point in time](#go-back-to-a-point-in-time) |
 | A new version damaged the library | [Undo a migration](#undo-a-migration) |
-| The bucket is lost too | [Restore an exported file](#restore-an-exported-file) |
+| The namespace or the bucket is lost | [Start over from an exported file](#start-over-from-an-exported-file) |
 
 ## Check the backup
 
-Do this before any other procedure. It rebuilds the library from the bucket
+Do this before any procedure that restores from the bucket. It rebuilds the library from the bucket
 alone, whether the application is running or not, and touches neither the volume
 nor the bucket:
 
@@ -22,7 +23,12 @@ nor the bucket:
 kubectl create job backup-check -n bookjar --from=cronjob/bookjar-backup-check
 ```
 
-A few seconds later, read its log:
+Wait until the status is `Complete` or `Failed`, leave with Ctrl+C, then read the
+log:
+
+```sh
+kubectl get job backup-check -n bookjar --watch
+```
 
 ```sh
 kubectl logs -n bookjar job/backup-check --all-containers
@@ -30,11 +36,27 @@ kubectl logs -n bookjar job/backup-check --all-containers
 
 The backup is good when the log says `integrity check passed` and gives the
 expected number of books, after `Livres restaurés`. If it gives an error or
-another number instead, stop there: the volume may hold the only good copy. Then remove the job:
+another number instead, stop there: the volume may hold the only good copy. Then
+remove the job:
 
 ```sh
 kubectl delete job backup-check -n bookjar
 ```
+
+## Free the volume of a lost node
+
+Only one pod at a time can use the volume, and Kubernetes keeps the pod of an
+unreachable node in `Terminating`: the new pod stays `Pending`.
+
+1. Make sure the node is powered off. If it still runs, two servers would write to
+   the same database.
+2. Remove the old pod:
+
+   ```sh
+   kubectl delete pod -n bookjar -l app.kubernetes.io/controller=bookjar --force
+   ```
+
+Kubernetes can take another six minutes to detach the volume from the lost node.
 
 ## Rebuild the database
 
@@ -86,24 +108,40 @@ stays in the bucket: restoring a later time brings it back.
 ## Undo a migration
 
 The application migrates its database when it starts, so restoring an older state
-under the same version runs the same migration again. The version comes first.
+under the same version runs the same migration again. What to do depends on the
+version that comes next.
 
-**To go back to the previous version:**
+### Go back to the previous version
 
-1. Put the previous image tag back in
+1. [Check the backup](#check-the-backup) while the new version is still the
+   deployed one: the check uses the same image, and the previous version refuses a
+   database newer than itself.
+2. Put the previous image tag back in
    [values.yaml](../values/bookjar/bookjar/base/values.yaml), and sync the
-   `bookjar` Application. The pod then fails to start, because that version
-   refuses a database newer than itself.
-2. [Go back to a point in time](#go-back-to-a-point-in-time) before the upgrade.
+   `bookjar` Application. The pod then fails to start, for the same reason.
+3. Follow steps 2 and 3 of [Go back to a point in time](#go-back-to-a-point-in-time),
+   with a time before the upgrade.
 
-**When a later version fixes the migration,** deploy it, then give it the copy the
-application made just before migrating. Its path is in the application's log, on
-the line `database copied before migration`. What was written since that copy is
-lost:
+### Move on to a version that fixes the migration
 
-```sh
-kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db /var/lib/bookjar/backups/bookjar-before-migration-v6.db
-```
+The application copies its database before each migration, to
+`backups/bookjar-before-migration-v<schema>.db`, where `<schema>` is the number of
+the schema it is leaving. The copy to restore is the one the bad version made. The
+fix can make another one, of the damaged database.
+
+1. Before deploying the fix, list the copies and note the path of the right one:
+
+   ```sh
+   kubectl debug -n bookjar -it --profile=restricted --image=docker.io/library/busybox:1.38 --target=app "$(kubectl get pod -n bookjar -l app.kubernetes.io/controller=bookjar -o name)" -- ls -l /proc/1/root/var/lib/bookjar/backups
+   ```
+
+2. Deploy the fixed version.
+3. Restore the copy. The fixed version migrates it, and what was written since the
+   copy is lost:
+
+   ```sh
+   kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db "/var/lib/bookjar/backups/bookjar-before-migration-v<schema>.db"
+   ```
 
 ## Restore an exported file
 
@@ -114,5 +152,28 @@ the whole library with it while the application runs:
 kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db - < bookjar.db
 ```
 
-When the bucket is lost, the application needs a new one before it can start on
-an empty volume.
+## Start over from an exported file
+
+After the loss of the namespace, the old bucket cannot be used again: Rook refuses
+to give it to a new claim. The application starts empty on a new one.
+
+1. Create the namespace and its two Secrets. The first one prompts for the
+   password, the second copies the pull secret of WodTrack:
+
+   ```sh
+   kubectl create namespace bookjar
+   ```
+
+   ```sh
+   systemd-ask-password -n "Bookjar password:" | kubectl create secret generic bookjar -n bookjar --from-file=AUTH_PASSWORD=/dev/stdin
+   ```
+
+   ```sh
+   kubectl get secret ghcr-pull -n wodtrack -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n bookjar -f -
+   ```
+
+2. Give the bucket a new name, the same one in both files: `bucketName` in
+   [bucket-bookjar-backups.yaml](../manifests/bookjar/bookjar/bucket-bookjar-backups.yaml)
+   and `bucket` in [values.yaml](../values/bookjar/bookjar/homelab/values.yaml).
+3. Sync the `bookjar` Application.
+4. [Restore the exported file](#restore-an-exported-file).
