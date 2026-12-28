@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-blueprints
+  namespace: authentik
+data:
+  login-hardening.yaml: |
+    version: 1
+    metadata:
+      name: Login hardening
+    entries:
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - Authentication flow
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - TOTP MFA setup flow
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - WebAuthn MFA setup flow
+      - model: authentik_stages_identification.identificationstage
+        identifiers:
+          name: default-authentication-identification
+        attrs:
+          show_matched_user: false
+          # Required by the validation, although unchanged.
+          user_fields:
+            - email
+            - username
+      - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+        identifiers:
+          name: default-authentication-mfa-validation
+        attrs:
+          not_configured_action: configure
+          device_classes:
+            - webauthn
+            - totp
+            - static
+          configuration_stages:
+            - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+            - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+      # Matches a bad reputation, hence `negate` on the binding. Usernames are
+      # left out: anyone could lock an account by failing its logins.
+      - model: authentik_policies_reputation.reputationpolicy
+        id: failed-logins
+        identifiers:
+          name: failed-logins-from-address
+        attrs:
+          check_ip: true
+          check_username: false
+          threshold: -5
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          # Not `!Find`: it returns another ID of the flow, under which the
+          # binding is never found again and every later apply fails.
+          target: !AtIndex [!FindObject [authentik_flows.flow, [slug, default-authentication-flow]], policybindingmodel_ptr_id]
+          policy: !KeyOf failed-logins
+        attrs:
+          negate: true

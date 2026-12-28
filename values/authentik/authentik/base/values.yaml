@@ -1,0 +1,87 @@
+global:
+  revisionHistoryLimit: 0
+  env:
+    - name: AUTHENTIK_SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: authentik-secrets
+          key: secret-key
+    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: authentik-pg-app
+          key: password
+  volumes:
+    - name: pg-ca
+      secret:
+        secretName: authentik-pg-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+  volumeMounts:
+    - name: pg-ca
+      mountPath: /etc/authentik-pg-ca
+      readOnly: true
+
+authentik:
+  postgresql:
+    host: authentik-pg-rw.authentik.svc
+    name: app
+    user: app
+    sslmode: verify-full
+    sslrootcert: /etc/authentik-pg-ca/ca.crt
+  # OIDC needs no outpost, hence no access to the Kubernetes API.
+  outposts:
+    disable_embedded_outpost: true
+    discover: false
+  # How long failed logins count against a client address, in seconds.
+  reputation:
+    expiry: 3600
+
+serviceAccount:
+  create: false
+
+blueprints:
+  configMaps:
+    - authentik-blueprints
+
+server:
+  replicas: 2
+  # The chart ignores automountServiceAccountToken unless this is set.
+  serviceAccountName: default
+  automountServiceAccountToken: false
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  containerSecurityContext: &containerSecurityContext
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+worker:
+  automountServiceAccountToken: false
+  containerSecurityContext: *containerSecurityContext
+  # Without the hash, authentik serves a setup page that hands the admin
+  # account to its first visitor.
+  env:
+    - name: AUTHENTIK_BOOTSTRAP_PASSWORD_HASH
+      valueFrom:
+        secretKeyRef:
+          name: authentik-secrets
+          key: bootstrap-password-hash
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
