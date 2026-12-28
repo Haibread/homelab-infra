@@ -119,7 +119,16 @@ jobs:
           while IFS= read -r k; do
             dir="$(dirname "$k")"
             echo "=== kustomize build $dir ==="
-            if ! kustomize build "$dir" > "$out/${dir//\//_}.yaml"; then
+            # Remote resources make the build download, which fails at times.
+            built=0
+            for delay in 0 15 30; do
+              sleep "$delay"
+              if kustomize build "$dir" > "$out/${dir//\//_}.yaml"; then
+                built=1
+                break
+              fi
+            done
+            if ((!built)); then
               echo "::error file=$k::kustomize build failed"
               fail=$((fail+1))
             fi
