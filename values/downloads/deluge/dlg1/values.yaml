@@ -1,0 +1,16 @@
+controllers:
+  deluge:
+    containers:
+      app:
+        # Over a thousand torrents, and a disk cache of 1.2 GiB in its settings.
+        resources:
+          requests:
+            memory: 2Gi
+          limits:
+            memory: 4Gi
+
+persistence:
+  data:
+    type: nfs
+    server: 192.168.0.95
+    path: /mnt/SAS14T/Media/TVs

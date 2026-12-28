@@ -10,6 +10,8 @@ spec:
   generators:
   - list:
       elements:
+      - instance: dlg1
+      - instance: dlg2
       - instance: dlg3
       - instance: dlg4
   syncPolicy:
