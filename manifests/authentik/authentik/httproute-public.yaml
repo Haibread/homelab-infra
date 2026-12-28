@@ -1,0 +1,39 @@
+# Only what a login needs. The admin and user interfaces, and the rest of the
+# API, where a token is enough to skip MFA, answer on the LAN route alone.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: authentik-public
+  namespace: authentik
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
+      namespace: envoy-gateway
+      sectionName: https
+  hostnames:
+    - auth.basget.io
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /application/o
+        - path:
+            type: PathPrefix
+            value: /if/flow
+        - path:
+            type: PathPrefix
+            value: /flows
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor
+        - path:
+            type: PathPrefix
+            value: /static
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: authentik-server
+          port: 80
+          weight: 1

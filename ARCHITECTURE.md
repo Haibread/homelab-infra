@@ -46,6 +46,10 @@ flowchart LR
   and be served in clear text.
 - **The client address is preserved** by `externalTrafficPolicy: Local`. Access
   logs and any per-client rule depend on it.
+- **A client cannot state its own address.** Envoy appends to the
+  `X-Forwarded-For` header it receives, and some applications read its first
+  entry. A `ClientTrafficPolicy` drops the incoming header, so the only address
+  an application sees is the one Envoy observed.
 - **An application outside the cluster is published through a `Backend`**, the
   Envoy Gateway resource that names an address instead of a Service. It sees
   connections coming from the nodes, so it has to trust their
@@ -102,6 +106,62 @@ flowchart LR
   changes.
 - **The `pia-credentials` Secret** (`username`, `password`) is created by hand
   in the namespace.
+
+## Single sign-on
+
+authentik is the OIDC identity provider. It runs in the `authentik` namespace,
+with its state in a CloudNativePG `Cluster`, and answers on two names.
+
+```mermaid
+flowchart LR
+  internet["Internet client"]
+  lan["LAN client"]
+  subgraph cluster["cluster"]
+    public["Gateway public"]
+    homelab["Gateway homelab"]
+    server["authentik-server"]
+    worker["authentik-worker"]
+    pg["authentik-pg"]
+  end
+
+  internet -->|"auth.basget.io, login paths only"| public
+  lan -->|"auth.newgamer.lan, everything"| homelab
+  public -->|"HTTP"| server
+  homelab -->|"HTTP"| server
+  server -->|"SQL, TLS"| pg
+  worker -->|"SQL, TLS"| pg
+```
+
+- **The public route is an allowlist.** It carries the OIDC endpoints, the
+  login flows and their static files. An API token skips the login flow and its
+  second factor, so the API is not reachable from the Internet, nor are the
+  admin and user interfaces that depend on it.
+- **A second factor is mandatory.** A user without one enrols it during the
+  login. Five failed logins from one address block that address for up to an
+  hour; usernames do not count, or anyone could lock an account by failing its
+  logins. Both rules are a blueprint, in
+  [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml). authentik
+  applies it when the file changes, and only then: a change made to those
+  settings in the interface is neither reported nor reverted.
+- **The admin account exists from the first start**, with a password hash taken
+  from a Secret. Without it, authentik serves a setup page that gives the
+  account to its first visitor.
+- **No outpost.** Applications speak OIDC, which needs none. authentik
+  therefore has no Kubernetes credentials.
+- **PostgreSQL also holds the cache, the sessions and the task queue**, so
+  authentik is down when its database is, and there is no other store to run.
+
+### Limitations of the login
+
+- A passkey is bound to the host name it was created on: one enrolled on
+  `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
+  both.
+- Users manage their account from the LAN only.
+- Files cannot be uploaded to authentik, which has no volume. Icons are given
+  by URL.
+
+The record of this choice is
+[ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md).
 
 ## PostgreSQL backups
 

@@ -1,0 +1,12 @@
+# The `authentik-secrets` Secret is created by hand before the first sync:
+#   secret-key               openssl rand -hex 32
+#   bootstrap-password-hash  the hash of akadmin's first password, read on stdin.
+#                            authentik's own `hash_password` needs a database:
+#     docker run --rm -i --entrypoint python ghcr.io/goauthentik/server:2026.11.1 -c \
+#       'from django.conf import settings; settings.configure(); from django.contrib.auth.hashers import make_password; print(make_password(input()))'
+authentik:
+  web:
+    base_url: https://auth.basget.io
+  listen:
+    # The pod network: only the gateways may state a client address.
+    trusted_proxy_cidrs: 127.0.0.0/8,10.244.0.0/16

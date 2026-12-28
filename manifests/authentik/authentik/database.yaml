@@ -1,0 +1,29 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: authentik-pg
+  namespace: authentik
+spec:
+  instances: 3
+
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: authentik-pg-backups
+
+  storage:
+    size: 10Gi
+
+  # authentik keeps its cache, sessions and task queue in PostgreSQL too, and
+  # opens more connections than the default of 100 leaves room for.
+  postgresql:
+    parameters:
+      max_connections: "200"
+
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
