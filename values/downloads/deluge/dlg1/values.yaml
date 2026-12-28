@@ -7,7 +7,7 @@ controllers:
           requests:
             memory: 2Gi
           limits:
-            memory: 4Gi
+            memory: 8Gi
 
 persistence:
   data:
