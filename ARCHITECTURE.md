@@ -65,6 +65,43 @@ flowchart LR
 The record of this choice is
 [ADR 0001](docs/adr/0001-serve-public-hostnames-from-a-dedicated-gateway.md).
 
+## Attack detection
+
+CrowdSec reads the access logs of the `public` Gateway and decides which
+addresses behave like attackers. Nothing enforces its decisions: it is not on
+the path of the requests, so it can neither block nor slow one down.
+
+```mermaid
+flowchart LR
+  public["Gateway public"]
+  logs["container logs of the node"]
+  agent["crowdsec-agent"]
+  lapi["crowdsec-lapi"]
+  hub["CrowdSec hub"]
+
+  public -->|"access log, JSON"| logs
+  logs -->|"hostPath, read-only"| agent
+  agent -->|"alerts, HTTP"| lapi
+  hub -->|"parsers and scenarios, HTTPS"| agent
+```
+
+- **Only the `public` Gateway is watched.** The LAN one is out of scope, and
+  CrowdSec ignores private addresses anyway.
+- **It sees what an access log holds**: address, path, status, user agent. An
+  attack carried by a request body or a header is invisible to it.
+- **The parsers and scenarios come from the CrowdSec hub** when an agent starts,
+  so their version is not pinned here. The one that reads Envoy's logs,
+  `yanis-kouidri/envoy`, is a community contribution.
+- **The central API is off.** It would share the addresses reported here with
+  CrowdSec, in exchange for its community blocklist.
+- **The namespace is `privileged`** for Pod Security, because the agent mounts
+  the node's `/var/log`. The agent itself runs without privileges.
+- **The `crowdsec-lapi` Secret** (`csLapiSecret`, `registrationToken`) is
+  created by hand in the namespace.
+
+The record of this choice is
+[ADR 0003](docs/adr/0003-detect-attacks-with-crowdsec.md).
+
 ## Downloads behind a VPN
 
 The Deluge instances run in the `downloads` namespace, one pod each. The

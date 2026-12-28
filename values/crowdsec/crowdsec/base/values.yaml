@@ -1,0 +1,63 @@
+container_runtime: containerd
+
+# Created by hand in the crowdsec namespace. Without it the chart draws new
+# values at every render, and Argo CD never sees the app in sync.
+secrets:
+  externalSecret:
+    name: crowdsec-lapi
+    csLapiSecretKey: csLapiSecret
+    registrationTokenKey: registrationToken
+
+config:
+  config.yaml.local: |
+    api:
+      server:
+        auto_registration:
+          enabled: true
+          token: "${REGISTRATION_TOKEN}"
+          allowed_ranges:
+            - "127.0.0.1/32"
+            - "10.244.0.0/16"
+
+lapi:
+  env:
+    # No account on the CrowdSec central API: it receives the addresses this
+    # instance reports.
+    - name: DISABLE_ONLINE_API
+      value: "true"
+  persistentVolume:
+    data:
+      storageClassName: rook-ceph-block
+    config:
+      storageClassName: rook-ceph-block
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: null
+      memory: 512Mi
+  metrics:
+    serviceMonitor:
+      enabled: true
+
+agent:
+  acquisition:
+    - namespace: envoy-gateway
+      podName: envoy-envoy-gateway-public-*
+      program: envoy
+      # Follows a log through its rotation by the kubelet.
+      poll_without_inotify: true
+  env:
+    - name: COLLECTIONS
+      value: yanis-kouidri/envoy
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: null
+      memory: 256Mi
+  metrics:
+    podMonitor:
+      enabled: true
