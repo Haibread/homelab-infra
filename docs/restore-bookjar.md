@@ -25,6 +25,16 @@ kubectl delete deployment,pvc bookjar -n bookjar
 Then sync the `bookjar` Application. While the bucket does not answer, the pod
 stays in `Init`: it never starts on an empty library.
 
+## From an exported file
+
+This is the only way back when the bucket is lost too. It takes a full backup
+exported from the application's settings, replaces the whole library with it, and
+works while the application runs:
+
+```sh
+kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db - < bookjar.db
+```
+
 ## Going back to a point in time
 
 For a deletion or a bad migration. Everything written after the chosen time

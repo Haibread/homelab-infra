@@ -57,7 +57,7 @@ controllers:
             cpu: 10m
             memory: 64Mi
           limits:
-            memory: 256Mi
+            memory: 512Mi
       # A sidecar, so that it outlives the app at shutdown.
       backup:
         dependsOn: restore
@@ -116,13 +116,17 @@ persistence:
     forceRename: bookjar
     retain: true
     accessMode: ReadWriteOnce
-    size: 2Gi
+    # Also holds the copies the app makes before a restore or a migration.
+    size: 5Gi
     globalMounts:
       - path: /var/lib/bookjar
+  # Only for the backup check in docs/restore-bookjar.md.
   tmp:
     type: emptyDir
-    globalMounts:
-      - path: /tmp
+    advancedMounts:
+      bookjar:
+        backup:
+          - path: /tmp
   litestream:
     type: configMap
     identifier: litestream

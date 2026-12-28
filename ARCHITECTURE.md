@@ -332,7 +332,8 @@ flowchart LR
 
 - The bucket and the volume live in the same Ceph cluster. The backup covers a
   lost volume, a deleted namespace, a bad migration or a mistake, not the loss of
-  Ceph or of the site.
+  Ceph or of the site. Only a file exported from the application and kept
+  elsewhere survives that.
 - Nothing raises an alert when the replication stops.
 
 ## PostgreSQL backups
