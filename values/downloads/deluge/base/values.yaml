@@ -1,5 +1,11 @@
 defaultPodOptions:
   automountServiceAccountToken: false
+  securityContext:
+    sysctls:
+      # PIA has only handed out ports above 20000. In the default range, an outgoing
+      # connection can hold the port Deluge has to listen on.
+      - name: net.ipv4.ip_local_port_range
+        value: 13000 19999
   # The resolvers are reached through the tunnel. The cluster DNS would leak
   # tracker names to the LAN, and the PIA resolvers are unreachable from a VPN
   # container that restarts without its tunnel.
@@ -266,17 +272,25 @@ configMaps:
         set -u
 
         port_file=/pia-shared/port.dat
-        applied=""
+
+        # Deluge moves to the next port when it cannot bind the one it was given, and
+        # its settings do not show it. Only IPv4 goes through the tunnel.
+        listening() {
+          netstat -lnt | awk '$1 == "tcp" { print $4 }' | grep -q ":$1$"
+        }
+
+        set_port() {
+          deluge-console -c /config "config -s random_port False; config -s listen_interface wg0; config -s outgoing_interface wg0; config -s listen_ports ($1,$1)" >/dev/null 2>&1
+        }
 
         while true; do
           port=$(cat "$port_file" 2>/dev/null)
-          if [[ "$port" =~ ^[0-9]+$ && "$port" != "$applied" ]]; then
-            deluge-console -c /config "config -s random_port False; config -s listen_interface wg0; config -s outgoing_interface wg0; config -s listen_ports ($port,$port)" >/dev/null 2>&1
-            # deluge-console exits 0 even when it could not reach the daemon.
-            if deluge-console -c /config "config listen_ports" 2>/dev/null | grep -qw "$port"; then
-              echo "Deluge listens on port $port"
-              applied="$port"
-            fi
+          if [[ "$port" =~ ^[0-9]+$ ]] && ! listening "$port"; then
+            # Deluge only binds again when the setting changes.
+            set_port "$((port - 1))"
+            set_port "$port"
+            sleep 5
+            listening "$port" && echo "Deluge listens on port $port"
           fi
           sleep 15
         done
