@@ -400,6 +400,45 @@ data:
           order: 0
           target: !KeyOf grafana-application
           group: !KeyOf infra-admins
+      - model: authentik_core.group
+        id: bookjar-users
+        identifiers:
+          name: bookjar-users
+      - model: authentik_providers_oauth2.oauth2provider
+        id: bookjar-provider
+        identifiers:
+          name: bookjar
+        attrs:
+          client_type: confidential
+          client_id: bookjar
+          client_secret: !Env OIDC_BOOKJAR_CLIENT_SECRET
+          grant_types:
+            - authorization_code
+          # Without a key, tokens are signed with the client secret, which Bookjar
+          # refuses.
+          signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+            # Carries the groups, which Bookjar checks too.
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+          redirect_uris:
+            - matching_mode: strict
+              url: https://bookjar.basget.io/api/logins/callback
+      - model: authentik_core.application
+        id: bookjar-application
+        identifiers:
+          slug: bookjar
+        attrs:
+          name: Bookjar
+          provider: !KeyOf bookjar-provider
+          meta_launch_url: https://bookjar.basget.io/
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf bookjar-application
+          group: !KeyOf bookjar-users
   # The look of the login page.
   brand.yaml: |
     version: 1
