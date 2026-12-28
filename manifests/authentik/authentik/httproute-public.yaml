@@ -31,6 +31,9 @@ spec:
         - path:
             type: PathPrefix
             value: /static
+        - path:
+            type: PathPrefix
+            value: /source/oauth
       backendRefs:
         - group: ""
           kind: Service

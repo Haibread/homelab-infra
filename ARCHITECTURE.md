@@ -161,11 +161,13 @@ flowchart LR
     worker["authentik-worker"]
     pg["authentik-pg"]
   end
+  social["Google, GitHub"]
 
   internet -->|"auth.basget.io, login paths only"| public
   lan -->|"auth.newgamer.lan, everything"| homelab
   public -->|"HTTP"| server
   homelab -->|"HTTP"| server
+  server -->|"OAuth, HTTPS"| social
   server -->|"SQL, TLS"| pg
   worker -->|"SQL, TLS"| pg
 ```
@@ -174,8 +176,14 @@ flowchart LR
   login flows and their static files. An API token skips the login flow and its
   second factor, so the API is not reachable from the Internet, nor are the
   admin and user interfaces that depend on it.
-- **A second factor is mandatory.** A user without one enrols it during the
-  login. Five failed logins from one address block that address for up to an
+- **Users log in with Google or GitHub**, so there is no password to hand out
+  or to reset. An account of these providers is linked to the authentik user
+  that has its email address, then recognised by its own identifier. There is no
+  enrolment: an administrator creates each user, and anyone else is refused.
+  From GitHub, only a primary address that GitHub has verified counts.
+- **A password login needs a second factor**, and is what the administrator
+  uses. A user without one enrols it during the login. A Google or GitHub login
+  relies on the second factor of that provider instead. Five failed logins from one address block that address for up to an
   hour; usernames do not count, or anyone could lock an account by failing its
   logins. Both rules are a blueprint, in
   [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml). authentik
@@ -213,6 +221,9 @@ flowchart LR
   `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
   both.
 - Users manage their account from the LAN only.
+- Google and GitHub logins only work on `auth.basget.io`, the one address these
+  providers send the browser back to.
+- authentik cannot tell whether a Google or GitHub account has a second factor.
 - The gateway's login covers the public route alone. On the LAN, an application
   is only as protected as it is by itself.
 - A client that is not a browser, such as a mobile application calling an API,
@@ -221,7 +232,9 @@ flowchart LR
   by URL.
 
 The record of this choice is
-[ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md).
+[ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md), and of the Google
+and GitHub logins
+[ADR 0004](docs/adr/0004-log-users-in-with-google-and-github.md).
 
 ## PostgreSQL backups
 
