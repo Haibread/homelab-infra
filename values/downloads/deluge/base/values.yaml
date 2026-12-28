@@ -143,13 +143,17 @@ service:
 
 route:
   app:
+    labels:
+      # Without it, the interface is on the Internet with only Deluge's password.
+      basget.io/login: media-admins
     hostnames:
-      - "{{ .Release.Name }}.newgamer.lan"
+      - "{{ .Release.Name }}.basget.io"
     parentRefs:
       - group: gateway.networking.k8s.io
         kind: Gateway
-        name: homelab
+        name: public
         namespace: envoy-gateway
+        sectionName: https
     rules:
       - backendRefs:
           - identifier: app
