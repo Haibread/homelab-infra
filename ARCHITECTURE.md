@@ -113,6 +113,12 @@ The Talos kubelets serve self-signed certificates, so Alloy does not verify
 them: whoever can intercept traffic between a pod and a node can capture
 Alloy's service account token, which reads the cluster's Secrets.
 
+Of cAdvisor's CPU, memory and disk series, Mimir gets those of each container
+and of the node as a whole (`id="/"`, the only source of node totals, as no
+node-exporter runs). Disk series are limited to block devices, network series to
+the network cards of nodes, pods and virtual machines. A pod on the host network
+reports the node's own cards.
+
 ## Downloads behind a VPN
 
 The Deluge instances run in the `downloads` namespace, one pod each. The
