@@ -120,6 +120,11 @@ worker:
         secretKeyRef:
           name: oidc-polohouse
           key: client-secret
+    - name: OIDC_SFTPGO_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-sftpgo
+          key: client-secret
   resources:
     requests:
       cpu: 200m

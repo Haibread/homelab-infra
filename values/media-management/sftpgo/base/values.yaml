@@ -1,0 +1,108 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    # Owner of the files on the NAS.
+    runAsUser: 1001
+    runAsGroup: 1001
+    runAsNonRoot: true
+    fsGroup: 1001
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  sftpgo:
+    # The database is a file that a single process may open.
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          repository: ghcr.io/drakkan/sftpgo
+          tag: v2.8.0-distroless-slim
+        env:
+          TZ: Europe/Paris
+          SFTPGO_COMMON__DEFENDER__ENABLED: "true"
+          # Without an admin, SFTPGo serves a setup page that creates one for its
+          # first visitor.
+          SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+          SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+          SFTPGO_DEFAULT_ADMIN_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: sftpgo-admin
+                key: password
+          # Public: the web client alone, and no login other than authentik's.
+          SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+          SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN: "false"
+          SFTPGO_HTTPD__BINDINGS__0__ENABLE_REST_API: "false"
+          SFTPGO_HTTPD__BINDINGS__0__ENABLED_LOGIN_METHODS: "2"
+          SFTPGO_HTTPD__BINDINGS__0__LANGUAGES: fr,en
+          # Pod CIDR: the gateway, which states the client address.
+          SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: 10.244.0.0/16
+          SFTPGO_HTTPD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__CONFIG_URL: https://auth.basget.io/application/o/sftpgo/
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://files.basget.io
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__USERNAME_FIELD: preferred_username
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_ID: sftpgo
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: oidc-sftpgo
+                key: client-secret
+          # LAN: the administration.
+          SFTPGO_HTTPD__BINDINGS__1__PORT: "8081"
+          SFTPGO_HTTPD__BINDINGS__1__ENABLE_WEB_CLIENT: "false"
+          SFTPGO_HTTPD__BINDINGS__1__ENABLE_REST_API: "false"
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: 8080
+          readiness: *probe
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 1Gi
+
+service:
+  app:
+    controller: sftpgo
+    primary: true
+    ports:
+      web:
+        port: 8080
+        primary: true
+      admin:
+        port: 8081
+  # On its own address: the gateways only listen for HTTP.
+  sftp:
+    controller: sftpgo
+    type: LoadBalancer
+    # Cluster would SNAT, and the defender would ban a node instead of an attacker.
+    externalTrafficPolicy: Local
+    allocateLoadBalancerNodePorts: false
+    ports:
+      sftp:
+        port: 22
+        targetPort: 2022
+
+persistence:
+  # The accounts and the SSH host keys.
+  state:
+    type: persistentVolumeClaim
+    retain: true
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    globalMounts:
+      - path: /var/lib/sftpgo
