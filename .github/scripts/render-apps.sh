@@ -9,6 +9,8 @@
 #
 # An ApplicationSet is first expanded into the Applications it generates. Only
 # a single list generator is supported; anything else fails.
+#
+# RENDER_DIR keeps the rendered manifests there, for the checks that follow.
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -24,7 +26,8 @@ SCHEMA_LOCATIONS=("default" "$CRD_SCHEMA")
 
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
-mkdir "$WORKDIR/rendered"
+RENDER_DIR="${RENDER_DIR:-$WORKDIR/rendered}"
+mkdir -p "$RENDER_DIR"
 
 fail=0
 rendered=0
@@ -103,7 +106,7 @@ for app in "${APPS[@]}"; do
 
   echo "=== rendering $rel ==="
   raw="$WORKDIR/$name.raw.yaml"
-  out="$WORKDIR/rendered/$name.yaml"
+  out="$RENDER_DIR/$name.yaml"
   if ! helm "${helm_args[@]}" > "$raw" 2> "$raw.err"; then
     echo "::error file=$rel::helm template failed"
     cat "$raw.err"
@@ -134,7 +137,7 @@ done
 
 # One invocation for all the charts: a missing schema is only remembered for the
 # life of the process.
-if ((rendered > 0)) && ! (cd "$WORKDIR/rendered" && kubeconform "${kubeconform_args[@]}" ./*.yaml); then
+if ((rendered > 0)) && ! (cd "$RENDER_DIR" && kubeconform "${kubeconform_args[@]}" ./*.yaml); then
   echo "::error::kubeconform validation failed"
   fail=$((fail+1))
 fi

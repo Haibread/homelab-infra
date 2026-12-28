@@ -243,7 +243,9 @@ flowchart LR
 - **The applications of the `media-admins` group share one client and one
   policy.** Their routes carry the label `basget.io/login: media-admins`, which
   the `SecurityPolicy` of their namespace selects. The label is what puts them
-  behind the login: a public route without it is open to anyone. The address of
+  behind the login: a public route without it is open to anyone. The CI refuses
+  a public route that has neither a login nor the label `basget.io/login: none`,
+  which states that it is open on purpose. The address of
   each one is also listed in the client's redirect URIs.
 - **These applications have no LAN address.** Several of them ask no password to
   a local address, and the gateway is one, so a second route would be a way

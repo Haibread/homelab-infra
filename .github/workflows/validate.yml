@@ -181,7 +181,15 @@ jobs:
           sudo chmod +x /usr/local/bin/yq
           yq --version
       - name: Render and validate every Application
+        env:
+          RENDER_DIR: ${{ runner.temp }}/rendered
         run: bash .github/scripts/render-apps.sh
+      - name: Check that every public route has a login
+        env:
+          RENDER_DIR: ${{ runner.temp }}/rendered
+        run: |
+          bash .github/scripts/test-check-public-routes.sh
+          bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
 
   renovate-config:
     name: renovate config validator
