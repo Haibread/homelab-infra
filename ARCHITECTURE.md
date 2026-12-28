@@ -21,12 +21,14 @@ flowchart LR
     cm["cert-manager"]
     webhook["cert-manager-webhook-ovh"]
   end
+  hosts["applications outside the cluster"]
   le["Let's Encrypt"]
   ovh["OVH DNS API"]
 
   internet -->|"HTTPS, *.basget.io"| public
   lan -->|"HTTP or HTTPS, *.newgamer.lan"| homelab
   public -->|"HTTPRoute, allowed namespaces"| apps
+  public -->|"HTTPRoute to a Backend"| hosts
   homelab -->|"HTTPRoute, any namespace"| apps
   cm -->|"ACME order"| le
   cm -->|"DNS-01 challenge"| webhook
@@ -44,6 +46,10 @@ flowchart LR
   and be served in clear text.
 - **The client address is preserved** by `externalTrafficPolicy: Local`. Access
   logs and any per-client rule depend on it.
+- **An application outside the cluster is published through a `Backend`**, the
+  Envoy Gateway resource that names an address instead of a Service. It sees
+  connections coming from the nodes, so it has to trust their
+  `X-Forwarded-For` to know the client.
 - **The certificate is a wildcard issued over DNS-01.** It needs no inbound
   connection, and the certificate transparency logs show `*.basget.io` rather
   than one name per application. cert-manager has no built-in OVH solver, hence
