@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crowdsec
+  namespace: argocd
+spec:
+  project: default
+  revisionHistoryLimit: 0
+  sources:
+  # Upstream publishes no OCI chart.
+  - repoURL: https://crowdsecurity.github.io/helm-charts
+    targetRevision: "0.24.3"
+    chart: crowdsec
+    helm:
+      valueFiles:
+      - $values/values/crowdsec/crowdsec/base/values.yaml
+  - repoURL: https://github.com/Haibread/homelab-infra.git
+    targetRevision: "main"
+    ref: values
+  destination:
+    name: in-cluster
+    namespace: crowdsec
+  syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        # The agent reads the container logs of its node through a hostPath,
+        # which baseline forbids.
+        pod-security.kubernetes.io/enforce: privileged
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+    - ApplyOutOfSyncOnly=true
+    - CreateNamespace=true
+    - ServerSideApply=true
+    - ServerSideDiff=true
+    - Validate=false
