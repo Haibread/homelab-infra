@@ -257,7 +257,8 @@ flowchart LR
   `auth.basget.io`, so a login does not depend on how the cluster resolves or
   reaches its own public address.
 - **A client secret is one Secret in the `authentik` namespace**, read by the
-  worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`.
+  worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. An
+  application that is its own OIDC client has a copy in its namespace.
 - **PostgreSQL also holds the cache, the sessions and the task queue**, so
   authentik is down when its database is, and there is no other store to run.
 
@@ -342,6 +343,64 @@ flowchart LR
 - In both cases, the way back is a file exported from the application and kept
   elsewhere.
 - Nothing raises an alert when the replication stops.
+
+## File access
+
+SFTPGo gives the users of polohouse read and write access to one directory of
+the NAS, from a browser or an SFTP client.
+
+```mermaid
+flowchart LR
+  browser["Browser"]
+  client["SFTP client"]
+  admin["Administrator, on the LAN"]
+  subgraph cluster["cluster"]
+    public["Gateway public"]
+    homelab["Gateway homelab"]
+    sftpgo["SFTPGo"]
+    authentik["authentik"]
+  end
+  nas["NAS"]
+
+  browser -->|"files.basget.io, HTTPS"| public -->|"web client, port 8080"| sftpgo
+  client -->|"SFTP, own address"| sftpgo
+  admin -->|"sftpgo.newgamer.lan"| homelab -->|"administration, port 8081"| sftpgo
+  sftpgo -->|"OIDC, HTTPS"| authentik
+  sftpgo -->|"NFS"| nas
+```
+
+- **SFTPGo is its own OIDC client**, so its public route has no
+  `SecurityPolicy`. The gateway's login would come on top of SFTPGo's own, which
+  it needs to know whose files to show.
+- **The public port carries the web client alone.** Its only login is authentik.
+  The administration listens on another port, which only the LAN route reaches,
+  and the REST API is off.
+- **SFTP does not go through authentik**, which a file transfer client cannot
+  use. It takes the password or the SSH key of the SFTPGo account. An address
+  that keeps failing is banned for 30 minutes, which relies on the Service
+  preserving the client address.
+- **An SFTPGo account is not a system account.** It has no shell and no port
+  forwarding, and sees nothing outside its home directory.
+- **Accounts are created by hand in the administration**, because this repository
+  is public. An account has the username of its authentik user, which is how a
+  web login finds it, and its directory under `/srv/sftpgo/data` as its home.
+- **The process runs with the UID that owns the files on the NAS**, 1001.
+- **The state is one file on a volume**, next to the SSH host keys, so there is a
+  single replica.
+- **The `sftpgo-admin` Secret** (`password`) and the `oidc-sftpgo` one
+  (`client-secret`) are created by hand in the namespace. The password is only
+  read when the database is empty.
+
+### Limitations of the file access
+
+- SFTPGo reads authentik's configuration when it starts, and stops if it cannot:
+  started while authentik is down, it serves nothing, SFTP included. Once
+  started, SFTP does not depend on authentik.
+- Removing someone from the authentik group closes the web access only. SFTP is
+  closed by disabling the SFTPGo account.
+
+The record of this choice is
+[ADR 0005](docs/adr/0005-share-files-with-sftpgo.md).
 
 ## PostgreSQL backups
 

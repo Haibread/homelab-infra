@@ -6,3 +6,4 @@
 | [0002](0002-authenticate-users-with-authentik.md) | Authenticate users with authentik | accepted |
 | [0003](0003-detect-attacks-with-crowdsec.md) | Detect attacks on the public gateway with CrowdSec | accepted |
 | [0004](0004-log-users-in-with-google-and-github.md) | Log users in with Google and GitHub | accepted |
+| [0005](0005-share-files-with-sftpgo.md) | Share files with SFTPGo | accepted |

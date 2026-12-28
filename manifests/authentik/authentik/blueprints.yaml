@@ -280,6 +280,43 @@ data:
           order: 0
           target: !KeyOf polohouse-application
           group: !KeyOf polohouse-users
+      # The files of polohouse, for the same people.
+      - model: authentik_providers_oauth2.oauth2provider
+        id: sftpgo-provider
+        identifiers:
+          name: sftpgo
+        attrs:
+          client_type: confidential
+          client_id: sftpgo
+          client_secret: !Env OIDC_SFTPGO_CLIENT_SECRET
+          access_token_validity: hours=12
+          grant_types:
+            - authorization_code
+          # Without a key, tokens are signed with the client secret, which SFTPGo
+          # refuses.
+          signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+            # Carries the username.
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+          redirect_uris:
+            - matching_mode: strict
+              url: https://files.basget.io/web/oidc/redirect
+      - model: authentik_core.application
+        id: sftpgo-application
+        identifiers:
+          slug: sftpgo
+        attrs:
+          name: Fichiers
+          provider: !KeyOf sftpgo-provider
+          meta_launch_url: https://files.basget.io/
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf sftpgo-application
+          group: !KeyOf polohouse-users
   # The look of the login page.
   brand.yaml: |
     version: 1
