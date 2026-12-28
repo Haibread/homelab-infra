@@ -55,12 +55,24 @@ persistence:
     path: /mnt/HDD/Nextcloud
     globalMounts:
       - path: /srv/sftpgo/data/HDD/Nextcloud
+  hdd2:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2
   hdd2-bigphii:
     type: nfs
     server: 192.168.0.150
     path: /mnt/HDD2/Bigphii
     globalMounts:
       - path: /srv/sftpgo/data/HDD2/Bigphii
+  hdd2-logs:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/Logs
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2/Logs
   hdd2-matrix:
     type: nfs
     server: 192.168.0.150
