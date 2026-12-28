@@ -153,6 +153,10 @@ route:
 persistence:
   config:
     type: persistentVolumeClaim
+    # The chart derives the claim's name from how many claims there are: adding
+    # or removing one would start Deluge on an empty configuration.
+    forceRename: "{{ .Release.Name }}-config"
+    retain: true
     accessMode: ReadWriteOnce
     size: 2Gi
     advancedMounts:
