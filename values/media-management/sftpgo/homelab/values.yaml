@@ -1,3 +1,17 @@
+defaultPodOptions:
+  securityContext:
+    # Owner of the files on the NAS.
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+
+controllers:
+  sftpgo:
+    containers:
+      app:
+        env:
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://polodrive.basget.io
+
 service:
   sftp:
     annotations:

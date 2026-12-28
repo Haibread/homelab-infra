@@ -1,0 +1,87 @@
+defaultPodOptions:
+  securityContext:
+    # Owner of the files on the NAS.
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+
+controllers:
+  sftpgo:
+    containers:
+      app:
+        env:
+          SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://files.basget.io
+
+service:
+  sftp:
+    annotations:
+      lbipam.cilium.io/ips: 172.16.111.25
+
+persistence:
+  # One mount per export: NFS does not follow a dataset nested in another.
+  sas14t-main:
+    type: nfs
+    server: 192.168.0.95
+    path: /mnt/SAS14T/Main
+    globalMounts:
+      - path: /srv/sftpgo/data/SAS14T/Main
+  sas14t-media:
+    type: nfs
+    server: 192.168.0.95
+    path: /mnt/SAS14T/Media
+    globalMounts:
+      - path: /srv/sftpgo/data/SAS14T/Media
+  sas14t-photos:
+    type: nfs
+    server: 192.168.0.95
+    path: /mnt/SAS14T/PhotosVideos
+    globalMounts:
+      - path: /srv/sftpgo/data/SAS14T/PhotosVideos
+  hdd:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD
+  hdd-musique:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD/Musique
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD/Musique
+  hdd-nextcloud:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD/Nextcloud
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD/Nextcloud
+  hdd2-bigphii:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/Bigphii
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2/Bigphii
+  hdd2-matrix:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/matrix
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2/matrix
+  hdd2-media:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/Media
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2/Media
+  hdd2-metrics:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/Metrics
+    globalMounts:
+      - path: /srv/sftpgo/data/HDD2/Metrics
+  storage-media:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/Storage/Media
+    globalMounts:
+      - path: /srv/sftpgo/data/Storage/Media
