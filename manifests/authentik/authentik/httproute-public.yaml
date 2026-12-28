@@ -37,3 +37,37 @@ spec:
           name: authentik-server
           port: 80
           weight: 1
+    # Where authentik sends the browser once a flow has no application to go
+    # back to. The real page needs the API, which is not public.
+    - matches:
+        - path:
+            type: Exact
+            value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: authentik-public-home
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: authentik-public-home
+  namespace: authentik
+spec:
+  directResponse:
+    statusCode: 200
+    contentType: text/html; charset=utf-8
+    body:
+      type: Inline
+      inline: |
+        <!doctype html>
+        <html lang="fr">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width">
+        <title>auth.basget.io</title>
+        <body style="font-family: sans-serif; text-align: center; margin-top: 20vh">
+        <p>C'est fait. Vous pouvez retourner sur votre application.</p>
+        </body>
+        </html>

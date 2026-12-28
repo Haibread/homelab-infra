@@ -150,3 +150,188 @@ data:
           order: 0
           target: !KeyOf polohouse-application
           group: !KeyOf polohouse-users
+  # Lets users choose their own password, from a link an administrator sends them.
+  accounts.yaml: |
+    version: 1
+    metadata:
+      name: Accounts
+    entries:
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Login hardening
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Applications
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - Password change flow
+      - model: authentik_flows.flow
+        id: recovery
+        identifiers:
+          slug: recovery
+        attrs:
+          name: Password reset
+          title: Choose a new password
+          designation: recovery
+          authentication: require_unauthenticated
+      # Only a link made by an administrator carries a user. `require_token` would
+      # say the same, but authentik then refuses to create the link.
+      - model: authentik_policies_expression.expressionpolicy
+        id: recovery-from-link
+        identifiers:
+          name: recovery-from-link
+        attrs:
+          expression: return context.get("pending_user") is not None
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf recovery
+          policy: !KeyOf recovery-from-link
+        attrs:
+          failure_result: false
+      # Before the password: the link alone must not be enough to take an account.
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 10
+          target: !KeyOf recovery
+          stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 20
+          target: !KeyOf recovery
+          stage: !Find [authentik_stages_prompt.promptstage, [name, default-password-change-prompt]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 30
+          target: !KeyOf recovery
+          stage: !Find [authentik_stages_user_write.userwritestage, [name, default-password-change-write]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 40
+          target: !KeyOf recovery
+          stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+      - model: authentik_brands.brand
+        identifiers:
+          domain: authentik-default
+        attrs:
+          flow_recovery: !KeyOf recovery
+      - model: authentik_flows.flow
+        id: invitation-polohouse
+        identifiers:
+          slug: invitation-polohouse
+        attrs:
+          name: Polohouse invitation
+          title: Create your account
+          designation: enrollment
+          authentication: require_unauthenticated
+      - model: authentik_stages_invitation.invitationstage
+        id: invitation
+        identifiers:
+          name: invitation
+        attrs:
+          continue_flow_without_invitation: false
+      - model: authentik_stages_prompt.prompt
+        id: invitation-username
+        identifiers:
+          name: invitation-username
+        attrs:
+          field_key: username
+          label: Username
+          type: username
+          required: true
+          placeholder: Username
+          order: 0
+      - model: authentik_stages_prompt.prompt
+        id: invitation-email
+        identifiers:
+          name: invitation-email
+        attrs:
+          field_key: email
+          label: Email
+          type: email
+          required: true
+          placeholder: Email
+          order: 10
+      - model: authentik_stages_prompt.prompt
+        id: invitation-password
+        identifiers:
+          name: invitation-password
+        attrs:
+          field_key: password
+          label: Password
+          type: password
+          required: true
+          placeholder: Password
+          order: 20
+      - model: authentik_stages_prompt.prompt
+        id: invitation-password-repeat
+        identifiers:
+          name: invitation-password-repeat
+        attrs:
+          field_key: password_repeat
+          label: Password (repeat)
+          type: password
+          required: true
+          placeholder: Password (repeat)
+          order: 30
+      - model: authentik_stages_prompt.promptstage
+        id: invitation-account
+        identifiers:
+          name: invitation-account
+        attrs:
+          fields:
+            - !KeyOf invitation-username
+            - !KeyOf invitation-email
+            - !KeyOf invitation-password
+            - !KeyOf invitation-password-repeat
+          validation_policies:
+            - !Find [authentik_policies_password.passwordpolicy, [name, default-password-change-password-policy]]
+      - model: authentik_stages_user_write.userwritestage
+        id: invitation-polohouse-write
+        identifiers:
+          name: invitation-polohouse-write
+        attrs:
+          user_creation_mode: always_create
+          user_type: external
+          create_users_group: !Find [authentik_core.group, [name, polohouse-users]]
+      - model: authentik_stages_redirect.redirectstage
+        id: invitation-polohouse-redirect
+        identifiers:
+          name: invitation-polohouse-redirect
+        attrs:
+          mode: static
+          target_static: https://polohouse.basget.io/
+          keep_context: false
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 10
+          target: !KeyOf invitation-polohouse
+          stage: !KeyOf invitation
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 20
+          target: !KeyOf invitation-polohouse
+          stage: !KeyOf invitation-account
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 30
+          target: !KeyOf invitation-polohouse
+          stage: !KeyOf invitation-polohouse-write
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 40
+          target: !KeyOf invitation-polohouse
+          stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 50
+          target: !KeyOf invitation-polohouse
+          stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 60
+          target: !KeyOf invitation-polohouse
+          stage: !KeyOf invitation-polohouse-redirect

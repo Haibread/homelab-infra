@@ -194,6 +194,11 @@ flowchart LR
 - **Each application is its own OIDC client, open to one authentik group.** The
   clients and the groups are in the same blueprints file. Who belongs to a group
   is set in the admin interface, because this repository is public.
+- **Users choose their own password, from a link an administrator makes.** An
+  invitation creates one account, in the group of one application; a reset link
+  changes the password of an existing one, after its second factor. Neither flow
+  runs without its link, and a link works once. There is no email server, so a
+  user cannot start a reset alone. These flows are in the same blueprints file.
 - **Access is checked again every 12 hours**, when the gateway's session ends
   and the browser goes back to authentik, without a prompt while the user is
   still logged in there. The session is not renewed by a refresh token:
@@ -212,7 +217,11 @@ flowchart LR
 - A passkey is bound to the host name it was created on: one enrolled on
   `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
   both.
-- Users manage their account from the LAN only.
+- From the Internet, a user can change their password, on
+  `/if/flow/default-password-change/`; the rest of their account is managed from
+  the LAN.
+- A link made on `auth.newgamer.lan` carries that name: for a user outside the
+  LAN, it has to be replaced with `auth.basget.io`.
 - The gateway's login covers the public route alone. On the LAN, an application
   is only as protected as it is by itself.
 - A client that is not a browser, such as a mobile application calling an API,
