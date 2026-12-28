@@ -234,10 +234,12 @@ spec:
   #   monitoring:
   #   crashcollector:
   resources:
-    # Ceph 21.2.x OSDs leak heap outside their mempools with fast-EC pools
-    # (https://tracker.ceph.com/issues/83500), past osd_memory_target and up to
-    # the node's RAM. The limit makes the OOM killer restart the OSD, not a VM.
-    # Rook derives osd_memory_target from it (0.8 x limit, so 6.4 GiB).
+    # Ceph 21.2 leaks a 128 KiB stack per class call (such as an RGW delete) on
+    # the primary OSDs of fast-EC pools, up to the node's RAM, and fast EC cannot
+    # be turned off on an existing pool (https://tracker.ceph.com/issues/81777).
+    # The limit makes the OOM killer restart the OSD, not a VM.
+    # The request sets osd_memory_target: Ceph takes the lower of the request
+    # and 0.8 x limit.
     osd:
       requests:
         memory: 4Gi
