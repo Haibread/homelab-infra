@@ -109,8 +109,7 @@ controllers:
             cpu: 100m
             memory: 256Mi
           limits:
-            cpu: "1"
-            memory: 1Gi
+            memory: 2Gi
       port-sync:
         image:
           repository: docker.io/binhex/arch-deluge
