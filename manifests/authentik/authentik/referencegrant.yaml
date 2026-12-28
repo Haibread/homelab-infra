@@ -13,7 +13,13 @@ spec:
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
       namespace: downloads
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: monitoring
   to:
+    - group: ""
+      kind: Secret
+      name: oidc-grafana
     - group: ""
       kind: Secret
       name: oidc-media-admins

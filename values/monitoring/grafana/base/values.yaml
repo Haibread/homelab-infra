@@ -19,6 +19,22 @@ grafana.ini:
     name: app
     user: app
     ssl_mode: require     # CNPG enables TLS by default
+  server:
+    root_url: https://grafana.basget.io
+  # The gateway does the login and forwards authentik's ID token.
+  auth.jwt:
+    enabled: true
+    header_name: X-Id-Token
+    username_claim: preferred_username
+    email_claim: email
+    jwk_set_url: https://auth.basget.io/application/o/grafana/jwks/
+    # Not `iss`: authentik names itself after the address it was called on, here
+    # its Service, from which Envoy fetches the token.
+    expect_claims: '{"aud": "grafana"}'
+    auto_sign_up: true
+    role_attribute_path: contains(groups[*], 'infra-admins') && 'GrafanaAdmin'
+    role_attribute_strict: true
+    allow_assign_grafana_admin: true
 
 envValueFrom:
   GF_DATABASE_PASSWORD:
