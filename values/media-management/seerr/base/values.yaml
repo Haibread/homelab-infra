@@ -7,12 +7,18 @@ route:
     enabled: true
     hostnames:
       - seerr.newgamer.lan
+      - seerr.basget.io
     httpsRedirect: false
     parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: homelab
       namespace: envoy-gateway
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
+      namespace: envoy-gateway
+      sectionName: https
 
 resources:
   requests:

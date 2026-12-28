@@ -16,9 +16,9 @@ spec:
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
-  #- repoURL: https://github.com/Haibread/homelab-infra.git
-  #  targetRevision: "main"
-  #  path: manifests/media-management/seerr
+  - repoURL: https://github.com/Haibread/homelab-infra.git
+    targetRevision: "main"
+    path: manifests/media-management/seerr
   destination:
     name: in-cluster
     namespace: media-management
