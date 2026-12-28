@@ -79,7 +79,27 @@ worker:
         secretKeyRef:
           name: authentik-secrets
           key: bootstrap-password-hash
-    # Read by the applications blueprint.
+    # Read by the blueprints.
+    - name: GOOGLE_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: google-login
+          key: client-id
+    - name: GOOGLE_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: google-login
+          key: client-secret
+    - name: GITHUB_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: github-login
+          key: client-id
+    - name: GITHUB_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: github-login
+          key: client-secret
     - name: OIDC_TAUTULLI_CLIENT_SECRET
       valueFrom:
         secretKeyRef:

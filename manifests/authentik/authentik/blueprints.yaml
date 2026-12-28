@@ -21,10 +21,59 @@ data:
         attrs:
           identifiers:
             name: Default - WebAuthn MFA setup flow
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - Source authentication flow
+      # A Google or GitHub account is linked to the user that has its email
+      # address. There is no enrolment flow, so anyone else is refused.
+      - model: authentik_sources_oauth.oauthsource
+        id: google
+        identifiers:
+          slug: google
+        attrs:
+          name: Google
+          provider_type: google
+          promoted: true
+          consumer_key: !Env GOOGLE_CLIENT_ID
+          consumer_secret: !Env GOOGLE_CLIENT_SECRET
+          user_matching_mode: email_link
+          authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
+          enrollment_flow: null
+      # authentik takes the primary address of a GitHub account even when GitHub
+      # has not verified it: declaring someone's address would open their account.
+      - model: authentik_sources_oauth.oauthsourcepropertymapping
+        id: github-verified-email
+        identifiers:
+          name: github-verified-email
+        attrs:
+          expression: |
+            for email in client.get_github_emails(token):
+                if email["primary"] and email["verified"]:
+                    return {"email": email["email"]}
+            return {"email": ""}
+      - model: authentik_sources_oauth.oauthsource
+        id: github
+        identifiers:
+          slug: github
+        attrs:
+          name: GitHub
+          provider_type: github
+          promoted: true
+          consumer_key: !Env GITHUB_CLIENT_ID
+          consumer_secret: !Env GITHUB_CLIENT_SECRET
+          user_matching_mode: email_link
+          user_property_mappings:
+            - !KeyOf github-verified-email
+          authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
+          enrollment_flow: null
       - model: authentik_stages_identification.identificationstage
         identifiers:
           name: default-authentication-identification
         attrs:
+          sources:
+            - !KeyOf google
+            - !KeyOf github
           show_matched_user: false
           # Required by the validation, although unchanged.
           user_fields:
