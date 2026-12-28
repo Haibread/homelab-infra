@@ -1,0 +1,34 @@
+groupName: acme.basget.io
+
+# The chart grants the webhook access to the Secrets its own issuers name and
+# to no other, so a ClusterIssuer written outside this file cannot read
+# ovh-credentials.
+issuers:
+  - name: letsencrypt
+    create: true
+    kind: ClusterIssuer
+    acmeServerUrl: https://acme-v02.api.letsencrypt.org/directory
+    # Required by the chart's schema; empty registers the account with no contact.
+    email: ""
+    ovhEndpointName: ovh-eu
+    ovhAuthenticationMethod: application
+    # Created by hand in the cert-manager namespace, from an OVH API token
+    # limited to GET, POST and DELETE on /domain/zone/basget.io and below.
+    ovhAuthenticationRef:
+      applicationKeyRef:
+        name: ovh-credentials
+        key: applicationKey
+      applicationSecretRef:
+        name: ovh-credentials
+        key: applicationSecret
+      applicationConsumerKeyRef:
+        name: ovh-credentials
+        key: applicationConsumerKey
+
+pod:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi

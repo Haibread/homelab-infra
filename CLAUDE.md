@@ -52,7 +52,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - `Validate=false` (skips kubectl schema validation)
 
 ### Networking
-- **Envoy Gateway** handles all ingress via `Gateway` + `HTTPRoute` resources
+- **Envoy Gateway** handles all ingress via `Gateway` + `HTTPRoute` resources: the `homelab` Gateway for the LAN, the `public` one for the Internet — see `ARCHITECTURE.md`
 - **Envoy AI Gateway** provides an LLM-aware gateway in front of model-serving workloads
 - **Istio** is installed in `istio-system/` (service mesh — used by Knative/KServe)
 - **Cilium** is the CNI with BGP Control Plane enabled
@@ -66,7 +66,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **plugin-barman-cloud** (`cnpg-system/`) archives CNPG clusters' WAL and daily base backups to a per-database RGW bucket — see `ARCHITECTURE.md`
 
 ### TLS & Identity
-- **cert-manager** issues certificates
+- **cert-manager** issues certificates: `homelab-ca-issuer` for `newgamer.lan`, `letsencrypt` for `basget.io`
 - **Keycloak** provides SSO / OIDC for downstream apps
 
 ### Observability Stack
