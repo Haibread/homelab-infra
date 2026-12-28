@@ -1,6 +1,8 @@
 ---
 name: kubeconform
-description: Install a pinned kubeconform release and put it on PATH.
+description: >-
+  Install a pinned kubeconform release on PATH, with a schema cache shared
+  between runs and a retry on failed schema downloads.
 
 inputs:
   version:
@@ -10,16 +12,42 @@ inputs:
 runs:
   using: composite
   steps:
+    # The week in the key, and no restore-key without it, drops the cache every
+    # Monday so that upstream schema fixes come in.
+    - name: Get the current week
+      id: week
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+    # A key is written once: the hash gives changed manifests a new one, and the
+    # job name keeps parallel jobs from racing for it.
+    - name: Cache schemas
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ${{ runner.temp }}/kubeconform-schemas
+        key: >-
+          kubeconform-${{ github.job }}-${{ steps.week.outputs.week
+          }}-${{ hashFiles('applications/**', 'manifests/**', 'values/**') }}
+        restore-keys: |
+          kubeconform-${{ github.job }}-${{ steps.week.outputs.week }}-
+
     - name: Install kubeconform
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
+        CACHE: ${{ runner.temp }}/kubeconform-schemas
       run: |
         set -euo pipefail
         tmp="$(mktemp -d)"
         curl -fsSL -o "$tmp/kubeconform.tgz" \
           "https://github.com/yannh/kubeconform/releases/download/v${VERSION}/kubeconform-linux-amd64.tar.gz"
         tar -xzf "$tmp/kubeconform.tgz" -C "$tmp" kubeconform
-        sudo install -m 0755 "$tmp/kubeconform" /usr/local/bin/
+        sudo install -D -m 0755 "$tmp/kubeconform" /usr/local/lib/kubeconform/kubeconform
+        sudo install -m 0755 "$GITHUB_ACTION_PATH/kubeconform.sh" /usr/local/bin/kubeconform
         rm -rf "$tmp"
-        kubeconform -v
+        mkdir -p "$CACHE"
+        {
+          echo "KUBECONFORM_BIN=/usr/local/lib/kubeconform/kubeconform"
+          echo "KUBECONFORM_CACHE=$CACHE"
+        } >> "$GITHUB_ENV"
+        /usr/local/lib/kubeconform/kubeconform -v
