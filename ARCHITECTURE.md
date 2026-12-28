@@ -159,6 +159,12 @@ flowchart LR
   capability.
 - **PIA picks the incoming port.** `port-sync` copies it into Deluge whenever it
   changes.
+- **`polohouse` is used by other people**, so it does not share the login of the
+  other instances. The `SecurityPolicy` for the `polohouse-users` group is in its
+  own values. It runs with the UID that owns their files.
+- **Deluge drops a torrent whose `.torrent` file is over 10 MB when it restarts**,
+  although it accepts to add one. The files stay, and the torrent has to be added
+  again.
 - **The `pia-credentials` Secret** (`username`, `password`) is created by hand
   in the namespace.
 
