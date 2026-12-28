@@ -24,6 +24,7 @@ SCHEMA_LOCATIONS=("default" "$CRD_SCHEMA")
 
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
+mkdir "$WORKDIR/rendered"
 
 fail=0
 rendered=0
@@ -102,7 +103,7 @@ for app in "${APPS[@]}"; do
 
   echo "=== rendering $rel ==="
   raw="$WORKDIR/$name.raw.yaml"
-  out="$WORKDIR/$name.yaml"
+  out="$WORKDIR/rendered/$name.yaml"
   if ! helm "${helm_args[@]}" > "$raw" 2> "$raw.err"; then
     echo "::error file=$rel::helm template failed"
     cat "$raw.err"
@@ -120,21 +121,23 @@ for app in "${APPS[@]}"; do
     continue
   fi
 
-  kubeconform_args=(-strict -ignore-missing-schemas -summary)
-  if [[ -n "${KUBECONFORM_SKIP:-}" ]]; then
-    kubeconform_args+=(-skip "$KUBECONFORM_SKIP")
-  fi
-  for loc in "${SCHEMA_LOCATIONS[@]}"; do
-    kubeconform_args+=(-schema-location "$loc")
-  done
-
-  if ! kubeconform "${kubeconform_args[@]}" "$out"; then
-    echo "::error file=$rel::kubeconform validation failed"
-    fail=$((fail+1))
-    continue
-  fi
   rendered=$((rendered+1))
 done
+
+kubeconform_args=(-strict -ignore-missing-schemas -summary)
+if [[ -n "${KUBECONFORM_SKIP:-}" ]]; then
+  kubeconform_args+=(-skip "$KUBECONFORM_SKIP")
+fi
+for loc in "${SCHEMA_LOCATIONS[@]}"; do
+  kubeconform_args+=(-schema-location "$loc")
+done
+
+# One invocation for all the charts: a missing schema is only remembered for the
+# life of the process.
+if ((rendered > 0)) && ! (cd "$WORKDIR/rendered" && kubeconform "${kubeconform_args[@]}" ./*.yaml); then
+  echo "::error::kubeconform validation failed"
+  fail=$((fail+1))
+fi
 
 echo "Rendered: $rendered  Skipped: $skipped  Failed: $fail"
 exit "$fail"
