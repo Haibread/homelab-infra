@@ -14,7 +14,7 @@ spec:
       namespace: envoy-gateway
       sectionName: https
   hostnames:
-    - files.basget.io
+    - polodrive.basget.io
   rules:
     - matches:
         - path:
