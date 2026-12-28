@@ -1,0 +1,156 @@
+<!doctype html>
+<!-- Icons: Dashboard Icons, Apache License 2.0, https://github.com/homarr-labs/dashboard-icons -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<title>basget.io</title>
+<style>
+  :root {
+    --page: radial-gradient(60rem 40rem at 15% -10%, #c9d4ff, transparent),
+      radial-gradient(50rem 36rem at 100% 110%, #cdeee6, transparent), #f5f6fa;
+    --card: #ffffffc7;
+    --text: #161a26;
+    --muted: #626a7f;
+    --line: #dde1ec;
+    --accent: #4a5fe0;
+    --glow: 26%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: radial-gradient(60rem 40rem at 20% -10%, #3b2f7a55, transparent),
+        radial-gradient(50rem 36rem at 100% 110%, #0e6b6b44, transparent), #0b0d14;
+      --card: #141722b8;
+      --text: #f3f4f8;
+      --muted: #9aa1b5;
+      --line: #262c3e;
+      --accent: #8ea2ff;
+      --glow: 34%;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    padding: clamp(1.5rem, 6vh, 4.5rem) clamp(1.25rem, 5vw, 3rem) 3rem;
+    background: var(--page) fixed;
+    color: var(--text);
+    font: 1rem/1.45 "Red Hat Text", system-ui, sans-serif;
+  }
+  main, header { max-width: 70rem; margin-inline: auto; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+  .brand { margin: 0 0 .5rem; color: var(--accent); font-weight: 600; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 650; line-height: 1.1; letter-spacing: -.025em; }
+  input {
+    width: min(100%, 17rem);
+    padding: .7rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus-visible { border-color: var(--accent); outline: none; }
+  @media (max-width: 40rem) { input { width: 100%; } }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h2 { margin: 2rem 0 .7rem; color: var(--muted); font-size: .95rem; font-weight: 550; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.4rem), 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
+  a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    height: 100%;
+    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: radial-gradient(15rem 9rem at 0 50%, color-mix(in srgb, var(--c) var(--glow), transparent), transparent 75%), var(--card);
+    color: inherit;
+    text-decoration: none;
+    transition: transform .16s, border-color .16s, box-shadow .16s;
+  }
+  a:hover, li.first a {
+    border-color: color-mix(in srgb, var(--c) 65%, var(--line));
+    box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--c) 55%, transparent);
+    transform: translateY(-2px);
+  }
+  img, .mark { flex: none; width: 2.6rem; height: 2.6rem; object-fit: contain; }
+  .mark { display: grid; place-items: center; border-radius: 12px; background: var(--c); color: #fff; font-weight: 700; font-size: 1.15rem; }
+  strong { display: block; font-size: 1.06rem; font-weight: 600; }
+  small { color: var(--muted); font-size: .88rem; }
+  .none { color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } a:hover, li.first a { transform: none; } }
+</style>
+<header>
+  <div>
+    <p class="brand">basget.io</p>
+    <h1></h1>
+  </div>
+  <input type="search" autocomplete="off">
+</header>
+<main></main>
+<script>
+  // name, address, icon, colour, French and English descriptions
+  const sections = [
+    ["À regarder", "Watch", [
+      ["Jellyfin", "https://jellyfin.basget.io", "jellyfin", "#8a63d2", "Films et séries", "Films and series"],
+      ["Seerr", "https://seerr.basget.io", "seerr", "#6f63f0", "Demander un film", "Request a film"],
+      ["Tautulli", "https://tautulli.basget.io", "tautulli", "#e5a00d", "Statistiques", "Statistics"],
+    ]],
+    ["Bibliothèque", "Library", [
+      ["Radarr", "https://radarr.basget.io", "radarr", "#ffc230", "Films", "Films"],
+      ["Sonarr", "https://sonarr.basget.io", "sonarr", "#2bb5e0", "Séries", "Series"],
+      ["Lidarr", "https://lidarr.basget.io", "lidarr", "#1f9d62", "Musique", "Music"],
+      ["Bazarr", "https://bazarr.basget.io", "bazarr", "#8f98ad", "Sous-titres", "Subtitles"],
+      ["Prowlarr", "https://prowlarr.basget.io", "prowlarr", "#e66000", "Indexeurs", "Indexers"],
+    ]],
+    ["Téléchargements", "Downloads", [
+      ["dlg1", "https://dlg1.basget.io", "deluge", "#3b7fd9", "Séries", "Series"],
+      ["dlg2", "https://dlg2.basget.io", "deluge", "#3b7fd9", "Musique", "Music"],
+      ["dlg3", "https://dlg3.basget.io", "deluge", "#3b7fd9", "Divers", "Miscellaneous"],
+      ["dlg4", "https://dlg4.basget.io", "deluge", "#3b7fd9", "Films", "Films"],
+    ]],
+    ["Le reste", "Everything else", [
+      ["wodtrack", "https://wodtrack.basget.io", "", "#d9485f", "Entraînements", "Workouts"],
+      ["Argo CD", "https://argocd.newgamer.lan", "argo-cd", "#ef7b4d", "Réseau local", "Local network"],
+      ["authentik", "https://auth.newgamer.lan", "authentik", "#fd4b2d", "Réseau local", "Local network"],
+    ]],
+  ];
+  const fr = navigator.language.startsWith("fr"), t = (a, b) => (fr ? a : b);
+  const main = document.querySelector("main"), search = document.querySelector("input"), hour = new Date().getHours();
+  document.documentElement.lang = t("fr", "en");
+  document.querySelector("h1").textContent = hour < 5 || hour >= 18 ? t("Bonsoir", "Good evening") : hour < 12 || fr ? t("Bonjour", "Good morning") : "Good afternoon";
+  search.placeholder = search.ariaLabel = t("Aller à…", "Go to…");
+  const el = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  for (const [frTitle, enTitle, apps] of sections) {
+    const list = el("ul", {}, ...apps.map(([name, href, icon, colour, frText, enText]) => {
+      const link = el("a", { href }, icon ? el("img", { src: `${icon}.svg`, alt: "" }) : el("span", { className: "mark", ariaHidden: "true" }, name[0]),
+        el("span", {}, el("strong", {}, name), el("small", {}, t(frText, enText))));
+      link.style.setProperty("--c", colour);
+      return el("li", {}, link);
+    }));
+    main.append(el("section", {}, el("h2", {}, t(frTitle, enTitle)), list));
+  }
+  const none = el("p", { className: "none", hidden: true }, t("Aucune app à ce nom.", "No app by that name."));
+  main.append(none);
+  // On a phone, the focus would open the keyboard over the page.
+  if (matchMedia("(hover: hover)").matches) search.focus();
+  search.addEventListener("input", () => {
+    const wanted = search.value.trim().toLowerCase();
+    let first;
+    for (const item of main.querySelectorAll("li")) {
+      item.hidden = !item.textContent.toLowerCase().includes(wanted);
+      item.classList.toggle("first", Boolean(wanted) && !item.hidden && !first);
+      if (!item.hidden) first ??= item;
+    }
+    for (const section of main.querySelectorAll("section")) section.hidden = !section.querySelector("li:not([hidden])");
+    none.hidden = Boolean(first);
+  });
+  search.addEventListener("keydown", event => {
+    if (event.key === "Enter") main.querySelector("li.first a")?.click();
+  });
+</script>
+</html>

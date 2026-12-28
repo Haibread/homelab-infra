@@ -1,0 +1,52 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  home:
+    revisionHistoryLimit: 0
+    containers:
+      app:
+        image:
+          repository: docker.io/nginxinc/nginx-unprivileged
+          tag: 1.30.6-alpine
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          liveness:
+            enabled: true
+          readiness:
+            enabled: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          # nginx starts one worker per CPU of the node, 56 here.
+          limits:
+            memory: 128Mi
+
+service:
+  app:
+    controller: home
+    ports:
+      http:
+        port: 8080
+
+persistence:
+  page:
+    type: configMap
+    name: home-page
+    globalMounts:
+      - path: /usr/share/nginx/html
+        readOnly: true
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
