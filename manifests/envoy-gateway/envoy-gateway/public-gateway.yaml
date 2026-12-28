@@ -104,6 +104,23 @@ spec:
         - X-Forwarded-For
         - X-Forwarded-Host
 ---
+# Node closes an idle connection after 5 s, and Envoy keeps it for an hour: a
+# request sent on a connection that is being closed fails with a 503. Envoy has
+# to be the one that closes first.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: public
+  namespace: envoy-gateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
+  timeout:
+    http:
+      connectionIdleTimeout: 4s
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
