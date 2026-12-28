@@ -5,6 +5,8 @@ metadata:
   namespace: rook-ceph
 spec:
   failureDomain: host
+  # Without it, Rook ignores failureDomain on a pool that already exists.
+  enableCrushUpdates: true
   replicated:
     size: 3
     requireSafeReplicaSize: true
@@ -13,4 +15,3 @@ spec:
     #pg_num: '128'
     #pgp_num: '128'
     target_size_ratio: '0.8'
-  deviceClass: ssd
