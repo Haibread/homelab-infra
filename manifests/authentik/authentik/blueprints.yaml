@@ -13,6 +13,15 @@ data:
         attrs:
           identifiers:
             name: Default - Authentication flow
+      # In this blueprint and not with the brand: the entry above restores the
+      # default title each time.
+      - model: authentik_flows.flow
+        identifiers:
+          slug: default-authentication-flow
+        attrs:
+          name: Connexion
+          title: Connexion
+          designation: authentication
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -26,7 +35,28 @@ data:
           identifiers:
             name: Default - Source authentication flow
       # A Google or GitHub account is linked to the user that has its email
-      # address. There is no enrolment flow, so anyone else is refused.
+      # address. Anyone else gets this flow, which does nothing but refuse: with
+      # no flow at all, authentik answers with an obscure error.
+      - model: authentik_flows.flow
+        id: no-account
+        identifiers:
+          slug: no-account
+        attrs:
+          name: Pas de compte
+          title: Accès refusé
+          designation: enrollment
+          authentication: require_unauthenticated
+      - model: authentik_stages_deny.denystage
+        id: no-account-deny
+        identifiers:
+          name: no-account
+        attrs:
+          deny_message: Aucun compte n'est associé à votre adresse e-mail. Demandez l'accès à l'administrateur.
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 0
+          target: !KeyOf no-account
+          stage: !KeyOf no-account-deny
       - model: authentik_sources_oauth.oauthsource
         id: google
         identifiers:
@@ -39,7 +69,7 @@ data:
           consumer_secret: !Env GOOGLE_CLIENT_SECRET
           user_matching_mode: email_link
           authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
-          enrollment_flow: null
+          enrollment_flow: !KeyOf no-account
       # authentik takes the primary address of a GitHub account even when GitHub
       # has not verified it: declaring someone's address would open their account.
       - model: authentik_sources_oauth.oauthsourcepropertymapping
@@ -66,7 +96,7 @@ data:
           user_property_mappings:
             - !KeyOf github-verified-email
           authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
-          enrollment_flow: null
+          enrollment_flow: !KeyOf no-account
       - model: authentik_stages_identification.identificationstage
         identifiers:
           name: default-authentication-identification
@@ -260,13 +290,6 @@ data:
         attrs:
           identifiers:
             name: Default - Brand
-      - model: authentik_flows.flow
-        identifiers:
-          slug: default-authentication-flow
-        attrs:
-          name: Connexion
-          title: Connexion
-          designation: authentication
       - model: authentik_brands.brand
         identifiers:
           domain: authentik-default
@@ -295,11 +318,11 @@ data:
               --login-github: #242938;
             }
 
-            body:has(ak-flow-executor) {
+            body:has(ak-flow-executor, .pf-c-login) {
               min-height: 100vh;
               background: var(--login-page) !important;
             }
-            body:has(ak-flow-executor)::before {
+            body:has(ak-flow-executor, .pf-c-login)::before {
               display: none !important;
             }
             ak-flow-executor::part(locale-select) {
@@ -430,7 +453,11 @@ data:
             }
 
             /* The password button is not the main action next to Google and GitHub. */
-            ak-flow-card .pf-c-button.pf-m-primary[type="submit"] {
+            ak-flow-card .pf-c-button.pf-m-primary:not(.source-button-promoted),
+            .pf-c-login__main a.pf-c-button.pf-m-primary {
+              display: flex;
+              align-items: center;
+              justify-content: center;
               height: 2.9rem;
               border-radius: 12px;
               background: var(--login-accent);
