@@ -6,6 +6,9 @@
 #   source[0] -> Helm chart (repoURL + chart + targetRevision + valueFiles)
 #   source[1] -> this repo, ref: values  (local value files)
 #   source[2] -> this repo, path: manifests/{ns}/{app}  (Kustomize overlay)
+#
+# An ApplicationSet is first expanded into the Applications it generates. Only
+# a single list generator is supported; anything else fails.
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -27,6 +30,37 @@ rendered=0
 skipped=0
 
 mapfile -t APPS < <(find "$REPO_ROOT/applications" -type f -name '*.yaml' ! -name 'aoa.yaml' | sort)
+
+expand_appset() {
+  local appset="$1" outdir="$2" count i key value
+  [[ "$(yq -r '.spec.generators | length' "$appset")" == 1 ]] || return 1
+  count="$(yq -r '.spec.generators[0].list.elements | length' "$appset")"
+  ((count > 0)) || return 1
+  mkdir -p "$outdir"
+  for ((i = 0; i < count; i++)); do
+    yq '{"apiVersion": .apiVersion, "kind": "Application"} * .spec.template' "$appset" > "$outdir/$i.yaml"
+    while IFS=$'\t' read -r key value; do
+      sed -i "s|{{ *\.$key *}}|$value|g" "$outdir/$i.yaml"
+    done < <(yq -r ".spec.generators[0].list.elements[$i] | to_entries | .[] | [.key, .value] | @tsv" "$appset")
+    if grep -q '{{' "$outdir/$i.yaml"; then return 1; fi
+  done
+}
+
+EXPANDED=()
+for app in "${APPS[@]}"; do
+  if [[ "$(yq -r '.kind // ""' "$app")" != "ApplicationSet" ]]; then
+    EXPANDED+=("$app")
+    continue
+  fi
+  outdir="$WORKDIR/appsets/$(basename "$app" .yaml)"
+  if ! expand_appset "$app" "$outdir"; then
+    echo "::error file=${app#"$REPO_ROOT"/}::cannot expand this ApplicationSet"
+    fail=$((fail+1))
+    continue
+  fi
+  EXPANDED+=("$outdir"/*.yaml)
+done
+APPS=("${EXPANDED[@]}")
 
 for app in "${APPS[@]}"; do
   rel="${app#"$REPO_ROOT"/}"

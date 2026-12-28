@@ -9,7 +9,7 @@ reconciles the cluster from it.
 
 | Path            | Contents                                                     |
 | --------------- | ------------------------------------------------------------ |
-| `applications/` | ArgoCD `Application` manifests, one per app. `aoa.yaml` is the app-of-apps that discovers all the others. |
+| `applications/` | ArgoCD `Application` manifests, one per app, or an `ApplicationSet` for several instances of one. `aoa.yaml` is the app-of-apps that discovers all the others. |
 | `values/`       | Helm values, split into `base/` and `homelab/` per app.       |
 | `manifests/`    | Kustomize overlays and raw resources applied on top of the Helm releases. |
 | `docs/adr/`     | Architecture decision records.                                |
@@ -32,7 +32,7 @@ pull request:
 | `kubeconform (argocd applications)` | Every `applications/**` file against the real `argoproj.io` `Application` schema. |
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. |
-| `helm template + kubeconform`       | Every `Application` renders with its own value files, and the output validates. |
+| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 

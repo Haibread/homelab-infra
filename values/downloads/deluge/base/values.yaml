@@ -1,0 +1,266 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  # The resolvers are reached through the tunnel. The cluster DNS would leak
+  # tracker names to the LAN, and the PIA resolvers are unreachable from a VPN
+  # container that restarts without its tunnel.
+  dnsPolicy: None
+  dnsConfig:
+    nameservers:
+      - 1.1.1.1
+      - 1.0.0.1
+
+controllers:
+  deluge:
+    # Two pods must never seed the same torrents, and the volumes are
+    # ReadWriteOnce.
+    strategy: Recreate
+    initContainers:
+      # A sidecar: Deluge only starts once the startup probe has passed, so it
+      # never runs without the firewall.
+      vpn:
+        restartPolicy: Always
+        image:
+          repository: docker.io/thrnz/docker-wireguard-pia
+          tag: 20261225_master_c550c7c
+        env:
+          LOC: nl_amsterdam
+          USER:
+            valueFrom:
+              secretKeyRef:
+                name: pia-credentials
+                key: username
+          PASS:
+            valueFrom:
+              secretKeyRef:
+                name: pia-credentials
+                key: password
+          # Pod CIDR: the web UI and the kubelet probes.
+          LOCAL_NETWORK: 10.244.0.0/16
+          VPNDNS: "0"
+          KEEPALIVE: "25"
+          PORT_FORWARDING: "1"
+          PORT_PERSIST: "1"
+          RECONNECT: "1"
+          # Let the kubelet restart the container: by default a fatal error
+          # leaves it idle.
+          EXIT_ON_FATAL: "1"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            add:
+              - NET_ADMIN
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - env
+                  - ACTIVE_HEALTHCHECKS=1
+                  - /scripts/healthcheck.sh
+              periodSeconds: 5
+              timeoutSeconds: 10
+              failureThreshold: 24
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+    containers:
+      app:
+        image:
+          repository: docker.io/binhex/arch-deluge
+          # libtorrent 1.2: up to 2.0.15, the 2.0 branch can spin a core
+          # forever in its tracker timer (arvidn/libtorrent#9209).
+          tag: 2.2.0-9-01-libtorrentv1
+        env:
+          PUID: "1000"
+          PGID: "1000"
+          UMASK: "000"
+          TZ: Europe/Paris
+          DELUGE_DAEMON_LOG_LEVEL: info
+          DELUGE_WEB_LOG_LEVEL: info
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - NET_RAW
+        probes:
+          liveness:
+            enabled: true
+          readiness:
+            enabled: true
+          startup:
+            enabled: true
+            spec:
+              periodSeconds: 5
+              # The image downloads a GeoIP database before starting Deluge.
+              failureThreshold: 90
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "1"
+            memory: 1Gi
+      port-sync:
+        image:
+          repository: docker.io/binhex/arch-deluge
+          tag: 2.2.0-9-01-libtorrentv1
+        command:
+          - /bin/bash
+          - /scripts/port-sync.sh
+        env:
+          HOME: /tmp
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+service:
+  app:
+    controller: deluge
+    ports:
+      http:
+        port: 8112
+
+route:
+  app:
+    hostnames:
+      - "{{ .Release.Name }}.newgamer.lan"
+    parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        name: homelab
+        namespace: envoy-gateway
+    rules:
+      - backendRefs:
+          - identifier: app
+            port: http
+
+persistence:
+  config:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 2Gi
+    advancedMounts:
+      deluge:
+        app:
+          - path: /config
+            subPath: deluge
+        port-sync:
+          - path: /config
+            subPath: deluge
+        vpn:
+          - path: /pia
+            subPath: pia
+  # Each instance says what backs it.
+  data:
+    advancedMounts:
+      deluge:
+        app:
+          - path: /data
+  pia-shared:
+    type: emptyDir
+    advancedMounts:
+      deluge:
+        vpn:
+          - path: /pia-shared
+        port-sync:
+          - path: /pia-shared
+            readOnly: true
+  scripts:
+    type: configMap
+    identifier: scripts
+    defaultMode: 0555
+    advancedMounts:
+      deluge:
+        vpn:
+          - path: /pia/scripts
+        port-sync:
+          - path: /scripts
+
+rawResources:
+  # Second barrier behind the VPN container's firewall: outside the tunnel, the
+  # pod reaches only what it takes to open it.
+  egress:
+    manifest:
+      apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+      spec:
+        endpointSelector:
+          matchLabels:
+            app.kubernetes.io/instance: "{{ .Release.Name }}"
+        egress:
+          - toCIDR:
+              - 1.1.1.1/32
+              - 1.0.0.1/32
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: ANY
+          # PIA: API, then key registration and WireGuard itself.
+          - toEntities:
+              - world
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+                  - port: "1337"
+                    protocol: ANY
+
+configMaps:
+  scripts:
+    data:
+      pre-up.sh: |
+        #!/bin/bash
+        # Run by the VPN image before it sets its firewall up. The network namespace
+        # belongs to the pod: after a crash, the next VPN container finds the tunnel of
+        # the previous one, and wg-quick refuses to start over it.
+        set -u
+
+        iptables -P INPUT DROP
+        iptables -P OUTPUT DROP
+        iptables -P FORWARD DROP
+        for table in filter raw mangle; do
+          iptables -t "$table" -F
+        done
+
+        ip link del wg0 2>/dev/null
+
+        # 0, 32766 and 32767 are the kernel's own rules.
+        ip -4 rule | awk -F: '$1 > 0 && $1 < 32766 { print $1 }' | while read -r pref; do
+          ip -4 rule del pref "$pref"
+        done
+      port-sync.sh: |
+        #!/bin/bash
+        # Gives Deluge the port PIA forwards, which can change with every new tunnel.
+        set -u
+
+        port_file=/pia-shared/port.dat
+        applied=""
+
+        while true; do
+          port=$(cat "$port_file" 2>/dev/null)
+          if [[ "$port" =~ ^[0-9]+$ && "$port" != "$applied" ]]; then
+            deluge-console -c /config "config -s random_port False; config -s listen_interface wg0; config -s outgoing_interface wg0; config -s listen_ports ($port,$port)" >/dev/null 2>&1
+            # deluge-console exits 0 even when it could not reach the daemon.
+            if deluge-console -c /config "config listen_ports" 2>/dev/null | grep -qw "$port"; then
+              echo "Deluge listens on port $port"
+              applied="$port"
+            fi
+          fi
+          sleep 15
+        done

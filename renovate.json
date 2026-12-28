@@ -72,6 +72,18 @@
   ],
   "packageRules": [
     {
+      "description": "Only the libtorrent 1.2 variant: 2.0 releases up to 2.0.15 can spin a core forever (arvidn/libtorrent#9209).",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/binhex/arch-deluge"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)-(?<revision>\\d+)-(?<compatibility>libtorrentv1)$"
+    },
+    {
+      "description": "Tags are a build date and a commit; `testing` builds are left out.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/thrnz/docker-wireguard-pia"],
+      "versioning": "regex:^(?<major>\\d{8})_master_[0-9a-f]+$"
+    },
+    {
       "description": "linuxserver.io images only take their immutable `<version>-ls<build>` tags. Tags without the `-ls` suffix float, and some are leftovers from old releases: lidarr `8.1.2135` (the 2021 0.8.1 build) outranks every 3.x release when the suffix is optional.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["lscr.io/linuxserver/**"],

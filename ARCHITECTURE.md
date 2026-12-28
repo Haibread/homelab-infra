@@ -55,6 +55,48 @@ flowchart LR
 The record of this choice is
 [ADR 0001](docs/adr/0001-serve-public-hostnames-from-a-dedicated-gateway.md).
 
+## Downloads behind a VPN
+
+The Deluge instances run in the `downloads` namespace, one pod each. The
+`deluge` `ApplicationSet` generates one Application per instance from shared
+values, so that they differ only by their name and the storage behind `/data`.
+
+```mermaid
+flowchart LR
+  lan["LAN client"]
+  gw["Gateway homelab"]
+  subgraph pod["Deluge pod, one network namespace"]
+    vpn["vpn sidecar<br/>WireGuard, firewall"]
+    app["Deluge"]
+    sync["port-sync"]
+  end
+  pia["PIA"]
+  peers["peers, trackers"]
+
+  lan --> gw -->|"web UI"| app
+  app -->|"wg0"| vpn
+  vpn -->|"WireGuard"| pia --> peers
+  vpn -->|"forwarded port, file"| sync
+  sync -->|"listen port"| app
+```
+
+- **WireGuard comes from an image dedicated to PIA.** PIA hands out WireGuard
+  keys through its own API, for one server at a time, which generic VPN
+  containers do not support.
+- **Traffic outside the tunnel is blocked twice**: by the firewall the `vpn`
+  container sets in the pod's network namespace, and by a
+  `CiliumNetworkPolicy` that only lets the pod reach what opens the tunnel.
+  Deluge is also bound to `wg0`.
+- **Deluge starts after the tunnel is up.** `vpn` is a sidecar init container
+  whose startup probe sends traffic through `wg0`.
+- **The namespace is `privileged`** for Pod Security, because `NET_ADMIN` is
+  above `baseline`. It holds nothing else for that reason. Only `vpn` gets the
+  capability.
+- **PIA picks the incoming port.** `port-sync` copies it into Deluge whenever it
+  changes.
+- **The `pia-credentials` Secret** (`username`, `password`) is created by hand
+  in the namespace.
+
 ## PostgreSQL backups
 
 Every PostgreSQL database runs as a CloudNativePG `Cluster`. Each one ships its
