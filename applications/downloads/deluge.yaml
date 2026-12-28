@@ -14,6 +14,7 @@ spec:
       - instance: dlg2
       - instance: dlg3
       - instance: dlg4
+      - instance: polohouse
   syncPolicy:
     applicationsSync: sync
     preserveResourcesOnDeletion: true
