@@ -1,0 +1,16 @@
+controllers:
+  deluge:
+    containers:
+      app:
+        # Over a thousand torrents.
+        resources:
+          requests:
+            memory: 1Gi
+          limits:
+            memory: 3Gi
+
+persistence:
+  data:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/Storage/Media
