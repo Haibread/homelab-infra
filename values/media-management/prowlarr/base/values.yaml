@@ -9,6 +9,8 @@ controllers:
           PUID: "1000"
           PGID: "1000"
           TZ: Europe/Paris
+          # The gateway asks for the login: this one would be a second.
+          PROWLARR__AUTH__METHOD: External
         probes:
           liveness:
             enabled: true
