@@ -252,6 +252,10 @@ flowchart LR
   Grafana, and makes the members of `infra-admins` administrators. There is no
   second login, and nothing of Grafana answers before the first. Its local
   `admin` account remains, for its sidecars.
+- **Argo CD is a client of authentik by itself, and stays on the LAN.** It speaks
+  OIDC, so the gateway does not log users in for it; `infra-admins` are its
+  administrators. Its local `admin` account remains: Argo CD deploys authentik,
+  and has to be usable when authentik is down.
 - **`home.basget.io` links to all of them.** It is one HTML page and its icons, in
   [manifests/media-management/home](manifests/media-management/home), served by
   nginx. It holds no data and calls no application, so nothing depends on it.
