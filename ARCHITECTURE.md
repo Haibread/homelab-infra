@@ -364,7 +364,7 @@ flowchart LR
   end
   nas["NAS"]
 
-  browser -->|"files.basget.io, HTTPS"| public -->|"web client, port 8080"| sftpgo
+  browser -->|"polodrive.basget.io, HTTPS"| public -->|"web client, port 8080"| sftpgo
   client -->|"SFTP, own address"| sftpgo
   admin -->|"sftpgo.newgamer.lan"| homelab -->|"administration, port 8081"| sftpgo
   sftpgo -->|"OIDC, HTTPS"| authentik
