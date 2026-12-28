@@ -247,6 +247,9 @@ flowchart LR
   a public route that has neither a login nor the label `basget.io/login: none`,
   which states that it is open on purpose. The address of
   each one is also listed in the client's redirect URIs.
+- **`home.basget.io` links to all of them.** It is one HTML page and its icons, in
+  [manifests/media-management/home](manifests/media-management/home), served by
+  nginx. It holds no data and calls no application, so nothing depends on it.
 - **These applications have no LAN address.** Several of them ask no password to
   a local address, and the gateway is one, so a second route would be a way
   around the login.
