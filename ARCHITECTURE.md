@@ -102,6 +102,17 @@ flowchart LR
 The record of this choice is
 [ADR 0003](docs/adr/0003-detect-attacks-with-crowdsec.md).
 
+## Node and container metrics
+
+Alloy scrapes each kubelet on port 10250, for both its own metrics and
+cAdvisor's. The kubelet authorises those paths against `nodes/metrics`. The API
+server's node proxy would need `nodes/proxy`, which also opens the rest of the
+kubelet API.
+
+The Talos kubelets serve self-signed certificates, so Alloy does not verify
+them: whoever can intercept traffic between a pod and a node can capture
+Alloy's service account token, which reads the cluster's Secrets.
+
 ## Downloads behind a VPN
 
 The Deluge instances run in the `downloads` namespace, one pod each. The
