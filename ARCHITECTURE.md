@@ -297,6 +297,17 @@ flowchart LR
 - **A client secret is one Secret in the `authentik` namespace**, read by the
   worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. An
   application that is its own OIDC client has a copy in its namespace.
+- **Bookjar is its own OIDC client**, so its public route has no
+  `SecurityPolicy`. The gateway's login answers a request without a session by a
+  redirect, which an installed web application cannot follow in the background,
+  and its session lasts 12 hours. Bookjar works offline and keeps a session for
+  400 days: authentik is only needed to log in.
+- **Bookjar checks the group too**, in the token. An authentik application that
+  loses its group binding is open to every user, without any warning.
+- **Bookjar reaches authentik by `auth.basget.io`**, whose traffic leaves the
+  cluster and comes back through the router: the address in its tokens has to be
+  the one it asked. When that path fails, nobody can log in to Bookjar, and open
+  sessions go on.
 - **PostgreSQL also holds the cache, the sessions and the task queue**, so
   authentik is down when its database is, and there is no other store to run.
 
@@ -311,6 +322,9 @@ flowchart LR
 - authentik cannot tell whether a Google or GitHub account has a second factor.
 - The gateway's login covers the public route alone. On the LAN, an application
   is only as protected as it is by itself.
+- Removing someone from the `bookjar-users` group does not close their session.
+  [docs/restore-bookjar.md](docs/restore-bookjar.md#close-every-session) gives
+  the command that does.
 - A client that is not a browser, such as a mobile application calling an API,
   cannot pass the gateway's login.
 - Files cannot be uploaded to authentik, which has no volume. Icons are given
@@ -368,9 +382,10 @@ flowchart LR
 - **The application trusts `X-Forwarded-For` from the whole pod CIDR**, because the
   gateway's pods have no fixed address. That is safe only with its
   `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
-  other one could state the address its failed logins are counted against.
-- **Two Secrets are created by hand** in the namespace: `bookjar`
-  (`AUTH_PASSWORD`) and `ghcr-pull`, which pulls the private image.
+  other one could state the address a login is logged with.
+- **Two Secrets are created by hand** in the namespace: `oidc-bookjar`
+  (`client-secret`, the same value as in `authentik`) and `ghcr-pull`, which pulls
+  the private image.
 
 ### Limitations of the SQLite backups
 

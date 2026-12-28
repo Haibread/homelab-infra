@@ -12,6 +12,8 @@ seconds, and stays recoverable for 30 days. How it works is in
 | Something was deleted by mistake | [Go back to a point in time](#go-back-to-a-point-in-time) |
 | A new version damaged the library | [Undo a migration](#undo-a-migration) |
 | The namespace or the bucket is lost | [Start over from an exported file](#start-over-from-an-exported-file) |
+| Someone must lose their access | [Close every session](#close-every-session) |
+| The login fails on a phone, or authentik is down for long | [Go back to the password](#go-back-to-the-password) |
 
 ## Check the backup
 
@@ -157,15 +159,15 @@ kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar resto
 After the loss of the namespace, the old bucket cannot be used again: Rook refuses
 to give it to a new claim. The application starts empty on a new one.
 
-1. Create the namespace and its two Secrets. The first one prompts for the
-   password, the second copies the pull secret of WodTrack:
+1. Create the namespace and its two Secrets. The first one copies the client
+   secret from authentik, the second the pull secret of WodTrack:
 
    ```sh
    kubectl create namespace bookjar
    ```
 
    ```sh
-   systemd-ask-password -n "Bookjar password:" | kubectl create secret generic bookjar -n bookjar --from-file=AUTH_PASSWORD=/dev/stdin
+   kubectl get secret oidc-bookjar -n authentik -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n bookjar -f -
    ```
 
    ```sh
@@ -177,3 +179,42 @@ to give it to a new claim. The application starts empty on a new one.
    and `bucket` in [values.yaml](../values/bookjar/bookjar/homelab/values.yaml).
 3. Sync the `bookjar` Application.
 4. [Restore the exported file](#restore-an-exported-file).
+
+## Close every session
+
+Removing someone from the `bookjar-users` group of authentik keeps them from
+logging in again, but their open session lasts up to 400 days after its last
+use. This closes every session, and the other users log in again:
+
+```sh
+kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar revoke-sessions -db /var/lib/bookjar/bookjar.db
+```
+
+## Go back to the password
+
+Bookjar can ask for a single password instead of sending to authentik. Changing
+the login logs every device out, and leaves the library as it is.
+
+1. Choose a password of 12 characters at least. It replaces the one in the
+   `bookjar` Secret, if there is one:
+
+   ```sh
+   systemd-ask-password -n "Bookjar password:" | kubectl create secret generic bookjar -n bookjar --from-file=AUTH_PASSWORD=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+   ```
+
+2. Restart the application with it:
+
+   ```sh
+   kubectl patch deployment bookjar -n bookjar -p '{"spec":{"template":{"spec":{"containers":[{"name":"app","env":[{"name":"OIDC_ISSUER_URL","$patch":"delete"},{"name":"OIDC_CLIENT_ID","$patch":"delete"},{"name":"OIDC_CLIENT_SECRET","$patch":"delete"},{"name":"OIDC_REDIRECT_URL","$patch":"delete"},{"name":"OIDC_ALLOWED_GROUP","$patch":"delete"},{"name":"AUTH_PASSWORD","valueFrom":{"secretKeyRef":{"name":"bookjar","key":"AUTH_PASSWORD"}}}]}]}}}}'
+   ```
+
+The next sync of the `bookjar` Application goes back to authentik. To keep the
+password, replace `oidc` under `app.auth` in
+[values.yaml](../values/bookjar/bookjar/base/values.yaml) before it:
+
+```yaml
+app:
+  auth:
+    existingSecret:
+      name: bookjar
+```

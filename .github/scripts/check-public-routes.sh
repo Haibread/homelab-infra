@@ -3,22 +3,17 @@
 # A route passes if a SecurityPolicy with `oidc` targets it in its namespace, or
 # if it carries the label `basget.io/login: none`.
 #
-# OPEN_ROUTES lists the routes open on purpose whose chart takes no label.
-#
 # Usage: check-public-routes.sh DIR...  (raw manifests and rendered charts)
 set -euo pipefail
 
-OPEN_ROUTES='["bookjar"]'
-
 mapfile -t files < <(find "$@" -type f -name '*.yaml' | sort)
 
-result="$(yq -o json -I0 'select(.kind != null)' "${files[@]}" | jq -rs --argjson open_routes "$OPEN_ROUTES" '
+result="$(yq -o json -I0 'select(.kind != null)' "${files[@]}" | jq -rs '
   def ns: .metadata.namespace // "";
   [.[] | select(.kind == "SecurityPolicy" and .spec.oidc != null)] as $policies
   | [.[] | select(any(.spec.parentRefs?[]?; .name == "public"))] as $routes
   | [$routes[] | . as $route
       | select(.metadata.labels["basget.io/login"] != "none")
-      | select(.metadata.name | IN($open_routes[]) | not)
       | select(any($policies[];
           ns == ($route | ns) and (
             any(.spec.targetRefs[]?;

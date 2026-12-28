@@ -140,6 +140,11 @@ worker:
         secretKeyRef:
           name: oidc-sftpgo-files
           key: client-secret
+    - name: OIDC_BOOKJAR_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-bookjar
+          key: client-secret
   resources:
     requests:
       cpu: 200m

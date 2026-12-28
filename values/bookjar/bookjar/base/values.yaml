@@ -1,16 +1,20 @@
 app:
   image:
-    tag: "0.1.0-rc1"
+    tag: "0.1.0-rc2"
   # The GHCR image package is private: `ghcr-pull` is a docker-registry secret
   # created by hand in the namespace with a token that has `read:packages`.
   imagePullSecrets:
     - name: ghcr-pull
   annotations:
     reloader.stakater.com/auto: "true"
-  # Created by hand in the namespace, never committed: AUTH_PASSWORD.
   auth:
-    existingSecret:
-      name: bookjar
+    oidc:
+      issuerUrl: https://auth.basget.io/application/o/bookjar/
+      clientId: bookjar
+      # Created by hand in the namespace, with the same value as in `authentik`.
+      existingSecret:
+        name: oidc-bookjar
+      allowedGroup: bookjar-users
 
 backup:
   enabled: true
@@ -25,3 +29,6 @@ route:
     name: public
     namespace: envoy-gateway
     sectionName: https
+  labels:
+    # None at the gateway: Bookjar is its own OIDC client.
+    basget.io/login: none
