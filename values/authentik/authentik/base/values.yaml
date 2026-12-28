@@ -69,6 +69,11 @@ server:
       memory: 2Gi
 
 worker:
+  # During a rolling update, the old worker can take the task that applies new
+  # blueprints, with its old files and environment, and leave them in error for
+  # up to an hour.
+  deploymentStrategy:
+    type: Recreate
   automountServiceAccountToken: false
   containerSecurityContext: *containerSecurityContext
   # Without the hash, authentik serves a setup page that hands the admin
