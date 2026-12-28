@@ -1,0 +1,12 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  annotations:
+    # Rook refuses to give a retained bucket to a new claim: without this one,
+    # the application can neither read its backups nor start again.
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-wave: "-1"
+  name: bookjar-backups
+spec:
+  bucketName: bookjar-backups
+  storageClassName: rook-ceph-bucket-main-retain
