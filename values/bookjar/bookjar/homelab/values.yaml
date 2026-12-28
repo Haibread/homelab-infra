@@ -1,0 +1,49 @@
+controllers:
+  bookjar:
+    containers:
+      app:
+        env:
+          # The pod CIDR, because the gateway's pods have no fixed address. The
+          # network policy below keeps every other pod from reaching the app, so
+          # none can forge the X-Forwarded-For that the login limit relies on.
+          TRUSTED_PROXIES: 10.244.0.0/16
+
+networkpolicies:
+  public-gateway-only:
+    controller: bookjar
+    policyTypes:
+      - Ingress
+    rules:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway
+              podSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: public
+                  gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway
+          ports:
+            - protocol: TCP
+              port: 8090
+
+persistence:
+  data:
+    storageClass: rook-ceph-block
+
+configMaps:
+  litestream:
+    data:
+      litestream.yml: |
+        snapshot:
+          interval: 24h
+          retention: 720h
+        dbs:
+          - path: /var/lib/bookjar/bookjar.db
+            replica:
+              type: s3
+              endpoint: http://rook-ceph-rgw-main.rook-ceph.svc:80
+              region: us-east-1
+              force-path-style: true
+              bucket: bookjar-backups
+              path: bookjar

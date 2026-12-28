@@ -1,0 +1,135 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  # The GHCR image package is private: `ghcr-pull` is a docker-registry secret
+  # created by hand in the namespace with a token that has `read:packages`.
+  imagePullSecrets:
+    - name: ghcr-pull
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  # The app stops first, then the backup sidecar ships the last writes.
+  terminationGracePeriodSeconds: 45
+
+controllers:
+  bookjar:
+    # SQLite takes one writer, and the volume is ReadWriteOnce.
+    replicas: 1
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    initContainers:
+      # On an empty volume, start from the backup. A bucket that does not answer
+      # keeps the app down rather than letting it start on an empty library.
+      restore:
+        image: &litestream
+          repository: docker.io/litestream/litestream
+          tag: 0.5.21-scratch
+        args:
+          - restore
+          - -if-db-not-exists
+          - -if-replica-exists
+          - /var/lib/bookjar/bookjar.db
+        env: &bucket-credentials
+          AWS_ACCESS_KEY_ID:
+            valueFrom:
+              secretKeyRef:
+                name: bookjar-backups
+                key: AWS_ACCESS_KEY_ID
+          AWS_SECRET_ACCESS_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: bookjar-backups
+                key: AWS_SECRET_ACCESS_KEY
+        securityContext: &container-security-context
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources: &litestream-resources
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+      # A sidecar, so that it outlives the app at shutdown.
+      backup:
+        dependsOn: restore
+        restartPolicy: Always
+        image: *litestream
+        args:
+          - replicate
+        env: *bucket-credentials
+        securityContext: *container-security-context
+        resources: *litestream-resources
+    containers:
+      app:
+        image:
+          repository: ghcr.io/haibread/bookjar
+          tag: to-be-published
+        env:
+          # Created by hand in the namespace, never committed.
+          AUTH_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: bookjar
+                key: AUTH_PASSWORD
+        securityContext: *container-security-context
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /healthz
+            spec:
+              periodSeconds: 2
+              failureThreshold: 60
+          readiness: &probe
+            enabled: true
+            type: HTTP
+            path: /healthz
+          liveness: *probe
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+service:
+  app:
+    controller: bookjar
+    ports:
+      http:
+        port: 8090
+
+persistence:
+  data:
+    type: persistentVolumeClaim
+    # The chart derives the claim's name from how many claims there are: adding
+    # one would start the app on an empty volume.
+    forceRename: bookjar
+    retain: true
+    accessMode: ReadWriteOnce
+    size: 2Gi
+    globalMounts:
+      - path: /var/lib/bookjar
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  litestream:
+    type: configMap
+    identifier: litestream
+    advancedMounts:
+      bookjar:
+        restore: &litestream-config
+          - path: /etc/litestream.yml
+            subPath: litestream.yml
+            readOnly: true
+        backup: *litestream-config

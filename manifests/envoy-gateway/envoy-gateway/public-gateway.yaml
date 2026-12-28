@@ -82,6 +82,7 @@ spec:
                 operator: In
                 values:
                   - authentik
+                  - bookjar
                   - downloads
                   - media-management
                   - wodtrack

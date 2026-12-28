@@ -1,0 +1,29 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: bookjar-public
+  namespace: bookjar
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
+      namespace: envoy-gateway
+      sectionName: https
+  hostnames:
+    - bookjar.basget.io
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      # A book lookup waits for slow public catalogues, and the interface for up to
+      # 30 s. Envoy's default is 15 s.
+      timeouts:
+        request: 35s
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: bookjar
+          port: 8090
+          weight: 1

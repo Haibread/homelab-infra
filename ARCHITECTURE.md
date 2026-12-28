@@ -282,6 +282,59 @@ The record of this choice is
 and GitHub logins
 [ADR 0004](docs/adr/0004-log-users-in-with-google-and-github.md).
 
+## SQLite backups
+
+Bookjar keeps everything in one SQLite file on a block volume. Litestream runs in
+the same pod and replicates each write to a bucket of the Ceph object store.
+
+```mermaid
+flowchart LR
+  internet["Internet client"]
+  public["Gateway public"]
+  subgraph pod["Bookjar pod"]
+    restore["restore<br/>init container"]
+    app["Bookjar"]
+    backup["backup sidecar<br/>Litestream"]
+  end
+  pvc["block volume<br/>SQLite file"]
+  rgw["Ceph RGW<br/>bookjar-backups"]
+
+  internet -->|"HTTPS, bookjar.basget.io"| public
+  public -->|"HTTP"| app
+  app -->|"reads, writes"| pvc
+  backup -->|"reads the WAL"| pvc
+  backup -->|"S3, continuous"| rgw
+  rgw -->|"S3, empty volume only"| restore
+  restore --> pvc
+```
+
+- **One pod, stopped before the next one starts**, because SQLite takes a single
+  writer.
+- **An empty volume is filled from the bucket before the application starts.** If
+  the bucket does not answer, the pod waits: an empty library would look like a
+  data loss. With a database already on the volume, the bucket is not needed to
+  start.
+- **`backup` is a sidecar init container**, so it stops after the application and
+  ships its last writes.
+- **Any point of the last 30 days can be restored**, from daily snapshots and the
+  changes in between. The procedures are in
+  [docs/restore-bookjar.md](docs/restore-bookjar.md).
+- **The bucket comes from `rook-ceph-bucket-main-retain`**, for the same reason as
+  the PostgreSQL ones below: it outlives its claim and the namespace.
+- **The application trusts `X-Forwarded-For` from the whole pod CIDR**, because the
+  gateway's pods have no fixed address. That is safe only with its
+  `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
+  other one could state the address its failed logins are counted against.
+- **Two Secrets are created by hand** in the namespace: `bookjar`
+  (`AUTH_PASSWORD`) and `ghcr-pull`, which pulls the private image.
+
+### Limitations of the SQLite backups
+
+- The bucket and the volume live in the same Ceph cluster. The backup covers a
+  lost volume, a deleted namespace, a bad migration or a mistake, not the loss of
+  Ceph or of the site.
+- Nothing raises an alert when the replication stops.
+
 ## PostgreSQL backups
 
 Every PostgreSQL database runs as a CloudNativePG `Cluster`. Each one ships its
