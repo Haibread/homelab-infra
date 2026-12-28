@@ -189,6 +189,9 @@ flowchart LR
   [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml). authentik
   applies it when the file changes, and only then: a change made to those
   settings in the interface is neither reported nor reverted.
+- **The login page is styled by the brand's custom CSS**, in the same blueprints
+  file. It targets authentik's own markup, so an update can break the look, not
+  the login: without the CSS, the page is the default one.
 - **The admin account exists from the first start**, with a password hash taken
   from a Secret. Without it, authentik serves a setup page that gives the
   account to its first visitor.
