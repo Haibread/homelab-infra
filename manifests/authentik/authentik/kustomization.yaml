@@ -6,6 +6,7 @@ resources:
 - database.yaml
 - httproute.yaml
 - httproute-public.yaml
+- referencegrant.yaml
 - bucket-authentik-pg-backups.yaml
 - objectstore-authentik-pg.yaml
 - scheduledbackup-authentik-pg.yaml

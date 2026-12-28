@@ -79,6 +79,17 @@ worker:
         secretKeyRef:
           name: authentik-secrets
           key: bootstrap-password-hash
+    # Read by the applications blueprint.
+    - name: OIDC_TAUTULLI_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-tautulli
+          key: client-secret
+    - name: OIDC_POLOHOUSE_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-polohouse
+          key: client-secret
   resources:
     requests:
       cpu: 200m
