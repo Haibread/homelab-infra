@@ -57,6 +57,7 @@ NO_OIDC='  extAuth: {}
 { route app web admins; policy web "$BY_LABEL"; } | expect selected-by-label pass
 { route app web other; policy web "$BY_NAME"; } | expect targeted-by-name pass
 route app web none | expect declared-open pass
+route bookjar web other | expect listed-as-open pass
 { route app web none; route internal web other homelab; } | expect other-gateway-ignored pass
 route app web admins | expect no-policy fail
 { route app web admins; policy elsewhere "$BY_LABEL"; } | expect policy-in-another-namespace fail
