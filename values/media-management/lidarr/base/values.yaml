@@ -34,7 +34,7 @@ persistence:
   config:
     type: persistentVolumeClaim
     accessMode: ReadWriteOnce
-    size: 15Gi
+    size: 30Gi
     globalMounts:
       - path: /config
   music:
