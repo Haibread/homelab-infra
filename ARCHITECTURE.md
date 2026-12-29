@@ -146,10 +146,11 @@ Alloy's service account token, which reads the cluster's Secrets.
 
 Of cAdvisor's series, Mimir gets those of each container and of the node as a
 whole (`id="/"`, the only source of node totals, as no node-exporter runs), but
-not those of the pods, which count the containers a second time. Only the
-network series exist per pod. Disk series are limited to block devices, network
-series to the network cards of nodes, pods and virtual machines. A pod on the
-host network reports the node's own cards.
+not those of the pods, which count the containers a second time, nor those of
+the system services. Only the network series exist per pod. A few metrics that
+nothing uses are dropped for all of them. Disk series are limited to block
+devices, network series to the network cards of nodes, pods and virtual
+machines. A pod on the host network reports the node's own cards.
 
 ## Downloads behind a VPN
 
