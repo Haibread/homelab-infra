@@ -44,11 +44,12 @@ read_secrets() {
     jq -er .data | base64 -d
 }
 
+# The disk is emptied because it defaults to /dev/sda, which belongs to Ceph on some nodes.
 generate() {
   talosctl gen config "$CLUSTER_NAME" "$CLUSTER_ENDPOINT" \
     --with-secrets <(printf '%s\n' "$secrets") \
     --kubernetes-version "$KUBERNETES_VERSION" \
-    --talos-version "$TALOS_VERSION_CONTRACT" "$@"
+    --talos-version "$TALOS_VERSION_CONTRACT" --install-disk "" "$@"
 }
 
 render() {

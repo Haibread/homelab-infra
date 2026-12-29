@@ -1,3 +1,8 @@
+machine:
+  install:
+    diskSelector:
+      wwid: naa.50011731004267bc
+---
 apiVersion: v1alpha1
 kind: VLANConfig
 name: bond.int.111
@@ -7,16 +12,6 @@ addresses:
   - address: 172.16.111.243/24
 routes:
   - gateway: 172.16.111.1
----
-apiVersion: v1alpha1
-kind: ResolverConfig
-nameservers:
-  - address: 10.0.10.1
-  - address: 172.16.111.20
-  - address: 1.1.1.1
-searchDomains:
-  domains:
-    - newgamer.lan
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig

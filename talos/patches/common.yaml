@@ -2,7 +2,6 @@ machine:
   install:
     # The schematic holds the bnx2-bnx2x extension, the firmware of the network cards.
     image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.12.5
-    disk: /dev/sdb
     wipe: true
   nodeLabels:
     bgp-policy: active
@@ -29,3 +28,14 @@ stp:
   enabled: false
 vlan:
   filtering: true
+---
+# Servers outside the cluster, which has to start without its own DNS.
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.0.1
+  - address: 10.0.10.1
+  - address: 1.1.1.1
+searchDomains:
+  domains:
+    - newgamer.lan
