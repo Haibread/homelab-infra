@@ -84,6 +84,12 @@
   ],
   "packageRules": [
     {
+      "description": "The login page is public: updates of authentik and its database do not wait. ghcr.io gives no release timestamp either, so with minimumReleaseAge they would stay pending forever.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/goauthentik/helm-charts/authentik", "ghcr.io/cloudnative-pg/postgresql"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "A new major needs a planned upgrade of the database, and cannot read the backups of the previous one.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
