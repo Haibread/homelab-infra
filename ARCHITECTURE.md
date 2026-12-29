@@ -4,6 +4,39 @@ The cluster is reconciled by Argo CD from this repository; the layout and the
 validation checks are in the [README](README.md). This file explains the
 design choices that the manifests alone do not.
 
+## Configuration of the nodes
+
+The nodes run Talos, which one document per node configures entirely. Argo CD has no part
+in it: `scripts/talos.sh` generates that document, and someone applies it.
+
+```mermaid
+flowchart LR
+  patches["patches in talos/"]
+  bundle["secrets bundle in Scaleway"]
+  script["scripts/talos.sh"]
+  node["Talos node"]
+  patches --> script
+  bundle --> script
+  script -->|"compares, applies"| node
+```
+
+- **The repository holds patches, never a whole configuration**, which contains the
+  private keys of Talos, Kubernetes and etcd. The patches hold no secret, and only what
+  differs from the defaults of Talos.
+- **Those keys are one entry of Scaleway Secret Manager**, the bundle that
+  `talosctl gen secrets` makes. Like the [other entries](#secrets), any namespace of the
+  cluster can read it. Whoever has it controls the nodes and the cluster.
+- **The defaults are those of a fixed version of Talos**, in `talos/cluster.env`.
+  Following the version of the nodes would change settings that no patch mentions.
+- **`talosctl` has the version of the nodes**, as Talos recommends. The validation fails
+  when `mise.toml` and the installation image disagree, and Renovate leaves both alone.
+- **`talosctl` alone, rather than a tool on top or OpenTofu**: it generates, compares and
+  applies already, and the state of OpenTofu would be one more copy of the keys.
+- **Nothing watches for drift.** A setting changed on a node directly only shows in
+  `task talos:diff`.
+
+The commands are in [docs/talos.md](docs/talos.md).
+
 ## Public ingress
 
 Two `Gateway`s share the `envoy` `GatewayClass`, each with its own Envoy
@@ -935,8 +968,8 @@ flowchart LR
 
 - The restic password is in Scaleway Secret Manager, in the same account as the bucket.
   Without it, the backups cannot be read.
-- The disks of the virtual machines, the key of the internal CA, the Talos
-  configuration and the Secrets created by hand are not backed up. What their loss
+- The disks of the virtual machines, the key of the internal CA and the
+  Secrets created by hand are not backed up. What their loss
   costs is in [docs/new-cluster.md](docs/new-cluster.md#what-does-not-come-back).
 - The keys of a namespace all open the same prefix. In `media-management` and
   `downloads`, the key of one application can read and hide the backups of the others,

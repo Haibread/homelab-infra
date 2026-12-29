@@ -11,7 +11,6 @@ context of the new cluster selected.
 
 | Lost | What it costs |
 | --- | --- |
-| The Talos configuration of the nodes, unless a copy was kept elsewhere | [Write it again](#prepare-the-nodes) |
 | The key of the internal CA | [Import the new CA](#bring-the-data-back) on every device |
 | The disks of the virtual machines, and the machines themselves | Create them again |
 | The metrics, logs and traces | Nothing brings them back |
@@ -21,12 +20,7 @@ the way.
 
 ## Prepare the nodes
 
-1. Install Talos, following its
-   [guide for Cilium](https://docs.siderolabs.com/kubernetes-guides/cni/deploying-cilium):
-   without a CNI nor kube-proxy, and with KubePrism on the port that the
-   [values of Cilium](../values/kube-system/cilium/base/values.yaml) give. The virtual
-   machines also need the `br-int` bridge, over the `bond.int` link, which
-   [Multus](../manifests/kube-system/multus-cni/daemonset.yaml) uses.
+1. Install Talos on each node, as in [docs/talos.md](talos.md#install-a-node).
 2. Keep the addresses of the nodes, as the router peers with them over BGP. Compare their
    names and their disks with
    [cluster.yaml](../manifests/rook-ceph/rook-ceph/cluster.yaml), and correct it on

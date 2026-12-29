@@ -1,0 +1,14 @@
+machine:
+  features:
+    kubernetesTalosAPIAccess:
+      enabled: true
+      allowedKubernetesNamespaces:
+        - kube-system
+cluster:
+  allowSchedulingOnControlPlanes: true
+  # Cilium is the CNI and replaces kube-proxy.
+  network:
+    cni:
+      name: none
+  proxy:
+    disabled: true

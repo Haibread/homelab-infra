@@ -1,0 +1,34 @@
+machine:
+  files:
+    - path: /etc/cri/conf.d/20-customization.part
+      op: create
+      content: |
+        [plugins]
+        [plugins."io.containerd.grpc.v1.cri"]
+            device_ownership_from_security_context = true
+        [plugins."io.containerd.cri.v1.runtime"]
+            device_ownership_from_security_context = true
+---
+apiVersion: v1alpha1
+kind: VLANConfig
+name: bond.int.111
+vlanID: 111
+parent: bond.int
+addresses:
+  - address: 172.16.111.244/24
+routes:
+  - gateway: 172.16.111.1
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.0.1
+  - address: 10.0.10.1
+  - address: 1.1.1.1
+searchDomains:
+  domains:
+    - newgamer.lan
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: blade-244
