@@ -37,6 +37,20 @@
       }
     },
     {
+      "name": "Plex",
+      "url": "https://app.plex.tv",
+      "icon": "plex.svg",
+      "color": "#e5a00d",
+      "section": "watch",
+      "groups": [
+        "everyone"
+      ],
+      "description": {
+        "fr": "Films et séries",
+        "en": "Films and series"
+      }
+    },
+    {
       "name": "Seerr",
       "url": "https://seerr.basget.io",
       "icon": "seerr.svg",
