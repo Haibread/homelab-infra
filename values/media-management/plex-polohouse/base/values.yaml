@@ -1,0 +1,99 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  plex:
+    # The library is a SQLite database that a single process may open.
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          repository: ghcr.io/home-operations/plex
+          tag: 1.43.6.11212
+        env:
+          TZ: Europe/Paris
+          # Plex's own remote access opens a port on the router over UPnP, which
+          # cannot work from a pod. Its applications get PLEX_ADVERTISE_URL instead.
+          PLEX_PREFERENCE_REMOTE_ACCESS: PublishServerOnPlexOnlineKey=0
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /identity
+                port: 32400
+              timeoutSeconds: 10
+          readiness: *probe
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /identity
+                port: 32400
+              periodSeconds: 5
+              # A new version can migrate the database before it answers.
+              failureThreshold: 120
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 4Gi
+
+service:
+  app:
+    controller: plex
+    ports:
+      http:
+        port: 32400
+
+route:
+  app:
+    labels:
+      # None at the gateway: Plex applications cannot go through its login page.
+      basget.io/login: none
+    parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        name: public
+        namespace: envoy-gateway
+        sectionName: https
+    rules:
+      - backendRefs:
+          - identifier: app
+            port: http
+        # Envoy cuts a response after 15 s by default, and a stream is one long
+        # response.
+        timeouts:
+          request: 0s
+
+persistence:
+  # The library, the watch history and the identity of the server.
+  config:
+    type: persistentVolumeClaim
+    retain: true
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    globalMounts:
+      - path: /config
+  transcode:
+    type: emptyDir
+    globalMounts:
+      - path: /transcode
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
