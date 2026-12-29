@@ -8,6 +8,7 @@ secrets of the cluster, which are in Scaleway. How it works is in
 | --- | --- |
 | `talosctl` has no access, or its certificate expires | [Get access](#get-access) |
 | A setting of the nodes changes | [Change the configuration](#change-the-configuration) |
+| Talos or Kubernetes has a new version | [Upgrade](#upgrade) |
 | A node, or the whole cluster, is installed again | [Install a node](#install-a-node) |
 
 The tools come from [mise](https://mise.jdx.dev/getting-started.html): run `mise trust`,
@@ -44,10 +45,29 @@ task talos:talosconfig -- ~/.talos/config
 
    It refuses a change that needs a reboot.
 
+## Upgrade
+
+The generated configuration holds the versions of Talos and Kubernetes. **Until they
+match those of the nodes, do not apply anything**: it would bring the old ones back.
+
+- **Kubernetes**: run `talosctl upgrade-k8s`, as in its
+  [guide](https://docs.siderolabs.com/kubernetes-guides/advanced-guides/upgrading-kubernetes),
+  then set `KUBERNETES_VERSION` in [cluster.env](../talos/cluster.env).
+- **Talos**: set the version in [mise.toml](../mise.toml) and in the image of
+  [common.yaml](../talos/patches/common.yaml), then run `talosctl upgrade` with that
+  image, one node at a time, as in its
+  [guide](https://docs.siderolabs.com/talos/v1.12/configure-your-talos-cluster/lifecycle-management/upgrading-talos).
+  Go through the last patch of each minor, and wait for Ceph to be healthy between two
+  nodes.
+
+Afterwards, `task talos:diff` shows what is left to apply.
+
 ## Install a node
 
 **This erases the disk of `machine.install.disk`.** The names of the disks change between
-boots, so compare it first with the disks of the node, started from the Talos image:
+boots, so compare it first with the disks of the node. Start it from an image of the
+[Image Factory](https://factory.talos.dev/) with the schematic of
+[common.yaml](../talos/patches/common.yaml), which has the firmware of the network cards:
 
 ```sh
 talosctl get disks --insecure --nodes <address>

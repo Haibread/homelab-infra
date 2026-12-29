@@ -62,7 +62,8 @@ render() {
     --output-types "$role" --output -
 }
 
-# The diff of a node quotes the lines around a change, which can be secrets.
+# The diff of a node quotes the lines around a change, which can be secrets. The names of
+# the fields catch those of a node that does not have the ones of the bundle.
 mask() {
   local text value
   text="$(cat)"
@@ -72,7 +73,7 @@ mask() {
   if grep -qE 'PRIVATE KEY|LS0tLS1' <<<"$text"; then
     die "a secret is left in the output, which is not shown"
   fi
-  printf '%s\n' "$text"
+  sed -E 's/^([-+ ][- ]*(id|[[:alnum:]]*(token|secret|key|password|auth)):).*/\1 <secret>/I' <<<"$text"
 }
 
 apply_config() {
