@@ -53,7 +53,6 @@ All applications use server-side apply and manual sync (no auto-sync):
 
 ### Networking
 - **Envoy Gateway** handles all ingress via `Gateway` + `HTTPRoute` resources: the `homelab` Gateway for the LAN, the `public` one for the Internet — see `ARCHITECTURE.md`
-- **Envoy AI Gateway** provides an LLM-aware gateway in front of model-serving workloads
 - **CrowdSec** (`crowdsec/`) detects attacks from the `public` Gateway's access logs, without blocking — see `ARCHITECTURE.md`
 - **Cilium** is the CNI with BGP Control Plane enabled
 - **Multus** provides additional network interfaces for VMs

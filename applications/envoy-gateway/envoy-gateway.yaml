@@ -22,16 +22,6 @@ spec:
   destination:
     name: in-cluster
     namespace: envoy-gateway
-  ignoreDifferences:
-  - group: ""
-    kind: Secret
-    name: self-signed-cert-for-mutating-webhook
-    namespace: envoy-gateway
-    jqPathExpressions:
-    - '.data'
-    - '.data["ca.crt"]'
-    - '.data["tls.crt"]'
-    - '.data["tls.key"]'
   syncPolicy:
     #automated:
     #  selfHeal: true
