@@ -15,6 +15,8 @@ spec:
           lbipam.cilium.io/ips: 172.16.111.23
         # Cluster would SNAT, and every visitor would show up as a node IP.
         externalTrafficPolicy: Local
+      envoyPDB:
+        minAvailable: 1
   telemetry:
     tracing:
       samplingRate: 10
@@ -106,6 +108,10 @@ spec:
       remove:
         - X-Forwarded-For
         - X-Forwarded-Host
+    lateResponseHeaders:
+      set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000
 ---
 # Node closes an idle connection after 5 s, and Envoy keeps it for an hour: a
 # request sent on a connection that is being closed fails with a 503. Envoy has

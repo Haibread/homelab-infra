@@ -1,0 +1,77 @@
+# A public route is refused unless a policy of its own replaces this one: a login,
+# or the policy below for the routes that are open on purpose.
+#
+# Synced last: before the others, it would answer 403 on every open route,
+# auth.basget.io included.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: public-default-deny
+  namespace: envoy-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: public
+      # On the whole Gateway, port 80 would answer 403 instead of redirecting.
+      sectionName: https
+  authorization:
+    defaultAction: Deny
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: public-without-login
+  namespace: authentik
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        basget.io/login: none
+  authorization:
+    defaultAction: Allow
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: public-without-login
+  namespace: bookjar
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        basget.io/login: none
+  authorization:
+    defaultAction: Allow
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: public-without-login
+  namespace: media-management
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        basget.io/login: none
+  authorization:
+    defaultAction: Allow
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: public-without-login
+  namespace: wodtrack
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        basget.io/login: none
+  authorization:
+    defaultAction: Allow
