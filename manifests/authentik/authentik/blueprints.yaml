@@ -197,6 +197,9 @@ data:
           name: default-authentication-mfa-validation
         attrs:
           not_configured_action: configure
+          # Remembered by the browser, for both flows that have this stage: the
+          # password login and the one below.
+          last_auth_threshold: days=14
           device_classes:
             - webauthn
             - totp
@@ -204,27 +207,32 @@ data:
           configuration_stages:
             - !KeyOf webauthn-setup
             - !KeyOf totp-setup
-      # After Google and GitHub too, for those who administer the cluster.
-      - model: authentik_core.group
-        id: infra-admins
+      # What Grafana and Argo CD go through, whatever the login was.
+      - model: authentik_flows.flow
+        id: second-factor-authorization
         identifiers:
-          name: infra-admins
+          slug: second-factor-authorization
+        attrs:
+          name: basget.io
+          title: "%(app)s"
+          designation: authorization
+          authentication: require_authenticated
       - model: authentik_flows.flowstagebinding
-        id: admins-second-factor
+        identifiers:
+          order: 0
+          target: !KeyOf second-factor-authorization
+          stage: !KeyOf second-factor
+      # Google and GitHub logins ask for no second factor. Without the condition,
+      # authentik fails to delete a binding that is already gone, and applies
+      # nothing of this blueprint.
+      - model: authentik_flows.flowstagebinding
+        state: absent
+        conditions:
+          - !Find [authentik_flows.flowstagebinding, [order, -20], [target__slug, default-source-authentication]]
         identifiers:
           order: -20
           target: !Find [authentik_flows.flow, [slug, default-source-authentication]]
           stage: !KeyOf second-factor
-        attrs:
-          evaluate_on_plan: false
-          re_evaluate_policies: true
-      - model: authentik_policies.policybinding
-        identifiers:
-          order: 0
-          target: !KeyOf admins-second-factor
-          group: !KeyOf infra-admins
-        attrs:
-          failure_result: true
       # Matches a bad reputation. Usernames are left out: anyone could lock an
       # account by failing its logins.
       - model: authentik_policies_reputation.reputationpolicy
@@ -305,6 +313,11 @@ data:
     metadata:
       name: Applications
     entries:
+      # Creates the flow that asks for the second factor.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Login hardening
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -567,7 +580,7 @@ data:
             - authorization_code
           # Argo CD checks the ID token against the public key.
           signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
-          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          authorization_flow: !Find [authentik_flows.flow, [slug, second-factor-authorization]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
           property_mappings:
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
@@ -602,7 +615,7 @@ data:
             - authorization_code
           # Grafana checks the ID token against the public key.
           signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
-          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          authorization_flow: !Find [authentik_flows.flow, [slug, second-factor-authorization]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
           property_mappings:
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
@@ -784,10 +797,10 @@ data:
               --login-factor: "Ajoutez une passkey (empreinte, visage) ou, à défaut, un code.";
             }
             /* Not on the pages where a user who is logged in adds a factor. */
-            html:has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="default-source-authentication"])) {
+            html:has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="second-factor-authorization"])) {
               --login-other-factor: "To use another method, start again with “Not you?”.";
             }
-            html:lang(fr):has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="default-source-authentication"])) {
+            html:lang(fr):has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="second-factor-authorization"])) {
               --login-other-factor: "Pour une autre méthode, recommencez avec « Pas vous ? ».";
             }
             html[data-theme="dark"] {
