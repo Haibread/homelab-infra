@@ -4,6 +4,13 @@ alloy:
     name: alloy-config
   clustering:
     enabled: true
+  # Kept from one pod to the next: how far it read each log, and the metrics not
+  # sent yet. Without it, Alloy reads every log again from the start.
+  storagePath: /var/lib/alloy
+  mounts:
+    extra:
+      - name: storage
+        mountPath: /var/lib/alloy
   resources:
     requests:
       cpu: 100m
@@ -21,3 +28,59 @@ alloy:
 
 serviceMonitor:
   enabled: true
+
+controller:
+  volumes:
+    extra:
+      - name: storage
+        hostPath:
+          path: /var/lib/alloy
+          type: DirectoryOrCreate
+
+# The rules of the chart, without the Secrets and ConfigMaps of every namespace.
+# A monitor that names a Secret needs a Role for it, see rbac-cdi.yaml.
+rbac:
+  rules:
+    - apiGroups:
+        - ""
+        - discovery.k8s.io
+        - networking.k8s.io
+      resources:
+        - endpoints
+        - endpointslices
+        - ingresses
+        - pods
+        - services
+      verbs:
+        - get
+        - list
+        - watch
+    - apiGroups:
+        - ""
+      resources:
+        - events
+        - namespaces
+        - pods/log
+      verbs:
+        - get
+        - list
+        - watch
+    - apiGroups:
+        - monitoring.coreos.com
+      resources:
+        - podmonitors
+        - probes
+        - prometheusrules
+        - servicemonitors
+      verbs:
+        - get
+        - list
+        - watch
+    - apiGroups:
+        - apps
+      resources:
+        - replicasets
+      verbs:
+        - get
+        - list
+        - watch
