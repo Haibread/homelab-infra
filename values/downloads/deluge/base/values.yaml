@@ -206,9 +206,46 @@ persistence:
           - path: /scripts
 
 rawResources:
+  # Holds the torrents and the settings, not the downloaded files.
+  backup:
+    forceRename: "{{ .Release.Name }}"
+    manifest:
+      apiVersion: volsync.backube/v1alpha1
+      kind: ReplicationSource
+      spec:
+        sourcePVC: "{{ .Release.Name }}-config"
+        trigger:
+          schedule: "0 4 * * *"
+        restic:
+          repository: "offsite-{{ .Release.Name }}"
+          copyMethod: Clone
+          pruneIntervalDays: 7
+          retain:
+            daily: 7
+            weekly: 4
+            monthly: 3
+            # Only the last backup of a day is a daily one. On a rebuilt cluster, that is
+            # the one of an empty application.
+            within: 3d
+          moverSecurityContext:
+            fsGroup: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          moverResources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
   # Second barrier behind the VPN container's firewall: outside the tunnel, the
   # pod reaches only what it takes to open it.
   egress:
+    # The chart derives the name from how many raw resources there are: a new one
+    # would replace this policy, and leave the pod without it for a moment.
+    forceRename: "{{ .Release.Name }}"
     manifest:
       apiVersion: cilium.io/v2
       kind: CiliumNetworkPolicy

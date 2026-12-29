@@ -1,8 +1,8 @@
 # Restoring from the off-site backups
 
 Every night, the databases and the volumes of the applications go to a bucket outside
-the site, where they stay for 30 days. How it works is in
-[ARCHITECTURE.md](../ARCHITECTURE.md#off-site-backups).
+the site. How far back they go is the `retain` of each `ReplicationSource`. How it works is
+in [ARCHITECTURE.md](../ARCHITECTURE.md#off-site-backups).
 
 These backups are up to a day old. While Ceph works, start with those it holds:
 [authentik](restore-authentik.md), [Bookjar](restore-bookjar.md).
@@ -12,6 +12,7 @@ These backups are up to a day old. While Ceph works, start with those it holds:
 | Nothing: test that a backup can be restored | [Read a backup](#read-a-backup), then check it |
 | A database is lost | [Restore a database](#restore-a-database) |
 | Bookjar is lost | [Restore Bookjar](#restore-bookjar) |
+| Another application is lost, such as Radarr or Plex | [Restore an application](#restore-an-application) |
 | The cluster or Ceph is lost | [Start over on a new cluster](#start-over-on-a-new-cluster) |
 | A backup does not move forward | [Unblock a backup](#unblock-a-backup) |
 | A key leaked | [Replace a key](#replace-a-key) |
@@ -277,6 +278,65 @@ This replaces the whole content of the database.
    kubectl delete replicationdestination offsite-read -n bookjar
    ```
 
+## Restore an application
+
+This puts the volume of an application back as it was, and removes what was added since.
+It is for the applications without a procedure of their own above.
+
+1. Choose the backup, as in [Read a backup](#read-a-backup). To only test it, follow that
+   procedure instead, which leaves the application alone.
+
+   ```sh
+   NS=media-management
+   NAME=radarr
+   ```
+
+2. Stop the application. `kubectl get deployment,statefulset -n "$NS"` gives its name:
+
+   ```sh
+   kubectl scale deployment radarr -n "$NS" --replicas 0
+   ```
+
+3. Wait until no pod uses the volume. This must print `Used By:  <none>`:
+
+   ```sh
+   PVC="$(kubectl get replicationsource "$NAME" -n "$NS" -o jsonpath='{.spec.sourcePVC}')"
+   kubectl describe pvc "$PVC" -n "$NS" | grep 'Used By'
+   ```
+
+4. Restore. To go back further than the latest backup, uncomment `restoreAsOf`:
+
+   ```sh
+   MOVER="$(kubectl get replicationsource "$NAME" -n "$NS" -o json | jq -c .spec.restic.moverSecurityContext)"
+   kubectl create -f - <<EOF
+   apiVersion: volsync.backube/v1alpha1
+   kind: ReplicationDestination
+   metadata:
+     name: offsite-restore
+     namespace: $NS
+   spec:
+     trigger:
+       manual: once
+     restic:
+       repository: offsite-$NAME
+       # restoreAsOf: "2030-01-31T18:00:00Z"
+       destinationPVC: $PVC
+       copyMethod: Direct
+       enableFileDeletion: true
+       moverSecurityContext: $MOVER
+   EOF
+   kubectl wait replicationdestination offsite-restore -n "$NS" --for=jsonpath='{.status.latestMoverStatus.result}'=Successful --timeout=6h
+   kubectl get replicationdestination offsite-restore -n "$NS" -o jsonpath='{.status.latestMoverStatus.logs}'
+   ```
+
+   The log must name a snapshot. With `No eligible snapshots found`, nothing was restored.
+
+5. Remove the restoration, then sync the Application in Argo CD, which starts it again:
+
+   ```sh
+   kubectl delete replicationdestination offsite-restore -n "$NS"
+   ```
+
 ## Start over on a new cluster
 
 1. Install Ceph, the CloudNativePG operator and VolSync from this repository, then
@@ -285,8 +345,8 @@ This replaces the whole content of the database.
    start empty.
 3. [Give the cluster its keys](#give-the-cluster-its-keys). The restic password comes from
    Secret Manager.
-4. Restore each database and Bookjar as above, **with `restoreAsOf` set to a time before
-   the loss**. VolSync makes a backup as soon as it has its key, so the latest one is that
+4. Restore each database, Bookjar and the other applications as above, **with
+   `restoreAsOf` set to a time before the loss**. VolSync makes a backup as soon as it has its key, so the latest one is that
    of the empty application.
 
 ## Set up the bucket

@@ -6,6 +6,7 @@ namespace: media-management
 resources:
   - httproute.yaml
   - httproute-public.yaml
+  - replicationsource-sftpgo.yaml
 
 configMapGenerator:
   - name: sftpgo-init
