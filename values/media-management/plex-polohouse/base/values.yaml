@@ -48,10 +48,10 @@ controllers:
               failureThreshold: 120
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
-          limits:
+            cpu: "2"
             memory: 4Gi
+          limits:
+            memory: 6Gi
 
 service:
   app:
