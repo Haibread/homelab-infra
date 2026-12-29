@@ -432,7 +432,8 @@ Applications have to be synced first: it reads the list of backups from the clus
    ```
 
 2. Limit each one to its own prefix, without the permission to destroy a version. What
-   the policy does not allow is refused:
+   the policy does not allow is refused. Scaleway takes 10 statements at most, so this
+   covers up to 8 namespaces:
 
    ```sh
    OWNER="$(scw iam api-key get "$(scw config get access-key)" -o json | jq -r '(.APIKey // .).user_id // empty')"
@@ -446,13 +447,13 @@ Applications have to be synced first: it reads the list of backups from the clus
        Principal: {SCW: "user_id:\($owner)"},
        Action: "*",
        Resource: [$bucket, "\($bucket)/*"]
-     }] + (map(select(.name | startswith("backups-")) | (.name | ltrimstr("backups-")) as $ns | {
-       Sid: "\($ns) bucket",
+     }, {
+       Sid: "list",
        Effect: "Allow",
-       Principal: {SCW: "application_id:\(.id)"},
+       Principal: {SCW: map(select(.name | startswith("backups-")) | "application_id:\(.id)")},
        Action: ["s3:ListBucket", "s3:GetBucketLocation"],
        Resource: $bucket
-     }, {
+     }] + (map(select(.name | startswith("backups-")) | (.name | ltrimstr("backups-")) as $ns | {
        Sid: "\($ns) objects",
        Effect: "Allow",
        Principal: {SCW: "application_id:\(.id)"},
