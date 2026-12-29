@@ -26,7 +26,7 @@ flowchart LR
   ovh["OVH DNS API"]
 
   internet -->|"HTTPS, *.basget.io"| public
-  lan -->|"HTTP or HTTPS, *.newgamer.lan"| homelab
+  lan -->|"HTTPS, *.newgamer.lan"| homelab
   public -->|"HTTPRoute, allowed namespaces"| apps
   public -->|"HTTPRoute to a Backend"| hosts
   homelab -->|"HTTPRoute, any namespace"| apps
@@ -49,9 +49,9 @@ flowchart LR
   where the default is synced last: alone, it would close every open route,
   `auth.basget.io` included. A route has a single policy, because with two Envoy
   Gateway keeps the oldest, or the one of a single rule, which may have no login.
-- **Port 80 only redirects to HTTPS.** Its listener accepts routes from the
-  `envoy-gateway` namespace alone, so an application route cannot attach to it
-  and be served in clear text.
+- **Port 80 only redirects to HTTPS**, on both Gateways. Its listener accepts
+  routes from the `envoy-gateway` namespace alone, so an application route cannot
+  attach to it and be served in clear text.
 - **The client address is preserved** by `externalTrafficPolicy: Local`. Access
   logs and any per-client rule depend on it.
 - **A client cannot state its own address.** Envoy appends to the
