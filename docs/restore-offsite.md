@@ -293,19 +293,20 @@ This replaces the whole content of the database.
 These commands use the [Scaleway CLI](https://github.com/scaleway/scaleway-cli), logged in
 as the owner of the organization.
 
-1. Choose the name of the bucket, and give it a project of its own:
+1. Choose the name of the bucket, and the existing project it goes to. This must print one
+   identifier:
 
    ```sh
    BUCKET=<bucket>
-   PROJECT="$(scw account project create name=backups -o json | jq -r .id)"
+   PROJECT_NAME=<project>
+   PROJECT="$(scw account project list name="$PROJECT_NAME" -o json | jq -r --arg name "$PROJECT_NAME" '.[] | select(.name == $name) | .id')"
+   echo "$PROJECT"
    ```
 
-   Later, these find the project again:
-
-   ```sh
-   BUCKET=<bucket>
-   PROJECT="$(scw account project list name=backups -o json | jq -r '.[0].id')"
-   ```
+   An identity with full rights on this project can remove the policy that protects the
+   bucket, then erase it: no key of that kind may exist, except the owner's. The keys of the
+   cluster can also reach the other buckets of the project, unless they have a policy of
+   their own.
 
 2. Create the bucket, which keeps every version of its objects:
 
