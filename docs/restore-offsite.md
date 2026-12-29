@@ -547,7 +547,13 @@ backups: do not rely on them until the policy is fixed.
    kubectl get replicationsource "$NAME" -n "$NS" -o jsonpath='{.status.latestMoverStatus.logs}'
    ```
 
-2. When it says that the repository is already locked, an earlier attempt was killed and
+   It stays empty until the attempts have failed for a while. The current one is then in:
+
+   ```sh
+   kubectl logs "job/volsync-src-$NAME" -n "$NS" --tail=20
+   ```
+
+2. When it says `repo already locked`, an earlier attempt was killed and
    left its lock behind. The next attempt removes it after this, once the lock is 30
    minutes old:
 
