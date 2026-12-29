@@ -514,8 +514,9 @@ flowchart LR
   router. Grafana only accepts an HTTPS address for them, and the other two the
   address written in the tokens.
 - **A client secret is one Secret in the `authentik` namespace**, read by the
-  worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. An
-  application that is its own OIDC client has a copy in its namespace.
+  worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. It comes
+  from [Scaleway](#secrets). An application that is its own OIDC client has a Secret
+  in its namespace that reads the same entry.
 - **Bookjar is its own OIDC client**, so its public route has no login at the
   gateway. That login needs a page load, which an installed web application does
   not do in the background, and its session lasts 12 hours. Bookjar works offline and keeps a session for
@@ -616,10 +617,10 @@ flowchart LR
   gateway's pods have no fixed address. That is safe only with its
   `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
   other one could state the address a login is logged with.
-- **The `oidc-bookjar` Secret** (`client-secret`, the same value as in `authentik`)
-  is created by hand in the namespace. Two others come from [Scaleway](#secrets):
-  `ghcr-pull`, which pulls the private image, and `google-books` (`api-key`), the only
-  one the application can start without: it is used to look for missing summaries.
+- **Three Secrets come from [Scaleway](#secrets)**: `oidc-bookjar` (`client-secret`,
+  the same entry as in `authentik`), `ghcr-pull`, which pulls the private image, and
+  `google-books` (`api-key`), the only one the application can start without: it is
+  used to look for missing summaries.
 
 ### Limitations of the SQLite backups
 
@@ -693,7 +694,7 @@ flowchart LR
   polohouse and 1000 for the rest.
 - **The state is one file on a volume**, next to the SSH host keys, so there is a
   single replica.
-- **Two Secrets per instance** are created by hand in the namespace:
+- **Two Secrets per instance** come from [Scaleway](#secrets):
   `<instance>-admin` (`password`) and `oidc-<instance>` (`client-secret`). The
   password is only read when the database is empty.
 
