@@ -5,7 +5,7 @@ metadata:
   namespace: wodtrack
 spec:
   instances: 2
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
 
   plugins:
   - name: barman-cloud.cloudnative-pg.io
