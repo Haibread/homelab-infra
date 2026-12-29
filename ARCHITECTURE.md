@@ -267,6 +267,11 @@ packages and cores, and the drives whose temperature the kernel can read.
 - **Each ingester has a volume** for the logs not in the object store yet, so
   they survive a power cut.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
+- **Alloy masks the credentials found in URLs**, in the logs of the pods and in
+  the traces: some clients, such as Plex, put their token there. It knows them by
+  the name of the parameter, so another name needs adding to
+  [config.alloy](manifests/monitoring/alloy/config.alloy). The log files of the
+  nodes keep the URL as received, since CrowdSec reads them.
 
 ## Access to the monitoring data
 

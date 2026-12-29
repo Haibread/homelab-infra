@@ -272,6 +272,12 @@ loki.process "logs_service" {
     action = "drop"
     drop_counter_reason = "loki_canary_queries"
   }
+  // A client can put its credentials in the URL, as Plex does, and the access log
+  // keeps the URL. The same names are in otelcol.processor.transform "url_secrets".
+  stage.replace {
+    expression = `(?i)(?:^|[?&]|\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D)([^&\s"'\\]+)`
+    replace    = "REDACTED"
+  }
   forward_to = [loki.write.default.receiver]
 }
 loki.source.kubernetes "pods" {
@@ -312,6 +318,20 @@ otelcol.receiver.otlp "default" {
   }
   http {
     endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.transform.url_secrets.input]
+  }
+}
+
+// The spans of the gateways carry the URL too, see loki.process "logs_service".
+otelcol.processor.transform "url_secrets" {
+  trace_statements {
+    context    = "span"
+    statements = [
+      `replace_all_patterns(attributes, "value", "((?i)(?:^|[?&]|\\\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D))[^&\\s\"'\\\\]+", "${1}REDACTED")`,
+    ]
   }
 
   output {
