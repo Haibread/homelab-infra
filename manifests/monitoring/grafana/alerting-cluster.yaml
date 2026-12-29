@@ -597,6 +597,45 @@ data:
             annotations:
               summary: '{{ humanizePercentage $values.ratio.Value }} of the requests to the {{ $labels.gateway }} gateway fail'
               description: 'The access logs of Envoy, in Loki, name the application.'
+          # http-logs only counts a line whose path was extracted. envoy-logs counts any
+          # JSON line, so it misses a change in the format of the logs.
+          - uid: crowdsec-blind
+            title: CrowdSec no longer reads the public gateway
+            condition: threshold
+            data:
+              - refId: ratio
+                relativeTimeRange:
+                  from: 3600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: ratio
+                  instant: true
+                  expr: |-
+                    (
+                      sum by (pod) (label_replace(increase(cs_node_hits_ok_total{name="crowdsecurity/http-logs"}[1h]), "pod", "$1", "source", ".*/([^_/]+)_.*"))
+                        or 0 * sum by (pod) (increase(envoy_http_downstream_rq_total{gateway="public", envoy_http_conn_manager_prefix=~"https?-.+"}[1h]))
+                    )
+                      / (sum by (pod) (increase(envoy_http_downstream_rq_total{gateway="public", envoy_http_conn_manager_prefix=~"https?-.+"}[1h])) > 20)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: ratio
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 0.5
+            for: 15m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'CrowdSec read {{ humanizePercentage $values.ratio.Value }} of the requests to {{ $labels.pod }} in the last hour'
+              description: 'Attacks on the public gateway go unseen. "cscli metrics" in the crowdsec-agent of the same node shows whether it finds the log and parses it.'
       - orgId: 1
         name: monitoring
         folder: Infrastructure
