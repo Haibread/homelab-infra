@@ -8,3 +8,5 @@ resources:
   - httproute.yaml
   - httproute-public.yaml
   - replicationsource-sftpgo-files.yaml
+  - externalsecret-oidc-sftpgo-files.yaml
+  - externalsecret-sftpgo-files-admin.yaml

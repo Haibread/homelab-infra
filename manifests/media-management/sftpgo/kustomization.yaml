@@ -7,6 +7,8 @@ resources:
   - httproute.yaml
   - httproute-public.yaml
   - replicationsource-sftpgo.yaml
+  - externalsecret-oidc-sftpgo.yaml
+  - externalsecret-sftpgo-admin.yaml
 
 configMapGenerator:
   - name: sftpgo-init

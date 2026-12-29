@@ -51,9 +51,8 @@ server:
 
 configs:
   cm:
-    # The client secret is in the `oidc-argocd` Secret of this namespace, created
-    # by hand with the label `app.kubernetes.io/part-of: argocd`, without which
-    # Argo CD does not read it. The authentik namespace holds a copy.
+    # The client secret is in the `oidc-argocd` Secret of this namespace, from
+    # manifests/argocd/argocd/.
     oidc.config: |
       name: authentik
       issuer: https://auth.basget.io/application/o/argocd/

@@ -11,7 +11,7 @@ app:
     oidc:
       issuerUrl: https://auth.basget.io/application/o/bookjar/
       clientId: bookjar
-      # Created by hand in the namespace, with the same value as in `authentik`.
+      # From manifests/bookjar/bookjar/, the same entry as in `authentik`.
       existingSecret:
         name: oidc-bookjar
       allowedGroup: bookjar-users

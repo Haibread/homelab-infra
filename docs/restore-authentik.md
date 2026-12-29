@@ -287,17 +287,16 @@ values back.
 | --- | --- | --- |
 | `authentik-secrets` | `secret-key`, `bootstrap-password-hash` | Everyone logs in again. The hash is only read on an empty database |
 | `google-login`, `github-login` | `client-id`, `client-secret` | A new client secret to create at that provider |
-| `oidc-<application>`, such as `oidc-home`: all those that [values.yaml](../values/authentik/authentik/base/values.yaml) names | `client-secret` | A new value, to copy where the application reads it |
 
 The certificate of the login also depends on `ovh-credentials`, in `cert-manager`:
 without it, the certificate is not renewed. Its loss takes a new token for the OVH
 API, whose rights and keys are in
 [values.yaml](../values/cert-manager/cert-manager-webhook-ovh/base/values.yaml).
 
-The worker also reads `authentik-discord`, which comes from
-[Scaleway](external-secrets.md). It does not start while one of them is missing, and
-nothing of authentik does without `authentik-secrets`. To change one that is made by
-hand, delete it first.
+The worker also reads `authentik-discord` and one `oidc-<application>` per
+application, which come from [Scaleway](external-secrets.md). It does not start while
+one of them is missing, and nothing of authentik does without `authentik-secrets`. To
+change one that is made by hand, delete it first.
 
 ### `authentik-secrets`
 
@@ -324,23 +323,18 @@ kubectl create secret generic google-login -n authentik \
 
 ### `oidc-<application>`
 
-```sh
-kubectl create secret generic oidc-<application> -n authentik --from-literal=client-secret="$(openssl rand -hex 32)"
-```
-
-Envoy Gateway reads the one of authentik. An application that is its own client
-has a copy, under the same name in its namespace: `argocd`, `bookjar`, and
-`media-management` for both SFTPGo. To make that copy:
+[Add a secret](external-secrets.md#add-a-secret) to Scaleway, under `/authentik`. In
+step 2, its value is drawn at random:
 
 ```sh
-kubectl get secret oidc-<application> -n authentik -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n <namespace> -f -
+openssl rand -hex 32 | jq -R '{"client-secret": .}' | scw secret version create <secret-id> data=@/dev/stdin
 ```
 
-Argo CD only reads the one that carries its label:
-
-```sh
-kubectl label secret oidc-argocd -n argocd app.kubernetes.io/part-of=argocd
-```
+Its `ExternalSecret` goes in
+[externalsecrets-oidc.yaml](../manifests/authentik/authentik/externalsecrets-oidc.yaml).
+Envoy Gateway reads the Secret of authentik. An application that is its own client,
+such as Argo CD, Bookjar or SFTPGo, has a second `ExternalSecret` in its namespace,
+which reads the same entry.
 
 ### After a change
 

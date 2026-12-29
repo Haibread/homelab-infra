@@ -190,24 +190,13 @@ library of the account that made it, and does not say which.
 After the loss of the namespace, the old bucket cannot be used again: Rook refuses
 to give it to a new claim. The application starts empty on a new one.
 
-1. Create the namespace and the only Secret made by hand, a copy of the client secret
-   of authentik:
-
-   ```sh
-   kubectl create namespace bookjar
-   ```
-
-   ```sh
-   kubectl get secret oidc-bookjar -n authentik -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n bookjar -f -
-   ```
-
-2. Give the bucket a new name, the same one in both files: `bucketName` in
+1. Give the bucket a new name, the same one in both files: `bucketName` in
    [bucket-bookjar-backups.yaml](../manifests/bookjar/bookjar/bucket-bookjar-backups.yaml)
    and `bucket` in [values.yaml](../values/bookjar/bookjar/homelab/values.yaml).
-3. Sync the `bookjar` Application.
-4. Have each person log in to Bookjar once, which creates their account with an empty
+2. Sync the `bookjar` Application.
+3. Have each person log in to Bookjar once, which creates their account with an empty
    library.
-5. [Restore each exported file](#restore-an-exported-file) for the account of the
+4. [Restore each exported file](#restore-an-exported-file) for the account of the
    person who made it.
 
 ## Start over with empty libraries
