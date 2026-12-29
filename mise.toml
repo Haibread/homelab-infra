@@ -14,6 +14,9 @@ yq = "4.55.1"
 [settings]
 lockfile = true
 disable_backends = ["asdf", "vfox"]
+# Without it, `mise lock` picks the build for the processor it runs on, and Python then
+# crashes with SIGILL on an older one, such as the runners of GitHub.
+python.precompiled_arch = "x86_64"
 
 [hooks]
 enter = "task setup"
