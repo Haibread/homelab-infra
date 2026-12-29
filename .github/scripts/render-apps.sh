@@ -117,7 +117,11 @@ for app in "${APPS[@]}"; do
   # Helm 4 writes its OCI pull progress ("Pulled:" / "Digest:") to *stdout*,
   # so it lands in the manifest stream as a bogus kind-less YAML document and
   # kubeconform rejects the whole batch. Keep only real Kubernetes objects.
-  yq 'select(.kind != null)' "$raw" > "$out"
+  # A chart may leave the namespace to Argo CD, and check-public-routes.sh needs
+  # it to match a route with its policy.
+  NAMESPACE="$namespace" yq 'select(.kind != null)
+    | with(select(.kind == "HTTPRoute" or .kind == "SecurityPolicy"); .metadata.namespace = (.metadata.namespace // strenv(NAMESPACE)))' \
+    "$raw" > "$out"
   if [[ ! -s "$out" ]]; then
     echo "::error file=$rel::helm template produced no Kubernetes objects"
     fail=$((fail+1))
