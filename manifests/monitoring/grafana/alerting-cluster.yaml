@@ -439,7 +439,11 @@ data:
                   refId: age
                   instant: true
                   expr: |-
-                    time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace!="authentik"})
+                    # A database that reports no backup counts as saved in 1970, so that it fires too.
+                    time() - (
+                      max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
+                        or 0 * max by (namespace) (kube_pod_owner{owner_kind="Cluster"})
+                    )
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -450,6 +454,7 @@ data:
                     - evaluator:
                         type: gt
                         params:
+                          # 36 hours, for one backup a day.
                           - 129600
             for: 1h
             noDataState: NoData
@@ -457,7 +462,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ if $values.age }}The last database backup in {{ $labels.namespace }} is {{ humanizeDuration $values.age.Value }} old{{ else }}Database backup too old: no data{{ end }}'
+              summary: '{{ if not $values.age }}Database backup too old: no data{{ else if gt $values.age.Value 1e9 }}The database in {{ $labels.namespace }} has no backup{{ else }}The last database backup in {{ $labels.namespace }} is {{ humanizeDuration $values.age.Value }} old{{ end }}'
               description: '"kubectl get backup -n <namespace>" shows the failed ones, and "kubectl describe" their error.'
           - uid: database-archiving
             title: Database no longer archives its WAL
@@ -564,20 +569,28 @@ data:
               summary: '{{ if $values.remaining }}The certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in {{ humanizeDuration $values.remaining.Value }}{{ else }}Certificate close to its expiry: no data{{ end }}'
               description: 'cert-manager should have renewed it already. "kubectl describe certificate" says why it did not.'
           - uid: gateway-errors
-            title: Gateway answers with errors
+            title: Application answers with errors
             condition: threshold
             data:
               - refId: ratio
                 relativeTimeRange:
-                  from: 600
+                  from: 1800
                   to: 0
-                datasourceUid: mimir
+                datasourceUid: loki
                 model:
                   refId: ratio
-                  instant: true
+                  queryType: instant
+                  # From the logs: a metric of Envoy only starts at the first errors, which
+                  # increase() then misses. After a single visit, that is all of them.
                   expr: |-
-                    sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+", envoy_response_code_class="5"}[5m]))
-                      / (sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+"}[5m])) > 0.1)
+                    (
+                      sum by (ns, route) (count_over_time({namespace="envoy-gateway", container="envoy"}
+                        | json code="response_code", name="route_name" | code=~"5.."
+                        | line_format "{{.name}}" | pattern "httproute/<ns>/<route>/<_>" [30m])) > 5
+                    )
+                      / sum by (ns, route) (count_over_time({namespace="envoy-gateway", container="envoy"}
+                        | json code="response_code", name="route_name" | code!=""
+                        | line_format "{{.name}}" | pattern "httproute/<ns>/<route>/<_>" [30m]))
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -588,15 +601,15 @@ data:
                     - evaluator:
                         type: gt
                         params:
-                          - 0.1
-            for: 10m
+                          - 0.2
+            for: 5m
             noDataState: OK
             execErrState: KeepLast
             labels:
               severity: warning
             annotations:
-              summary: '{{ humanizePercentage $values.ratio.Value }} of the requests to the {{ $labels.gateway }} gateway fail'
-              description: 'The access logs of Envoy, in Loki, name the application.'
+              summary: '{{ humanizePercentage $values.ratio.Value }} of the requests to {{ if $labels.route }}{{ $labels.ns }}/{{ $labels.route }}{{ else }}no known route{{ end }} fail'
+              description: 'Over the last 30 minutes. The logs of its pods say why, or those of Envoy when it answers by itself.'
           # http-logs only counts a line whose path was extracted. envoy-logs counts any
           # JSON line, so it misses a change in the format of the logs.
           - uid: crowdsec-blind
