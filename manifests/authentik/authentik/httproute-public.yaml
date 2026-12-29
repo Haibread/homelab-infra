@@ -1,5 +1,6 @@
 # Only what a login needs. The admin and user interfaces, and the rest of the
-# API, where a token is enough to skip MFA, answer on the LAN route alone.
+# API, where a token is enough to skip MFA, answer on the LAN route alone. So do
+# the flows that change an account: they ask for no password, only a session.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -17,19 +18,78 @@ spec:
   hostnames:
     - auth.basget.io
   rules:
+    # Where authentik sends a user who has nowhere else to go.
+    - matches:
+        - path:
+            type: Exact
+            value: /
+        - path:
+            type: PathPrefix
+            value: /if/user
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            hostname: home.basget.io
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /
+            statusCode: 302
+    - matches:
+        - path:
+            type: Exact
+            value: /favicon.svg
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: authentik-favicon
     - matches:
         - path:
             type: PathPrefix
             value: /application/o
         - path:
             type: PathPrefix
-            value: /if/flow
+            value: /if/flow/default-authentication-flow
         - path:
             type: PathPrefix
-            value: /flows
+            value: /if/flow/default-source-authentication
         - path:
             type: PathPrefix
-            value: /api/v3/flows/executor
+            value: /if/flow/no-account
+        - path:
+            type: PathPrefix
+            value: /if/flow/default-provider-authorization-implicit-consent
+        - path:
+            type: PathPrefix
+            value: /if/flow/default-provider-invalidation-flow
+        - path:
+            type: PathPrefix
+            value: /if/flow/default-invalidation-flow
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/default-authentication-flow
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/default-source-authentication
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/no-account
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/default-provider-authorization-implicit-consent
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/default-provider-invalidation-flow
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/default-invalidation-flow
+        - path:
+            type: PathPrefix
+            value: /flows/-/default
+        - path:
+            type: PathPrefix
+            value: /flows/-/cancel
         - path:
             type: PathPrefix
             value: /static
@@ -42,3 +102,22 @@ spec:
           name: authentik-server
           port: 80
           weight: 1
+---
+# authentik has no volume to hold an icon.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: authentik-favicon
+  namespace: authentik
+spec:
+  directResponse:
+    statusCode: 200
+    contentType: image/svg+xml
+    body:
+      type: Inline
+      inline: |
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#4a5fe0"/>
+          <path d="M11 7v17" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="16.5" cy="19" r="5.5" fill="none" stroke="#fff" stroke-width="3.5"/>
+        </svg>

@@ -26,15 +26,82 @@ data:
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
+            name: Default - Invalidation flow
+      - model: authentik_flows.flow
+        identifiers:
+          slug: default-invalidation-flow
+        attrs:
+          name: basget.io
+          title: basget.io
+          designation: invalidation
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
             name: Default - TOTP MFA setup flow
+      # The names are what a user without a second factor chooses from.
+      - model: authentik_stages_authenticator_totp.authenticatortotpstage
+        id: totp-setup
+        identifiers:
+          name: default-authenticator-totp-setup
+        attrs:
+          friendly_name: Code
+          # Required by the validation, although unchanged.
+          digits: 6
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
             name: Default - WebAuthn MFA setup flow
+      - model: authentik_stages_authenticator_webauthn.authenticatorwebauthnstage
+        id: webauthn-setup
+        identifiers:
+          name: default-authenticator-webauthn-setup
+        attrs:
+          friendly_name: Passkey
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
             name: Default - Source authentication flow
+      - model: authentik_flows.flow
+        identifiers:
+          slug: default-source-authentication
+        attrs:
+          name: basget.io
+          title: basget.io
+          designation: authentication
+      # Without this policy, the stage below would also overwrite the username,
+      # which is the identity of the account in SFTPGo, the email address and the
+      # path. A profile without a name skips the stage.
+      - model: authentik_policies_expression.expressionpolicy
+        id: only-the-name
+        identifiers:
+          name: source-login-only-the-name
+        attrs:
+          expression: |
+            plan = request.context["flow_plan"].context
+            name = (plan["prompt_data"].get("name") or "").strip()
+            plan["prompt_data"] = {"name": name}
+            return bool(name)
+      - model: authentik_stages_user_write.userwritestage
+        id: write-name
+        identifiers:
+          name: source-login-write-name
+        attrs:
+          user_creation_mode: never_create
+      - model: authentik_flows.flowstagebinding
+        id: write-name-binding
+        identifiers:
+          # Before the login stage, which is at 0.
+          order: -10
+          target: !Find [authentik_flows.flow, [slug, default-source-authentication]]
+          stage: !KeyOf write-name
+        attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf write-name-binding
+          policy: !KeyOf only-the-name
       # A Google or GitHub account is linked to the user that has its email
       # address. Anyone else gets this flow, which does nothing but refuse: with
       # no flow at all, authentik answers with an obscure error.
@@ -100,10 +167,22 @@ data:
             - !KeyOf github-verified-email
           authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
           enrollment_flow: !KeyOf no-account
+      # A passkey offered in the username field replaces the password and the
+      # second factor, so it has to verify its user.
+      - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+        id: passkey-login
+        identifiers:
+          name: passkey-login
+        attrs:
+          not_configured_action: deny
+          device_classes:
+            - webauthn
+          webauthn_user_verification: required
       - model: authentik_stages_identification.identificationstage
         identifiers:
           name: default-authentication-identification
         attrs:
+          webauthn_stage: !KeyOf passkey-login
           sources:
             - !KeyOf google
             - !KeyOf github
@@ -113,6 +192,7 @@ data:
             - email
             - username
       - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+        id: second-factor
         identifiers:
           name: default-authentication-mfa-validation
         attrs:
@@ -122,10 +202,31 @@ data:
             - totp
             - static
           configuration_stages:
-            - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
-            - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
-      # Matches a bad reputation, hence `negate` on the binding. Usernames are
-      # left out: anyone could lock an account by failing its logins.
+            - !KeyOf webauthn-setup
+            - !KeyOf totp-setup
+      # After Google and GitHub too, for those who administer the cluster.
+      - model: authentik_core.group
+        id: infra-admins
+        identifiers:
+          name: infra-admins
+      - model: authentik_flows.flowstagebinding
+        id: admins-second-factor
+        identifiers:
+          order: -20
+          target: !Find [authentik_flows.flow, [slug, default-source-authentication]]
+          stage: !KeyOf second-factor
+        attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf admins-second-factor
+          group: !KeyOf infra-admins
+        attrs:
+          failure_result: true
+      # Matches a bad reputation. Usernames are left out: anyone could lock an
+      # account by failing its logins.
       - model: authentik_policies_reputation.reputationpolicy
         id: failed-logins
         identifiers:
@@ -134,15 +235,69 @@ data:
           check_ip: true
           check_username: false
           threshold: -5
+      # Not on the flow itself: that refuses Google and GitHub too, and only
+      # checks an address when a login starts.
       - model: authentik_policies.policybinding
+        state: absent
         identifiers:
           order: 0
           # Not `!Find`: it returns another ID of the flow, under which the
-          # binding is never found again and every later apply fails.
+          # binding is never found.
           target: !AtIndex [!FindObject [authentik_flows.flow, [slug, default-authentication-flow]], policybindingmodel_ptr_id]
           policy: !KeyOf failed-logins
+      - model: authentik_stages_deny.denystage
+        id: failed-logins-deny
+        identifiers:
+          name: failed-logins
         attrs:
-          negate: true
+          deny_message: >-
+            Trop de tentatives échouées depuis votre connexion. Réessayez dans une heure, ou utilisez Google ou GitHub. /
+            Too many failed attempts from your network. Try again in an hour, or use Google or GitHub.
+      - model: authentik_flows.flowstagebinding
+        id: deny-before-password
+        identifiers:
+          order: 15
+          target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+          stage: !KeyOf failed-logins-deny
+        attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf deny-before-password
+          policy: !KeyOf failed-logins
+        attrs:
+          failure_result: true
+      # A login that is already at the password stage passed the one above. Here,
+      # even the right password is refused.
+      - model: authentik_flows.flowstagebinding
+        id: deny-after-password
+        identifiers:
+          order: 25
+          target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+          stage: !KeyOf failed-logins-deny
+        attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf deny-after-password
+          policy: !KeyOf failed-logins
+        attrs:
+          failure_result: true
+      # By default, a session ends with the browser and after 24 hours at most.
+      - model: authentik_stages_user_login.userloginstage
+        identifiers:
+          name: default-authentication-login
+        attrs:
+          session_duration: days=14
+      - model: authentik_stages_user_login.userloginstage
+        identifiers:
+          name: default-source-authentication-login
+        attrs:
+          session_duration: days=14
   # An application with no binding is open to every authentik user. The groups are
   # filled in the admin interface: this repository names no user.
   applications.yaml: |
@@ -158,6 +313,13 @@ data:
         attrs:
           identifiers:
             name: Default - Provider invalidation flow
+      - model: authentik_flows.flow
+        identifiers:
+          slug: default-provider-invalidation-flow
+        attrs:
+          name: basget.io
+          title: basget.io
+          designation: invalidation
       - model: authentik_blueprints.metaapplyblueprint
         attrs:
           identifiers:
@@ -521,10 +683,12 @@ data:
           domain: authentik-default
         attrs:
           branding_title: basget.io
+          branding_favicon: https://auth.basget.io/favicon.svg
           branding_custom_css: |
             /* Colours are set on the page and inherited by every component. */
             html {
               --login-or: "or";
+              --login-factor: "Add a passkey (fingerprint, face) or, failing that, a code.";
               --login-page: radial-gradient(60rem 40rem at 15% -10%, #c9d4ff, transparent),
                 radial-gradient(50rem 36rem at 100% 110%, #cdeee6, transparent), #f5f6fa;
               --login-card: #fff;
@@ -533,9 +697,19 @@ data:
               --login-line: #dde1ec;
               --login-accent: #4a5fe0;
               --login-github: #1b1f2a;
+              --login-field: #7a8296;
+              --login-error: #c9190b;
             }
             html:lang(fr) {
               --login-or: "ou";
+              --login-factor: "Ajoutez une passkey (empreinte, visage) ou, à défaut, un code.";
+            }
+            /* Not on the pages where a user who is logged in adds a factor. */
+            html:has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="default-source-authentication"])) {
+              --login-other-factor: "To use another method, start again with “Not you?”.";
+            }
+            html:lang(fr):has(ak-flow-executor:is([slug="default-authentication-flow"], [slug="default-source-authentication"])) {
+              --login-other-factor: "Pour une autre méthode, recommencez avec « Pas vous ? ».";
             }
             html[data-theme="dark"] {
               --login-page: radial-gradient(60rem 40rem at 20% -10%, #3b2f7a55, transparent),
@@ -546,6 +720,8 @@ data:
               --login-line: #2c3246;
               --login-accent: #8ea2ff;
               --login-github: #242938;
+              --login-field: #7c86a6;
+              --login-error: #ff9a8f;
             }
 
             body:has(ak-flow-executor, .pf-c-login) {
@@ -557,6 +733,9 @@ data:
             }
             ak-flow-executor::part(locale-select) {
               display: none;
+            }
+            .pf-c-login {
+              --ak-c-login--BackgroundColorOverlay: transparent;
             }
             .pf-c-login,
             .pf-c-login::before,
@@ -599,7 +778,7 @@ data:
               content: none !important;
             }
             .pf-c-login__main-header {
-              order: -2;
+              order: -3;
               padding-inline: 2.5rem !important;
             }
             .pf-c-login__main-header .pf-c-title {
@@ -607,6 +786,7 @@ data:
               font-weight: 650;
             }
             .pf-c-login__main-body {
+              display: var(--login-body, block);
               padding: 0 2.5rem 2.5rem !important;
             }
 
@@ -614,6 +794,7 @@ data:
                sources, and keep their order. */
             ak-flow-card:has(fieldset[name="login-sources"]) {
               --login-sources-order: -1;
+              --login-body: contents;
             }
             :host(ak-flow-card) {
               display: flex;
@@ -641,9 +822,19 @@ data:
               background: linear-gradient(var(--login-line), var(--login-line)) left 0 top calc(50% + 0.5rem) / 42% 1px no-repeat,
                 linear-gradient(var(--login-line), var(--login-line)) right 0 top calc(50% + 0.5rem) / 42% 1px no-repeat;
             }
-            /* "Log in to continue to …" would sit under the divider, away from the title. */
+            /* The form is dissolved into the card, to bring "Log in to continue to …"
+               above Google and GitHub, next to the title. */
+            ak-flow-card:has(fieldset[name="login-sources"]) > form {
+              display: contents;
+            }
+            ak-flow-card:has(fieldset[name="login-sources"]) > form > *,
+            ak-flow-card:has(fieldset[name="login-sources"]) > form::before {
+              margin: 0 2.5rem 1.5rem;
+            }
             ak-flow-card:has(fieldset[name="login-sources"]) > form > p:first-child {
-              display: none;
+              order: -2;
+              margin-block-end: 1rem;
+              color: var(--login-muted);
             }
             .source-button-promoted {
               display: flex !important;
@@ -686,12 +877,12 @@ data:
               background-image: url("/static/authentik/sources/github/dark.svg");
             }
 
-            /* The password button is not the main action next to Google and GitHub. */
-            /* "Go home" on the error pages: that page is not public. */
-            .pf-c-login__main a.pf-c-button[href="/"] {
-              display: none;
-            }
-            ak-flow-card .pf-c-button.pf-m-primary:not(.source-button-promoted) {
+            /* The error pages have no card, and the code and passkey prompts are components
+               of their own inside it. */
+            #ak-back-home,
+            ak-flow-card .pf-c-button.pf-m-primary:not(.source-button-promoted),
+            :host(ak-stage-authenticator-validate-code) .pf-c-button.pf-m-primary,
+            :host(ak-stage-authenticator-validate-webauthn) .pf-c-button.pf-m-primary {
               display: flex;
               align-items: center;
               justify-content: center;
@@ -700,10 +891,56 @@ data:
               background: var(--login-accent);
               color: var(--login-card);
             }
-            ak-flow-card .pf-c-form-control {
+            ak-flow-card .pf-c-button.pf-m-secondary,
+            :host(ak-stage-authenticator-validate-code) .pf-c-button.pf-m-secondary,
+            :host(ak-stage-authenticator-validate-webauthn) .pf-c-button.pf-m-secondary {
+              border-radius: 12px;
+              white-space: normal;
+              color: var(--login-accent);
+              --pf-c-button--after--BorderColor: var(--login-field);
+              --pf-c-button--after--BorderRadius: 12px;
+            }
+            ak-flow-card .pf-c-form-control,
+            :host(ak-stage-authenticator-validate-code) .pf-c-form-control {
+              height: 2.9rem;
+              border: 1px solid var(--login-field) !important;
               border-radius: 10px !important;
             }
+            .pf-c-form {
+              --pf-c-form__label-required--Color: var(--login-error);
+            }
+            .pf-c-form__helper-text.pf-m-error {
+              color: var(--login-error) !important;
+            }
+
+            /* The second factor. */
+            fieldset[name="stages"]::before {
+              content: var(--login-factor);
+            }
+            fieldset[name="stages"] .pf-c-form__helper-text {
+              display: none;
+            }
+            fieldset[name="device-challenges"] {
+              padding: 0 !important;
+              border: 0 !important;
+            }
+            .authenticator-button {
+              grid-template-columns: 2rem 1fr;
+              border: 1px solid var(--login-field);
+              border-radius: 12px;
+              white-space: normal;
+            }
+            fieldset[name="device-challenges"] .authenticator-button {
+              margin-block-start: 0.75rem;
+            }
+            :host(ak-stage-authenticator-totp) form::after,
+            :host(ak-stage-authenticator-webauthn) form::after {
+              content: var(--login-other-factor, none);
+              color: var(--login-muted);
+              font-size: 0.875rem;
+            }
             /* authentik squeezes the text of these buttons in the column of a missing icon. */
-            .authenticator-button > .content:first-child {
-              grid-column: 1 / -1;
+            fieldset[name="stages"] .authenticator-button {
+              display: block;
+              text-align: start;
             }
