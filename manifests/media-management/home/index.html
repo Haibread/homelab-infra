@@ -105,7 +105,8 @@
   const read = id => document.getElementById(id).textContent;
   const { sections, apps } = JSON.parse(read("config"));
   const claims = Uint8Array.from(atob(read("claims").replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt());
-  const { groups = [], given_name } = JSON.parse(new TextDecoder().decode(claims) || "{}");
+  const { groups: own = [], given_name } = JSON.parse(new TextDecoder().decode(claims) || "{}");
+  const opens = groups => app => app.groups.some(group => groups.includes(group));
   document.documentElement.lang = t("fr", "en");
   document.querySelector(".bar a").textContent = t("Se déconnecter", "Log out");
   const greeting = hour < 5 || hour >= 18 ? t("Bonsoir", "Good evening") : hour < 12 || fr ? t("Bonjour", "Good morning") : "Good afternoon";
@@ -113,7 +114,7 @@
   search.placeholder = search.ariaLabel = t("Aller à…", "Go to…");
   const el = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
   for (const [id, title] of Object.entries(sections)) {
-    const shown = apps.filter(app => app.section === id && app.groups.some(group => groups.includes(group)));
+    const shown = apps.filter(app => app.section === id && opens(["everyone", ...own])(app));
     if (!shown.length) continue;
     const list = el("ul", {}, ...shown.map(({ name, url, icon, color, description }) => {
       const link = el("a", { href: url }, icon ? el("img", { src: icon, alt: "" }) : el("span", { className: "mark", ariaHidden: "true" }, name[0]),
@@ -125,12 +126,10 @@
   }
   const none = el("p", { className: "none", hidden: true }, t("Aucune app à ce nom.", "No app by that name."));
   main.append(none);
-  if (!main.querySelector("li")) {
-    search.hidden = true;
-    none.hidden = false;
-    none.textContent = t(
-      "Aucune app n'est encore ouverte à votre compte. Demandez l'accès à la personne qui vous a invité, puis déconnectez-vous et reconnectez-vous.",
-      "No app is open to your account yet. Ask the person who invited you for access, then log out and back in.");
+  if (!apps.some(opens(own))) {
+    main.append(el("p", { className: "none" }, t(
+      "D'autres apps s'ouvrent sur demande. Demandez l'accès à la personne qui vous a invité, puis déconnectez-vous et reconnectez-vous.",
+      "Other apps open on request. Ask the person who invited you for access, then log out and back in.")));
   }
   // On a phone, the focus would open the keyboard over the page.
   if (matchMedia("(hover: hover)").matches) search.focus();

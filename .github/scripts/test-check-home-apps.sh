@@ -44,6 +44,8 @@ expect no-icon pass '{"name": "app", "section": "main", "groups": ["friends"]}'
 expect unknown-icon fail '{"name": "app", "section": "main", "icon": "other.svg", "groups": ["friends"]}'
 expect unknown-section fail '{"name": "app", "section": "other", "groups": ["friends"]}'
 expect unknown-group fail '{"name": "app", "section": "main", "groups": ["friends", "not-a-group"]}'
+expect everyone pass '{"name": "app", "section": "main", "groups": ["everyone"]}'
+expect missing-groups fail '{"name": "app", "section": "main"}'
 expect empty-groups fail '{"name": "app", "section": "main", "groups": []}'
 
 ((failed == 0)) && echo "all cases pass"

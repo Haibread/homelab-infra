@@ -29,8 +29,7 @@
       "color": "#8a63d2",
       "section": "watch",
       "groups": [
-        "tautulli-users",
-        "media-admins"
+        "everyone"
       ],
       "description": {
         "fr": "Films et séries",
@@ -44,8 +43,7 @@
       "color": "#6f63f0",
       "section": "watch",
       "groups": [
-        "tautulli-users",
-        "media-admins"
+        "everyone"
       ],
       "description": {
         "fr": "Demander un film",

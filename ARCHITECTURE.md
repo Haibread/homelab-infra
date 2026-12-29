@@ -283,8 +283,9 @@ flowchart LR
 - **`home.basget.io` links to the applications each user has access to.** It is
   one HTML page, its icons and the list of links,
   [apps.json](manifests/media-management/home/apps.json), served by nginx. The
-  list gives the authentik groups that see each application, and the CI checks
-  that they exist. The page calls no application, so nothing depends on it.
+  list gives the authentik groups that see each application, or `everyone` for all
+  the accounts, and the CI refuses one that gives none or an unknown one. The page
+  calls no application, so nothing depends on it.
 - **The home page hides links for comfort, not for security**: each application
   checks its own access, and the whole list is in the source of the page. The
   groups come from the ID token that the gateway forwards. nginx writes its claims
