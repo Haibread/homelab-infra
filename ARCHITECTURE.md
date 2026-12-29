@@ -831,6 +831,12 @@ flowchart LR
   at one instant while the application keeps writing. SQLite recovers from such a
   copy as it does from a power cut. Ceph clones a volume without a
   `VolumeSnapshotClass`.
+- **A volume is sent whole**, with the posters and caches that its application could
+  download again. VolSync only leaves out a directory that holds a `CACHEDIR.TAG` file,
+  which would have to be written into the volume of each application.
+- **The backup runs as the user that owns the files**, without any privilege. The
+  `fsGroup` opens the rest of the clone to it, such as the files that the VPN of Deluge
+  writes as root.
 - **A PostgreSQL database is dumped, not copied from its volume.** Which volume
   belongs to the primary changes with each failover. A dump also depends neither on
   Barman nor on the PostgreSQL major. It is not compressed, so that restic only
@@ -858,6 +864,9 @@ flowchart LR
   Without it, the backups cannot be read.
 - The Secrets created by hand and the disks of the virtual machines are not backed
   up.
+- The keys of a namespace all open the same prefix. In `media-management` and
+  `downloads`, the key of one application can read and hide the backups of the others,
+  and the restic password is the same for all.
 - An alert on a late backup comes one to two days after the last good one: VolSync only
   counts a backup as late once the next one was due.
 - VolSync also runs as soon as a `ReplicationSource` is created. On a rebuilt

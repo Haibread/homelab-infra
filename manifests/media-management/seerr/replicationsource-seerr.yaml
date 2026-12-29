@@ -1,0 +1,32 @@
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: seerr
+spec:
+  sourcePVC: seerr-seerr-chart-config
+  trigger:
+    schedule: "50 5 * * *"
+  restic:
+    repository: offsite-seerr
+    copyMethod: Clone
+    pruneIntervalDays: 7
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 3
+      # Only the last backup of a day is a daily one. On a rebuilt cluster, that is
+      # the one of an empty application.
+      within: 3d
+    moverSecurityContext:
+      fsGroup: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      runAsUser: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    moverResources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi
