@@ -239,6 +239,7 @@ rawResources:
               cpu: 50m
               memory: 128Mi
             limits:
+              cpu: "2"
               memory: 1Gi
   # Second barrier behind the VPN container's firewall: outside the tunnel, the
   # pod reaches only what it takes to open it.

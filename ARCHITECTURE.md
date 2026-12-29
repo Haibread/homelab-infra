@@ -882,6 +882,9 @@ flowchart LR
   belongs to the primary changes with each failover. A dump also depends neither on
   Barman nor on the PostgreSQL major. It is not compressed, so that restic only
   sends what changed.
+- **Each backup is limited to two processors, to keep its memory low.** restic works on
+  as many files at once as it sees processors. On nodes with 56 of them, it goes over
+  1 GiB and is killed.
 - **The backups in Ceph stay the first choice.** They are more recent, and go back
   to any point in time. The databases do not write to the remote bucket themselves:
   one that cannot archive its WAL keeps it until its volume is full.
