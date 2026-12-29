@@ -53,6 +53,12 @@ server:
   pdb:
     enabled: true
     maxUnavailable: 1
+  # authentik refuses connections as soon as it is told to stop, while the gateway
+  # still sends it requests for a moment.
+  lifecycle:
+    preStop:
+      sleep:
+        seconds: 5
   containerSecurityContext: &containerSecurityContext
     allowPrivilegeEscalation: false
     runAsNonRoot: true
