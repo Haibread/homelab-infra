@@ -201,6 +201,20 @@ jobs:
           bash .github/scripts/test-check-blueprints.sh
           bash .github/scripts/check-blueprints.sh manifests/authentik/authentik/blueprints.yaml "$RENDER_DIR/authentik.yaml"
 
+  alloy-config:
+    name: alloy validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Validate the configuration with the version of Alloy that runs it
+        run: |
+          set -euo pipefail
+          chart="$(yq -r '.spec.sources[0].targetRevision' applications/monitoring/alloy.yaml)"
+          version="$(helm show chart alloy --repo https://grafana.github.io/helm-charts --version "$chart" | yq -r '.appVersion')"
+          docker run --rm --network none \
+            -v "$PWD/manifests/monitoring/alloy:/config:ro" \
+            "docker.io/grafana/alloy:$version" validate /config/config.alloy
+
   renovate-config:
     name: renovate config validator
     runs-on: ubuntu-latest

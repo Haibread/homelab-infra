@@ -33,6 +33,7 @@ pull request:
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
 | `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
+| `alloy validate`                    | The deployed version of Alloy accepts its configuration. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 

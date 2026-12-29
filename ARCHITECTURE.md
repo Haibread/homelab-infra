@@ -142,7 +142,8 @@ kubelet API.
 
 The Talos kubelets serve self-signed certificates, so Alloy does not verify
 them: whoever can intercept traffic between a pod and a node can capture
-Alloy's service account token, which reads the cluster's Secrets.
+Alloy's service account token. That token reads the logs of every pod, but no
+Secret, apart from the one a monitor of CDI needs.
 
 Of cAdvisor's series, Mimir gets those of each container and of the node as a
 whole (`id="/"`), but not those of the pods, which count the containers a second
@@ -256,6 +257,9 @@ packages and cores, and the drives whose temperature the kernel can read.
 - **Loki keeps three copies of recent logs**, one per ingester. A write needs two
   of them, so losing one ingester stops nothing. With two copies, it would need
   both.
+- **Alloy keeps its position in each log on the disk of the node**, in
+  `/var/lib/alloy`. A new pod goes on from there, rather than reading every log
+  again from the start.
 - **Each ingester has a volume** for the logs not in the object store yet, so
   they survive a power cut.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
@@ -274,8 +278,8 @@ interface cannot edit them.
   Both evaluate every rule, so each alert would otherwise arrive twice.
 - **Rules that apply to every application read kube-state-metrics or the
   kubelet**, so a new application is watched without adding anything. The pods of
-  PostgreSQL and Kafka are the exception: they belong to no Deployment nor
-  StatefulSet, so a missing one raises no alert by itself.
+  PostgreSQL and Kafka and the virtual machines are the exception: they belong to
+  no Deployment nor StatefulSet, so a missing one raises no alert by itself.
 - **An alert depends on the cluster it watches.** When Mimir, Loki or Grafana is down,
   nothing is sent.
 - **The login is checked from the outside in.** Alloy asks authentik a question
@@ -801,7 +805,6 @@ it cannot configure the plugin: wodtrack reads its connection URL from the
 
 ### Limitations
 
-- Only the backups of authentik raise an alert when they stop.
 - A backup lives in the same Ceph cluster as the database it protects. It
   covers a lost volume, a bad migration or a dropped table. The loss of the Ceph
   cluster is covered by the [off-site backups](#off-site-backups), which are up to

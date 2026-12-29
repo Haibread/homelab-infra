@@ -1,0 +1,29 @@
+# The ServiceMonitor that CDI creates reads its token from this Secret.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: alloy-metrics-token
+  namespace: cdi
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    resourceNames:
+      - cdi-metrics-reader-token
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: alloy-metrics-token
+  namespace: cdi
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: alloy-metrics-token
+subjects:
+  - kind: ServiceAccount
+    name: alloy
+    namespace: monitoring
