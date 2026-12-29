@@ -106,6 +106,9 @@ flowchart LR
   `yanis-kouidri/envoy`, is a community contribution.
 - **The central API is off.** It would share the addresses reported here with
   CrowdSec, in exchange for its community blocklist.
+- **An alert compares what CrowdSec reads with what the gateway serves**, as counted by
+  Envoy itself. A change in the format of the logs, or a log the agent does not find,
+  blinds the detection without an error. The attacks it detects raise no alert.
 - **The namespace is `privileged`** for Pod Security, because the agent mounts
   the node's `/var/log`. The agent itself runs without privileges.
 - **The `crowdsec-lapi` Secret** (`csLapiSecret`, `registrationToken`) comes from
