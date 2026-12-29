@@ -30,10 +30,10 @@ env:
   # renovate: datasource=npm depName=renovate
   RENOVATE_VERSION: "45.57.3"
 
-  # Kinds with CRD schemas in datreeio/CRDs-catalog that are too strict
-  # (reject legitimate null values on optional object fields). Revisit when
-  # a cleaner schema source is available.
-  KUBECONFORM_SKIP: "CephCluster,CephBlockPool,CephFilesystem,CephObjectStore"
+  # The schema of CephCluster in datreeio/CRDs-catalog rejects legitimate null
+  # values on optional object fields, and CustomResourceDefinition has no schema.
+  # Any other kind without a schema is an error.
+  KUBECONFORM_SKIP: "CephCluster,CustomResourceDefinition"
   # Fallback schema source for CRDs the built-in Kubernetes schemas don't cover.
   KUBECONFORM_CRD_SCHEMA: >-
     https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{ .Group }}/{{ .ResourceKind }}_{{ .ResourceAPIVersion }}.json
@@ -88,7 +88,6 @@ jobs:
             ! -name 'kustomization.yaml' | sort)
           kubeconform \
             -strict \
-            -ignore-missing-schemas \
             -skip "${KUBECONFORM_SKIP}" \
             -summary \
             -schema-location default \
@@ -138,7 +137,6 @@ jobs:
           cd "$out"
           if ! kubeconform \
               -strict \
-              -ignore-missing-schemas \
               -skip "${KUBECONFORM_SKIP}" \
               -summary \
               -schema-location default \
@@ -187,7 +185,9 @@ jobs:
       - name: Render and validate every Application
         env:
           RENDER_DIR: ${{ runner.temp }}/rendered
-        run: bash .github/scripts/render-apps.sh
+        run: |
+          bash .github/scripts/test-render-apps.sh
+          bash .github/scripts/render-apps.sh
       - name: Check that every public route has a login
         env:
           RENDER_DIR: ${{ runner.temp }}/rendered
