@@ -341,8 +341,7 @@ It is for the applications without a procedure of their own above.
 
 1. Install Ceph, the CloudNativePG operator and VolSync from this repository, then
    External Secrets Operator once it has [its API key](external-secrets.md#create-the-api-key).
-2. Create the namespaces and the Secrets made by hand, then sync the applications. They
-   start empty.
+2. Sync the applications. They start empty.
 3. [Give the cluster its keys](#give-the-cluster-its-keys). The restic password comes from
    Secret Manager.
 4. Restore each database, Bookjar and the other applications as above, **with

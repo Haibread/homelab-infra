@@ -1,5 +1,3 @@
-# Some of the Secrets that the values name are created by hand before the first
-# sync: docs/restore-authentik.md says which, and how.
 authentik:
   web:
     base_url: https://auth.basget.io

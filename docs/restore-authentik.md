@@ -14,7 +14,7 @@ within five minutes and stay recoverable for 30 days. How it works is in
 | Something was deleted by mistake | [Restore the database](#restore-the-database), at a point in time |
 | A new version broke authentik | [Undo an upgrade](#undo-an-upgrade) |
 | The namespace, the bucket or Ceph is lost | [Start over on an empty database](#start-over-on-an-empty-database), then restore the [off-site backup](restore-offsite.md#restore-a-database) |
-| A Secret is lost, or has to change | [Secrets created by hand](#secrets-created-by-hand) |
+| A Secret has to change | [Secrets](#secrets) |
 
 ## Find what is down
 
@@ -47,7 +47,7 @@ kubectl get cluster,pods -n authentik
 ```
 
 A pod in `CreateContainerConfigError` misses one of the
-[Secrets](#secrets-created-by-hand), which `kubectl describe` names.
+[Secrets](#secrets), which `kubectl describe` names.
 
 ## Get in without authentik
 
@@ -253,50 +253,44 @@ The bucket is in the same Ceph cluster as the database. When both are lost, or
 when the namespace was deleted, it cannot be used any more: Rook refuses to give
 the old bucket to a new claim. The configuration comes back from this repository.
 The users, their groups and their second factors come back from the
-[off-site backup](restore-offsite.md#restore-a-database), after step 3. Without it, the
+[off-site backup](restore-offsite.md#restore-a-database), after step 2. Without it, the
 next steps enter them again.
 
-1. Create the namespace, then the [Secrets](#secrets-created-by-hand):
-
-   ```sh
-   kubectl create namespace authentik
-   ```
-
-2. If the old bucket still exists, give the new one another name, the same in both
+1. If the old bucket still exists, give the new one another name, the same in both
    files: `bucketName` in
    [bucket-authentik-pg-backups.yaml](../manifests/authentik/authentik/bucket-authentik-pg-backups.yaml)
    and `destinationPath` in
    [objectstore-authentik-pg.yaml](../manifests/authentik/authentik/objectstore-authentik-pg.yaml).
-3. Sync the `authentik` Application.
-4. Log in as `akadmin` on `https://auth.newgamer.lan`, with the password that
+2. Sync the `authentik` Application.
+3. Log in as `akadmin` on `https://auth.newgamer.lan`, with the password that
    `bootstrap-password-hash` comes from.
-5. In the admin interface, open the list of blueprints and wait until each one is
+4. In the admin interface, open the list of blueprints and wait until each one is
    successful. A failed one is tried again within the hour, and the login is not
    hardened until then.
-6. Create the users again, with the same usernames: Grafana and SFTPGo recognise
+5. Create the users again, with the same usernames: Grafana and SFTPGo recognise
    them by it. Their email address is what links their Google or GitHub account.
    Then add them to their groups.
 
-## Secrets created by hand
+## Secrets
 
-They exist in the cluster only, and no backup covers them. Losing the cluster
-loses all of them: each one is then made again as below, and nothing gives the old
-values back.
+They come from [Scaleway](external-secrets.md), and come back by themselves in a new
+cluster. The worker does not start while one of them is missing, and nothing of
+authentik does without `authentik-secrets`.
 
-| Secret, in `authentik` | Keys | What its loss costs |
+| Secret, in `authentik` | Keys | What a new value costs |
 | --- | --- | --- |
 | `authentik-secrets` | `secret-key`, `bootstrap-password-hash` | Everyone logs in again. The hash is only read on an empty database |
 | `google-login`, `github-login` | `client-id`, `client-secret` | A new client secret to create at that provider |
+| `oidc-<application>`, such as `oidc-home`: all those that [values.yaml](../values/authentik/authentik/base/values.yaml) names | `client-secret` | The application has to read it too |
+| `authentik-discord` | `webhook-url` | Grafana reads the same entry, `/monitoring/grafana-discord` |
 
 The certificate of the login also depends on `ovh-credentials`, in `cert-manager`:
-without it, the certificate is not renewed. Its loss takes a new token for the OVH
+without it, the certificate is not renewed. A new value takes a new token for the OVH
 API, whose rights and keys are in
 [values.yaml](../values/cert-manager/cert-manager-webhook-ovh/base/values.yaml).
 
-The worker also reads `authentik-discord` and one `oidc-<application>` per
-application, which come from [Scaleway](external-secrets.md). It does not start while
-one of them is missing, and nothing of authentik does without `authentik-secrets`. To
-change one that is made by hand, delete it first.
+[Change a value](external-secrets.md#change-a-value) gives the steps. The commands
+below replace the one that creates the version.
 
 ### `authentik-secrets`
 
@@ -305,9 +299,10 @@ The version of the image is the `targetRevision` of
 the first password of `akadmin`:
 
 ```sh
-kubectl create secret generic authentik-secrets -n authentik \
-  --from-literal=secret-key="$(openssl rand -hex 32)" \
-  --from-literal=bootstrap-password-hash="$(systemd-ask-password -n 'akadmin password:' | docker run --rm -i --entrypoint python ghcr.io/goauthentik/server:<version> -c 'from django.conf import settings; settings.configure(); from django.contrib.auth.hashers import make_password; print(make_password(input()))')"
+{
+  openssl rand -hex 32
+  systemd-ask-password -n 'akadmin password:' | docker run --rm -i --entrypoint python ghcr.io/goauthentik/server:<version> -c 'from django.conf import settings; settings.configure(); from django.contrib.auth.hashers import make_password; print(make_password(input()))'
+} | jq -Rn '{"secret-key": input, "bootstrap-password-hash": input}' | scw secret version create <secret-id> data=@/dev/stdin
 ```
 
 ### `google-login` and `github-login`
@@ -316,15 +311,16 @@ Each one comes from an OAuth client made at that provider, with the redirect URI
 `https://auth.basget.io/source/oauth/callback/<google or github>/`:
 
 ```sh
-kubectl create secret generic google-login -n authentik \
-  --from-literal=client-id="$(systemd-ask-password -n 'Client ID:')" \
-  --from-literal=client-secret="$(systemd-ask-password -n 'Client secret:')"
+{
+  systemd-ask-password 'Client ID:'
+  systemd-ask-password 'Client secret:'
+} | jq -Rn '{"client-id": input, "client-secret": input}' | scw secret version create <secret-id> data=@/dev/stdin
 ```
 
 ### `oidc-<application>`
 
-[Add a secret](external-secrets.md#add-a-secret) to Scaleway, under `/authentik`. In
-step 2, its value is drawn at random:
+Its value is drawn at random. For a new application, first
+[add the secret](external-secrets.md#add-a-secret) under `/authentik`:
 
 ```sh
 openssl rand -hex 32 | jq -R '{"client-secret": .}' | scw secret version create <secret-id> data=@/dev/stdin

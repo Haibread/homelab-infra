@@ -16,4 +16,7 @@ resources:
 - cronjob-authentik-pg-dump.yaml
 - replicationsource-authentik-pg.yaml
 - externalsecret-authentik-discord.yaml
+- externalsecret-authentik-secrets.yaml
+- externalsecret-github-login.yaml
+- externalsecret-google-login.yaml
 - externalsecrets-oidc.yaml

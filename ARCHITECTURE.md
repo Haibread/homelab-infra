@@ -560,11 +560,9 @@ flowchart LR
   by URL.
 - An authentik upgrade that changes the default login flow brings its default
   title back, until the blueprints change.
-- The Secrets created by hand are in no backup.
-  [docs/restore-authentik.md](docs/restore-authentik.md#secrets-created-by-hand)
-  lists them, with the procedures for when authentik is down or lost.
 
-The record of this choice is
+The procedures for when authentik is down or lost are in
+[docs/restore-authentik.md](docs/restore-authentik.md). The record of this choice is
 [ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md), and of the Google
 and GitHub logins
 [ADR 0004](docs/adr/0004-log-users-in-with-google-and-github.md).
