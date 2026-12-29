@@ -1,6 +1,10 @@
 serviceMonitor:
   enabled: true
 
+deploymentAnnotations:
+  # external-dns reads the etcd client certificate and its CA only at startup.
+  reloader.stakater.com/auto: "true"
+
 sources:
   - ingress
   - service

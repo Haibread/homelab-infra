@@ -15,6 +15,12 @@ spec:
   isCA: true
   secretName: etcd-ca-tls
   commonName: etcd-ca
+  duration: 87600h
+  # A new key would invalidate every etcd certificate at once: cert-manager does
+  # not reissue them when their CA changes, and etcd, CoreDNS and external-dns
+  # only read the CA at startup.
+  privateKey:
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned-issuer
     kind: Issuer

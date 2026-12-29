@@ -114,6 +114,25 @@ flowchart LR
 The record of this choice is
 [ADR 0003](docs/adr/0003-detect-attacks-with-crowdsec.md).
 
+## Internal DNS
+
+external-dns writes the `newgamer.lan` records into a three-node etcd, and
+CoreDNS answers the LAN from it. etcd only accepts clients that hold a
+certificate from its own CA, `etcd-ca`, which cert-manager issues in the
+`external-dns` namespace.
+
+- **`etcd-ca` keeps its private key when it is renewed.** cert-manager does not
+  reissue the certificates below a CA that changes, and etcd, CoreDNS and
+  external-dns read the CA only when they start. With the same key, the old and
+  the new CA accept each other's certificates, so nothing has to restart at the
+  same moment.
+- **Reloader restarts the three workloads when their certificate is renewed**,
+  every 60 days. Without a restart, CoreDNS and external-dns would present an
+  expired certificate.
+- **A Secret holds the CA that was current when its certificate was issued.** To
+  renew everything by hand, renew `etcd-ca` first, then `etcd-client` and
+  `etcd-server`.
+
 ## Node and container metrics
 
 Alloy scrapes each kubelet on port 10250, for both its own metrics and
