@@ -1,15 +1,5 @@
-# The `authentik-secrets` Secret is created by hand before the first sync:
-#   secret-key               openssl rand -hex 32
-#   bootstrap-password-hash  the hash of akadmin's first password, read on stdin.
-#                            authentik's own `hash_password` needs a database:
-#     docker run --rm -i --entrypoint python ghcr.io/goauthentik/server:2026.11.1 -c \
-#       'from django.conf import settings; settings.configure(); from django.contrib.auth.hashers import make_password; print(make_password(input()))'
-# Each application of the applications blueprint also needs its Secret, before
-# the worker starts: `oidc-<application>`, with a random `client-secret`.
-#
-# `google-login` and `github-login` each hold the `client-id` and
-# `client-secret` of an OAuth client made at that provider, with the redirect URI
-# https://auth.basget.io/source/oauth/callback/<google or github>/
+# The Secrets that the values name are created by hand before the first sync:
+# docs/restore-authentik.md says how.
 authentik:
   web:
     base_url: https://auth.basget.io
