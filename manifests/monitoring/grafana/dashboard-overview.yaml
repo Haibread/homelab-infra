@@ -27,7 +27,7 @@ data:
           "id": 1,
           "type": "stat",
           "title": "Alerts firing",
-          "description": "Alerts sent, including those raised because their data is missing.",
+          "description": "Alerts sent, including those raised because their data is missing. The heartbeat, which always fires, is left out.",
           "datasource": {
             "type": "prometheus",
             "uid": "mimir"
@@ -45,7 +45,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "max(sum by (pod) (grafana_alerting_alerts{state=~\"alerting|nodata|error\"}))",
+              "expr": "clamp_min(max(sum by (pod) (grafana_alerting_alerts{state=~\"alerting|nodata|error\"})) - 1, 0)",
               "legendFormat": "",
               "instant": true,
               "range": false

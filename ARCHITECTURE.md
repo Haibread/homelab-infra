@@ -314,8 +314,14 @@ interface cannot edit them.
   kubelet**, so a new application is watched without adding anything. The pods of
   PostgreSQL and Kafka and the virtual machines are the exception: they belong to
   no Deployment nor StatefulSet, so a missing one raises no alert by itself.
-- **An alert depends on the cluster it watches.** When Mimir, Loki or Grafana is down,
-  nothing is sent.
+- **An alert depends on the cluster it watches**, so an outside service watches the
+  alerts. The `heartbeat` rule always fires while Mimir gets metrics, and Grafana
+  calls healthchecks.io every two minutes for it. After ten minutes without a call,
+  healthchecks.io warns on Discord and by mail. It stays silent when only Loki is
+  down. The record of this choice is
+  [ADR 0008](docs/adr/0008-watch-the-alerts-from-healthchecks-io.md).
+- **Grafana warns when its messages are refused**, by Discord or by
+  healthchecks.io.
 - **The login is checked from the outside in.** Alloy asks authentik a question
   through its public name every minute, which crosses the router, the gateway, the
   certificate, authentik and its database. A check that stops counts as an outage.

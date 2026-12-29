@@ -9,3 +9,4 @@
 | [0005](0005-share-files-with-sftpgo.md) | Share files with SFTPGo | accepted |
 | [0006](0006-back-up-off-site-with-volsync.md) | Back up off-site with VolSync | accepted |
 | [0007](0007-keep-secrets-in-scaleway-secret-manager.md) | Keep the secrets in Scaleway Secret Manager | accepted |
+| [0008](0008-watch-the-alerts-from-healthchecks-io.md) | Watch the alerts from healthchecks.io | accepted |

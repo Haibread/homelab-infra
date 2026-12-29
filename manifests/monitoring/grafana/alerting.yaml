@@ -16,6 +16,16 @@ data:
             type: discord
             settings:
               url: $DISCORD_WEBHOOK_URL
+      - orgId: 1
+        name: healthchecks
+        receivers:
+          - uid: healthchecks
+            type: webhook
+            settings:
+              url: $HEALTHCHECKS_URL
+              httpMethod: POST
+            # Its message would count as a sign of life.
+            disableResolveMessage: true
     policies:
       - orgId: 1
         receiver: discord
@@ -23,6 +33,15 @@ data:
           - grafana_folder
           - alertname
         repeat_interval: 12h
+        routes:
+          - receiver: healthchecks
+            object_matchers:
+              - - heartbeat
+                - '='
+                - 'true'
+            group_wait: 0s
+            group_interval: 1m
+            repeat_interval: 1m
 ---
 apiVersion: v1
 kind: ConfigMap

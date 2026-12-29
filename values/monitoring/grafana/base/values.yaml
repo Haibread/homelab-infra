@@ -57,6 +57,10 @@ envValueFrom:
     secretKeyRef:
       name: grafana-pg-app
       key: password
+  HEALTHCHECKS_URL:
+    secretKeyRef:
+      name: grafana-healthchecks
+      key: url
   DISCORD_WEBHOOK_URL:
     secretKeyRef:
       name: grafana-discord
