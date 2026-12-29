@@ -1,0 +1,58 @@
+# For the whole namespace. Several of its applications have no login of their own,
+# and give their API key to whoever opens them: only the gateways may.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gateways
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+---
+# The calls between applications. Bazarr and Seerr only make some.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: servarr
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/instance
+        operator: In
+        values:
+          - flaresolverr
+          - lidarr
+          - prowlarr
+          - radarr
+          - sonarr
+  ingress:
+    - fromEndpoints:
+        - matchExpressions:
+            - key: app.kubernetes.io/instance
+              operator: In
+              values:
+                - bazarr
+                - lidarr
+                - prowlarr
+                - radarr
+                - seerr
+                - sonarr
+---
+# SFTP has its own address and does not cross a gateway.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sftp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/controller: sftpgo
+  ingress:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "2022"
+              protocol: TCP

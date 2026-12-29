@@ -42,7 +42,8 @@ controllers:
           SFTPGO_HTTPD__BINDINGS__0__ENABLE_REST_API: "false"
           SFTPGO_HTTPD__BINDINGS__0__ENABLED_LOGIN_METHODS: "2"
           SFTPGO_HTTPD__BINDINGS__0__LANGUAGES: fr,en
-          # Pod CIDR: the gateway, which states the client address.
+          # Pod CIDR: the gateway, which states the client address. The network
+          # policies of the namespace keep the other pods out.
           SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: 10.244.0.0/16
           SFTPGO_HTTPD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
           SFTPGO_HTTPD__BINDINGS__0__OIDC__CONFIG_URL: https://auth.basget.io/application/o/{{ .Release.Name }}/
