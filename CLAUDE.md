@@ -58,7 +58,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **Istio** is installed in `istio-system/` (service mesh — used by Knative/KServe)
 - **Cilium** is the CNI with BGP Control Plane enabled
 - **Multus** provides additional network interfaces for VMs
-- **CoreDNS** + **external-dns** manage internal DNS records
+- **CoreDNS** + **external-dns** manage internal DNS records — see `ARCHITECTURE.md`
 - Domain: `newgamer.lan`
 
 ### Storage

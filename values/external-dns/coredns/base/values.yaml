@@ -1,5 +1,10 @@
 replicaCount: 3
 
+deployment:
+  annotations:
+    # CoreDNS reads the etcd client certificate and its CA only at startup.
+    reloader.stakater.com/auto: "true"
+
 rbac:
   create: true
 
