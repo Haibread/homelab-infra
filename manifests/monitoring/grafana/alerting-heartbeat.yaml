@@ -79,4 +79,4 @@ data:
               severity: warning
             annotations:
               summary: 'Grafana failed to send {{ humanize $values.failed.Value }} messages to {{ $labels.integration }} in 15 minutes'
-              description: '"webhook" is healthchecks.io, which raises its own alarm without news. "discord" receives every other alert.'
+              description: Discord and healthchecks.io both count as "webhook". healthchecks.io raises its own alarm when it gets no news.
