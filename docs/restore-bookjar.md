@@ -14,6 +14,7 @@ seconds, and stays recoverable for 30 days. How it works is in
 | The namespace or the bucket is lost | [Start over from an exported file](#start-over-from-an-exported-file) |
 | Someone must lose their access | [Close the sessions of an account](#close-the-sessions-of-an-account) |
 | Nobody new can log in: "Ton compte n'est pas encore prêt" | [Give a library to an account](#give-a-library-to-an-account) |
+| Everyone has to start again with an empty library | [Start over with empty libraries](#start-over-with-empty-libraries) |
 | Someone finds an empty library | [Give a library to an account](#give-a-library-to-an-account) |
 | The login fails on a phone, or authentik is down for long | [Go back to the password](#go-back-to-the-password) |
 
@@ -212,6 +213,34 @@ to give it to a new claim. The application starts empty on a new one.
    library.
 5. [Restore each exported file](#restore-an-exported-file) for the account of the
    person who made it.
+
+## Start over with empty libraries
+
+This removes every account and library from the application while it runs. Everyone
+logs in again and gets an empty library at once.
+
+1. Make an empty database, `vide.db`, as the
+   [Bookjar README](https://github.com/Haibread/bookjar/blob/main/app/README.md#repartir-dune-base-vide)
+   says.
+2. Replace the database with it:
+
+   ```sh
+   kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -all - < vide.db
+   ```
+
+3. Note the path it prints after `Copie de l'état précédent`: the previous database
+   stays there, on the volume, until three more restores have pushed it out.
+
+The backup goes on from there: the bucket holds the new state, and its latest version
+never brings the old one back. Until 30 days have passed,
+[a point in time](#go-back-to-a-point-in-time) still does.
+
+To give someone their old library back, find the number of their account, then restore
+it from the copy without touching the others:
+
+```sh
+kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -account <number> <copy>
+```
 
 ## Give a library to an account
 
