@@ -20,25 +20,38 @@ data:
 
           {{ define "discord.payload" -}}
           {{- $firing := len .Alerts.Firing -}}
-          {{- $first := index .Alerts 0 -}}
+          {{- $alerts := .Alerts.Resolved -}}
+          {{- if gt $firing 0 }}{{ $alerts = .Alerts.Firing }}{{ end -}}
+          {{- $first := index $alerts 0 -}}
+          {{- $critical := false -}}
+          {{- $same := true -}}
+          {{- range $alerts -}}
+            {{- if eq .Labels.severity "critical" }}{{ $critical = true }}{{ end -}}
+            {{- if ne .Labels.rulename $first.Labels.rulename }}{{ $same = false }}{{ end -}}
+          {{- end -}}
           {{- $name := $first.Labels.alertname -}}
-          {{- if eq $name "DatasourceNoData" "DatasourceError" }}{{ $name = $first.Labels.rulename }}{{ end -}}
+          {{- if eq $name "DatasourceNoData" "DatasourceError" -}}
+            {{- if $same }}{{ $name = $first.Labels.rulename }}{{ else }}{{ $name = "Several alerts without data" }}{{ end -}}
+          {{- end -}}
+          {{- $lines := tmpl.Exec "discord.lines" $alerts -}}
+          {{- $text := printf "%.3000s" $lines -}}
+          {{- if ne $text $lines }}{{ $text = printf "%s…" $text }}{{ end -}}
           {{- $color := 3066993 -}}
           {{- $title := printf "✅ %s: resolved" $name -}}
-          {{- $text := tmpl.Exec "discord.lines" .Alerts.Resolved -}}
           {{- if gt $firing 0 -}}
             {{- $color = 15844367 -}}
             {{- $title = printf "⚠️ %s" $name -}}
-            {{- if eq $first.Labels.severity "critical" }}{{ $color = 15158332 }}{{ $title = printf "🚨 %s" $name }}{{ end -}}
+            {{- if $critical }}{{ $color = 15158332 }}{{ $title = printf "🚨 %s" $name }}{{ end -}}
             {{- if gt $firing 1 }}{{ $title = printf "%s (%d)" $title $firing }}{{ end -}}
-            {{- $text = tmpl.Exec "discord.lines" .Alerts.Firing -}}
-            {{- with (index .Alerts.Firing 0).Annotations.description }}{{ $text = printf "%s\n%s" $text . }}{{ end -}}
-            {{- $links := printf "[Open in Grafana](%s)" (index .Alerts.Firing 0).GeneratorURL -}}
-            {{- if eq $firing 1 }}{{ $links = printf "%s · [Silence](%s)" $links (index .Alerts.Firing 0).SilenceURL }}{{ end -}}
-            {{- with (index .Alerts.Firing 0).Annotations.runbook_url }}{{ $links = printf "[What to do](%s) · %s" . $links }}{{ end -}}
+            {{- $links := printf "[Open in Grafana](%s)" $first.GeneratorURL -}}
+            {{- if not $same }}{{ $links = printf "[Open in Grafana](%salerting/list)" .ExternalURL }}{{ end -}}
+            {{- if eq $firing 1 }}{{ $links = printf "%s · [Silence](%s)" $links $first.SilenceURL }}{{ end -}}
+            {{- if $same -}}
+              {{- with $first.Annotations.description }}{{ $text = printf "%s\n%.500s" $text . }}{{ end -}}
+              {{- with $first.Annotations.runbook_url }}{{ $links = printf "[What to do](%s) · %s" . $links }}{{ end -}}
+            {{- end -}}
             {{- $text = printf "%s\n\n%s" $text $links -}}
           {{- end -}}
-          {{- if gt (len $text) 3500 }}{{ $text = printf "%.3500s…" $text }}{{ end -}}
           {{- $embed := coll.Dict "title" $title "description" $text "color" $color -}}
           {{- coll.Dict "username" "Grafana" "avatar_url" "https://grafana.com/static/assets/img/fav32.png" "embeds" (coll.Slice $embed) | data.ToJSON -}}
           {{- end }}
@@ -130,7 +143,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ $labels.pod }} uses {{ humanizePercentage $values.usage.Value }} of its memory limit'
+              summary: '{{ if $values.usage }}{{ $labels.pod }} uses {{ humanizePercentage $values.usage.Value }} of its memory limit{{ else }}Ceph OSD close to its memory limit: no data{{ end }}'
               description: At the limit, it is OOM-killed. Restart its Deployment first, once "ceph osd ok-to-stop <id>" allows it.
               runbook_url: https://github.com/Haibread/homelab-infra/issues/481
 ---

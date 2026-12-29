@@ -14,7 +14,8 @@ data:
         folder: Infrastructure
         interval: 1m
         rules:
-          # Always fires. healthchecks.io raises the alarm when it stops.
+          # Always fires. healthchecks.io raises the alarm when it stops, which
+          # it also does when Discord refuses the alerts.
           - uid: heartbeat
             title: Heartbeat
             condition: threshold
@@ -27,7 +28,9 @@ data:
                 model:
                   refId: up
                   instant: true
-                  expr: count(up == 1)
+                  expr: |-
+                    count(up == 1)
+                      unless on () (sum(increase(grafana_alerting_notifications_failed_total[15m])) > 5)
               - refId: threshold
                 datasourceUid: __expr__
                 model:

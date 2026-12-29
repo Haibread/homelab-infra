@@ -320,8 +320,8 @@ interface cannot edit them.
   healthchecks.io warns on Discord and by mail. It stays silent when only Loki is
   down. The record of this choice is
   [ADR 0008](docs/adr/0008-watch-the-alerts-from-healthchecks-io.md).
-- **Grafana warns when its messages are refused**, by Discord or by
-  healthchecks.io.
+- **When Discord refuses the alerts, the calls to healthchecks.io stop too**, so
+  that its mail tells it.
 - **The login is checked from the outside in.** Alloy asks authentik a question
   through its public name every minute, which crosses the router, the gateway, the
   certificate, authentik and its database. A check that stops counts as an outage.
