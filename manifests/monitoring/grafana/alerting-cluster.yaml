@@ -45,7 +45,7 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: '{{ $labels.node }} is not ready'
+              summary: '{{ if $values.ready }}{{ $labels.node }} is not ready{{ else }}Node not ready: no data{{ end }}'
               description: 'Its pods move to the other nodes after five minutes, except those with a volume that only one node may mount.'
           - uid: node-memory
             title: Node short of memory
@@ -215,7 +215,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ $labels.namespace }}/{{ $labels.pod }} has not started for 30 minutes'
+              summary: '{{ if $values.pending }}{{ $labels.namespace }}/{{ $labels.pod }} has not started for 30 minutes{{ else }}Pod stuck: no data{{ end }}'
               description: '"kubectl describe pod" says what it waits for: a node, a volume, an image or a Secret.'
           - uid: workload-incomplete
             title: Workload short of replicas
@@ -266,7 +266,7 @@ data:
                   refId: failed
                   instant: true
                   expr: |-
-                    max by (namespace, job_name) ((kube_job_status_failed > 0) and on (namespace, job_name) (time() - kube_job_created < 86400))
+                    max by (namespace, job_name) ((kube_job_failed{condition="true"} == 1) and on (namespace, job_name) (time() - kube_job_created < 86400))
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -291,8 +291,7 @@ data:
         folder: Infrastructure
         interval: 1m
         rules:
-          # The disk image of a virtual machine fills its volume (homelab), and Bookjar
-          # has its own rule.
+          # The disk image of a virtual machine always fills its volume (homelab).
           - uid: volume-almost-full
             title: Volume almost full
             condition: threshold
@@ -306,7 +305,7 @@ data:
                   refId: usage
                   instant: true
                   expr: |-
-                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!~"bookjar|homelab"} / kubelet_volume_stats_capacity_bytes)
+                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!="homelab"} / kubelet_volume_stats_capacity_bytes)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -315,9 +314,10 @@ data:
                   expression: usage
                   conditions:
                     - evaluator:
-                        type: gt
+                        type: within_range
                         params:
                           - 0.85
+                          - 0.95
             for: 15m
             noDataState: NoData
             execErrState: KeepLast
@@ -339,7 +339,7 @@ data:
                   refId: usage
                   instant: true
                   expr: |-
-                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!~"bookjar|homelab"} / kubelet_volume_stats_capacity_bytes)
+                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!="homelab"} / kubelet_volume_stats_capacity_bytes)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -391,7 +391,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: 'Ceph reports {{ $labels.name }}'
+              summary: '{{ if $values.active }}Ceph reports {{ $labels.name }}{{ else }}Ceph needs attention: no data{{ end }}'
               description: '"ceph health detail" in the toolbox explains it.'
           - uid: ceph-error
             title: Ceph in error
@@ -490,7 +490,7 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: 'The database in {{ $labels.namespace }} cannot send its WAL to the object store'
+              summary: '{{ if $values.lag }}The database in {{ $labels.namespace }} cannot send its WAL to the object store{{ else }}Database no longer archives its WAL: no data{{ end }}'
               description: 'The WAL piles up on its volume, which fills in a few hours. The logs of the plugin-barman-cloud container hold the error.'
       - orgId: 1
         name: platform
@@ -543,7 +543,7 @@ data:
                   refId: remaining
                   instant: true
                   expr: |-
-                    min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()
+                    min by (exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -561,7 +561,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ if $values.remaining }}The certificate {{ $labels.namespace }}/{{ $labels.name }} expires in {{ humanizeDuration $values.remaining.Value }}{{ else }}Certificate close to its expiry: no data{{ end }}'
+              summary: '{{ if $values.remaining }}The certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in {{ humanizeDuration $values.remaining.Value }}{{ else }}Certificate close to its expiry: no data{{ end }}'
               description: 'cert-manager should have renewed it already. "kubectl describe certificate" says why it did not.'
           - uid: gateway-errors
             title: Gateway answers with errors
@@ -576,8 +576,8 @@ data:
                   refId: ratio
                   instant: true
                   expr: |-
-                    sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+", envoy_response_code_class="5"}[10m]))
-                      / (sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+"}[10m])) > 0.1)
+                    sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+", envoy_response_code_class="5"}[5m]))
+                      / (sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+"}[5m])) > 0.1)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -666,7 +666,7 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ $labels.pod }} runs an old configuration'
+              summary: '{{ if $values.loaded }}{{ $labels.pod }} runs an old configuration{{ else }}Alloy refused its configuration: no data{{ end }}'
               description: 'Its logs say which line it refuses. Argo CD still shows alloy as synced.'
           - uid: mimir-series
             title: Mimir close to its limit of series
