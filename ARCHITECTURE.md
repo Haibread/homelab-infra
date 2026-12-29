@@ -244,18 +244,30 @@ flowchart LR
 - **The public route is an allowlist.** It carries the OIDC endpoints, the
   login flows and their static files. An API token skips the login flow and its
   second factor, so the API is not reachable from the Internet, nor are the
-  admin and user interfaces that depend on it.
+  admin and user interfaces that depend on it. The flows are listed one by one:
+  those that change a password or add a second factor only ask for an open
+  session. The bare address, where authentik sends a user who has nowhere else to
+  go, redirects to `home.basget.io`.
 - **Users log in with Google or GitHub**, so there is no password to hand out
   or to reset. An account of these providers is linked to the authentik user
-  that has its email address, then recognised by its own identifier. There is no
-  enrolment: an administrator creates each user, and anyone else is refused. The
-  `no-account` enrolment flow only shows that refusal.
-  From GitHub, only a primary address that GitHub has verified counts.
+  that has its email address. The address stays a key after that: whoever
+  controls the mailbox can open the account with another Google or GitHub
+  account. There is no enrolment: an administrator creates each user, and anyone
+  else is refused. The `no-account` enrolment flow only shows that refusal.
+  From GitHub, only a primary address that GitHub has verified counts. Each of
+  these logins copies the display name from the provider, and nothing else: the
+  username is the identity of the account in SFTPGo.
 - **A password login needs a second factor**, and is what the administrator
-  uses. A user without one enrols it during the login. A Google or GitHub login
-  relies on the second factor of that provider instead. Five failed logins from one address block that address for up to an
-  hour; usernames do not count, or anyone could lock an account by failing its
-  logins. Both rules are a blueprint, in
+  uses. A user without one enrols it during the login. A passkey that verifies its
+  user, by a fingerprint or a code, replaces both the password and the second
+  factor. A Google or GitHub login relies on the second factor of that provider
+  instead, except for the members of `infra-admins`: their account opens Grafana
+  and Argo CD, so authentik asks for its own as well.
+- **Five failed logins from one address block password and passkey logins from it**
+  for up to an hour. Google and GitHub stay available. Usernames do not count, or
+  anyone could lock an account by failing its logins. The address is checked
+  before the password and again after it: a login page opened before the block
+  gives no way around it. These rules are a blueprint, in
   [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml). authentik
   applies it when the file changes, and only then: a change made to those
   settings in the interface is neither reported nor reverted.
@@ -308,9 +320,9 @@ flowchart LR
   around it. Inside the cluster, any pod can open their interface.
 - **Access is checked again every 12 hours**, when the gateway's session ends
   and the browser goes back to authentik, without a prompt while the user is
-  still logged in there. The session is not renewed by a refresh token:
-  authentik does not check the group on a refresh, so a removed user would stay
-  in.
+  still logged in there, which lasts 14 days. The session is not renewed by a
+  refresh token: authentik does not check the group on a refresh, so a removed
+  user would stay in.
 - **Only a page load is sent to the login.** Without a session, a request made by a
   script (`Sec-Fetch-Dest: empty`) gets a 401: it could not follow the login, and each
   redirect sets cookies, until the browser drops those of the other applications.
