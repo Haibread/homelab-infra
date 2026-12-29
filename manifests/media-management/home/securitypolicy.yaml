@@ -12,7 +12,9 @@ spec:
     provider:
       issuer: https://auth.basget.io/application/o/home/
       authorizationEndpoint: https://auth.basget.io/application/o/authorize/
-      endSessionEndpoint: https://auth.basget.io/application/o/home/end-session/
+      # Logs out of authentik itself. The end-session endpoint of the client refuses
+      # the ID token that Envoy sends: its issuer is the Service below.
+      endSessionEndpoint: https://auth.basget.io/if/flow/default-invalidation-flow/
       # Called by Envoy itself: the public name would leave the cluster.
       tokenEndpoint: http://authentik-server.authentik.svc.cluster.local/application/o/token/
     clientID: home
