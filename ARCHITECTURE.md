@@ -835,11 +835,11 @@ it cannot configure the plugin: wodtrack reads its connection URL from the
   recoverable, and the newest base backup older than that is kept as its
   starting point.
 - **`zstd` for the WAL, `gzip` for base backups.** CloudNativePG forces a WAL
-  switch every 5 minutes (`archive_timeout`), so an idle database still ships
-  288 mostly-empty 16 MiB segments a day: they need a cheap codec, and `zstd`
-  shrinks them to next to nothing. A base backup runs once a night, where
-  `gzip`'s slower compression costs nothing and buys a better ratio and the
-  fastest restore of the codecs Barman documents.
+  switch every 5 minutes (`archive_timeout`) when something was written, so a
+  database that is barely used still ships up to 288 mostly-empty 16 MiB segments
+  a day: they need a cheap codec, and `zstd` shrinks them to next to nothing. A
+  base backup runs once a night, where `gzip`'s slower compression costs nothing
+  and buys a better ratio and the fastest restore of the codecs Barman documents.
 - **Schedules are staggered 15 minutes apart from 02:00 UTC**, so the base
   backups do not all hit RGW at once.
 
@@ -926,8 +926,9 @@ flowchart LR
 
 - The restic password is in Scaleway Secret Manager, in the same account as the bucket.
   Without it, the backups cannot be read.
-- The Secrets created by hand and the disks of the virtual machines are not backed
-  up.
+- The disks of the virtual machines, the key of the internal CA, the Talos
+  configuration and the Secrets created by hand are not backed up. What their loss
+  costs is in [docs/new-cluster.md](docs/new-cluster.md#what-does-not-come-back).
 - The keys of a namespace all open the same prefix. In `media-management` and
   `downloads`, the key of one application can read and hide the backups of the others,
   and the restic password is the same for all.

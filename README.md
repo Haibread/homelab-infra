@@ -12,7 +12,7 @@ reconciles the cluster from it.
 | `applications/` | ArgoCD `Application` manifests, one per app, or an `ApplicationSet` for several instances of one. `aoa.yaml` is the app-of-apps that discovers all the others. |
 | `values/`       | Helm values, split into `base/` and `homelab/` per app.       |
 | `manifests/`    | Kustomize overlays and raw resources applied on top of the Helm releases. |
-| `docs/`         | Restore procedures, management of the secrets, and architecture decision records in `docs/adr/`. |
+| `docs/`         | Rebuild and restore procedures, management of the secrets, and architecture decision records in `docs/adr/`. |
 | `renovate.json` | Dependency update automation.                                 |
 
 Adding an application is described in [CLAUDE.md](CLAUDE.md).

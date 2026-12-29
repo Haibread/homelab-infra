@@ -13,7 +13,7 @@ These backups are up to a day old. While Ceph works, start with those it holds:
 | A database is lost | [Restore a database](#restore-a-database) |
 | Bookjar is lost | [Restore Bookjar](#restore-bookjar) |
 | Another application is lost, such as Radarr or Plex | [Restore an application](#restore-an-application) |
-| The cluster or Ceph is lost | [Start over on a new cluster](#start-over-on-a-new-cluster) |
+| The cluster or Ceph is lost | [Start over on a new cluster](new-cluster.md) |
 | A backup does not move forward | [Unblock a backup](#unblock-a-backup) |
 | A key leaked | [Replace a key](#replace-a-key) |
 | Backups were deleted | [Bring deleted backups back](#bring-deleted-backups-back) |
@@ -336,17 +336,6 @@ It is for the applications without a procedure of their own above.
    ```sh
    kubectl delete replicationdestination offsite-restore -n "$NS"
    ```
-
-## Start over on a new cluster
-
-1. Install Ceph, the CloudNativePG operator and VolSync from this repository, then
-   External Secrets Operator once it has [its API key](external-secrets.md#create-the-api-key).
-2. Sync the applications. They start empty.
-3. [Give the cluster its keys](#give-the-cluster-its-keys). The restic password comes from
-   Secret Manager.
-4. Restore each database, Bookjar and the other applications as above, **with
-   `restoreAsOf` set to a time before the loss**. VolSync makes a backup as soon as it has its key, so the latest one is that
-   of the empty application.
 
 ## Set up the bucket
 
