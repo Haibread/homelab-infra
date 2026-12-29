@@ -476,7 +476,11 @@ flowchart LR
   it got from authentik. Grafana checks its signature and that it was issued for
   Grafana, and makes the members of `infra-admins` administrators. There is no
   second login, and nothing of Grafana answers before the first. Its local
-  `admin` account remains, for its sidecars.
+  `admin` account remains, for its sidecars and for when authentik is down.
+- **The password of that account comes from [Scaleway](#secrets)**, in the
+  `grafana-admin` Secret (`admin-user`, `admin-password`), so that it still matches
+  a database restored on a new cluster. Grafana only reads it on an empty database:
+  a new password has to be set in Grafana too.
 - **Argo CD is a client of authentik by itself, and stays on the LAN.** It speaks
   OIDC, so the gateway does not log users in for it; `infra-admins` are its
   administrators. Its local `admin` account remains: Argo CD deploys authentik,
