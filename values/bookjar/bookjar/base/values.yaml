@@ -15,6 +15,10 @@ app:
       existingSecret:
         name: oidc-bookjar
       allowedGroup: bookjar-users
+  googleBooks:
+    # Created by hand in the namespace. The app runs without it.
+    existingSecret:
+      name: google-books
 
 backup:
   enabled: true
