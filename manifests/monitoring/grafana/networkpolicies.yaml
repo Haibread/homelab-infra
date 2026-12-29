@@ -10,10 +10,6 @@ spec:
   ingress:
     - fromEndpoints:
         - {}
-    # The webhooks of Mimir's rollout operator. The kubelet of each node is
-    # always allowed.
-    - fromEntities:
-        - kube-apiserver
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -88,4 +84,25 @@ spec:
             - port: "4317"
               protocol: TCP
             - port: "4318"
+              protocol: TCP
+---
+# Kubernetes calls its webhooks for each change of a StatefulSet here. Through
+# the tunnel, the API server of another node arrives as remote-node: with
+# kube-apiserver alone, two of the three are refused.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mimir-rollout-operator
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: rollout-operator
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "8443"
               protocol: TCP

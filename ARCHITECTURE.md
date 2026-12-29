@@ -274,7 +274,11 @@ namespace to the rest of the cluster, except for:
 - every application, to send traces to Alloy
 - KEDA, to the gateway of Mimir
 - the CloudNativePG operator, to the database of Grafana
-- the API servers, for the webhooks of Mimir
+- the nodes, to the webhooks of Mimir's rollout operator, which the API servers
+  call
+
+A process in the network of a node, such as a kubelet, also reaches the pods of
+that same node.
 
 An application that needs another access needs a rule in
 [networkpolicies.yaml](manifests/monitoring/grafana/networkpolicies.yaml).
