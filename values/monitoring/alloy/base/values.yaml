@@ -4,8 +4,8 @@ alloy:
     name: alloy-config
   clustering:
     enabled: true
-  # Kept from one pod to the next: how far it read each log, and the metrics not
-  # sent yet. Without it, Alloy reads every log again from the start.
+  # Kept from one pod to the next: how far it read each log. Without it, Alloy
+  # reads every log again from the start.
   storagePath: /var/lib/alloy
   mounts:
     extra:
