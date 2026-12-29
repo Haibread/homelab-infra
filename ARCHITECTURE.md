@@ -41,6 +41,14 @@ flowchart LR
   would reach the internal application behind it. The namespaces allowed to
   attach are listed on the listener, in
   [public-gateway.yaml](manifests/envoy-gateway/envoy-gateway/public-gateway.yaml).
+- **The `public` Gateway refuses a route that has no `SecurityPolicy` of its
+  own.** Its default policy answers 403, and the most specific policy replaces it:
+  a login, or, for the routes labelled `basget.io/login: none`, the policy of their
+  namespace that allows everyone. They are in
+  [public-access.yaml](manifests/envoy-gateway/envoy-gateway/public-access.yaml),
+  where the default is synced last: alone, it would close every open route,
+  `auth.basget.io` included. A route has a single policy, because with two Envoy
+  Gateway keeps the oldest, or the one of a single rule, which may have no login.
 - **Port 80 only redirects to HTTPS.** Its listener accepts routes from the
   `envoy-gateway` namespace alone, so an application route cannot attach to it
   and be served in clear text.
@@ -48,8 +56,12 @@ flowchart LR
   logs and any per-client rule depend on it.
 - **A client cannot state its own address.** Envoy appends to the
   `X-Forwarded-For` header it receives, and some applications read its first
-  entry. A `ClientTrafficPolicy` drops the incoming header, so the only address
-  an application sees is the one Envoy observed.
+  entry. A `ClientTrafficPolicy` on each Gateway drops the incoming header, so the
+  only address an application sees is the one Envoy observed. A proxy in front of a
+  Gateway would hide the address of its clients.
+- **Browsers only use HTTPS for a public host they have visited**, because the
+  `public` Gateway sends `Strict-Transport-Security`. It covers that host alone, not
+  its subdomains.
 - **An application outside the cluster is published through a `Backend`**, the
   Envoy Gateway resource that names an address instead of a Service. It sees
   connections coming from the nodes, so it has to trust their
@@ -266,10 +278,10 @@ flowchart LR
 - **The applications of the `media-admins` group share one client and one
   policy.** Their routes carry the label `basget.io/login: media-admins`, which
   the `SecurityPolicy` of their namespace selects. The label is what puts them
-  behind the login: a public route without it is open to anyone. The CI refuses
+  behind the login: without it, the Gateway refuses the route. The CI refuses
   a public route that has neither a login nor the label `basget.io/login: none`,
   which states that it is open on purpose. The address of
-  each one is also listed in the client's redirect URIs.
+  each one is also listed in the client's redirect URIs, which the CI checks too.
 - **Grafana learns who the user is from the gateway**, which forwards the ID token
   it got from authentik. Grafana checks its signature and that it was issued for
   Grafana, and makes the members of `infra-admins` administrators. There is no
@@ -291,16 +303,25 @@ flowchart LR
   still logged in there. The session is not renewed by a refresh token:
   authentik does not check the group on a refresh, so a removed user would stay
   in.
+- **Only a page load is sent to the login.** Without a session, a request made by a
+  script (`Sec-Fetch-Dest: empty`) gets a 401: it could not follow the login, and each
+  redirect sets cookies, until the browser drops those of the other applications.
+  A tab left open past its session has to be reloaded.
+- **`/logout` on an application behind the gateway also logs out of authentik.** The
+  others keep their session at the gateway until it ends.
+- **A page of another host cannot act on an application with its user's session.**
+  The gateway rejects a `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin` is not the
+  application itself, since several of them have no protection of their own.
+  `SameSite` alone would not cover the other `basget.io` hosts.
 - **Envoy fetches the tokens from the authentik Service**, not from
   `auth.basget.io`, so a login does not depend on how the cluster resolves or
   reaches its own public address.
 - **A client secret is one Secret in the `authentik` namespace**, read by the
   worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. An
   application that is its own OIDC client has a copy in its namespace.
-- **Bookjar is its own OIDC client**, so its public route has no
-  `SecurityPolicy`. The gateway's login answers a request without a session by a
-  redirect, which an installed web application cannot follow in the background,
-  and its session lasts 12 hours. Bookjar works offline and keeps a session for
+- **Bookjar is its own OIDC client**, so its public route has no login at the
+  gateway. That login needs a page load, which an installed web application does
+  not do in the background, and its session lasts 12 hours. Bookjar works offline and keeps a session for
   400 days: authentik is only needed to log in.
 - **Bookjar checks the group too**, in the token. An authentik application that
   loses its group binding is open to every user, without any warning.
@@ -435,8 +456,8 @@ flowchart LR
   [base/values.yaml](values/media-management/sftpgo/base/values.yaml), and the rule
   that creates accounts, a ConfigMap of the `sftpgo` application. Accounts,
   Secrets and state are separate.
-- **SFTPGo is its own OIDC client**, so its public route has no
-  `SecurityPolicy`. The gateway's login would come on top of SFTPGo's own, which
+- **SFTPGo is its own OIDC client**, so its public route has no login at the
+  gateway. The gateway's login would come on top of SFTPGo's own, which
   it needs to know whose files to show.
 - **The public port carries the web client alone.** Its only login is authentik.
   The administration listens on another port, which only the LAN route reaches,
