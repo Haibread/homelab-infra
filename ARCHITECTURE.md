@@ -260,6 +260,18 @@ packages and cores, and the drives whose temperature the kernel can read.
   they survive a power cut.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
 
+## Dashboards
+
+Dashboards are ConfigMaps labelled `grafana_dashboard` in the `monitoring`
+namespace, which a sidecar of Grafana loads. The Grafana interface can edit them
+but not save them.
+
+- **The home page is `Homelab overview`**, in
+  [dashboard-overview.yaml](manifests/monitoring/grafana/dashboard-overview.yaml).
+  Its tiles only take a color when something needs attention.
+- **The Kubernetes dashboards come from the `kube-prometheus-stack` chart**, with
+  the recording rules they read. The one about Prometheus stays empty.
+
 ## Alerting
 
 Grafana evaluates the alert rules against Mimir and Loki, and posts them to a Discord

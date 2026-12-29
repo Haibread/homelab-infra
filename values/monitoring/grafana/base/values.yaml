@@ -29,6 +29,9 @@ grafana.ini:
     ssl_mode: require     # CNPG enables TLS by default
   server:
     root_url: https://grafana.basget.io
+  dashboards:
+    # Written by the sidecar, from dashboard-overview.yaml.
+    default_home_dashboard_path: /tmp/dashboards/homelab-overview.json
   # Without it, each replica sends its own copy of every notification.
   unified_alerting:
     ha_listen_address: ${POD_IP}:9094
