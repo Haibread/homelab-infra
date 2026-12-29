@@ -72,12 +72,15 @@ spec:
       kind: EnvoyProxy
       name: homelab-proxy
   listeners:
+    # Same: only the redirect below attaches here, so no application can be
+    # served in clear text. No hostname: external-dns would publish it as a
+    # wildcard record, the redirect having none of its own.
     - name: http
       protocol: HTTP
       port: 80
       allowedRoutes:
         namespaces:
-          from: All
+          from: Same
     - name: https
       protocol: HTTPS
       port: 443
@@ -109,3 +112,21 @@ spec:
       remove:
         - X-Forwarded-For
         - X-Forwarded-Host
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homelab-https-redirect
+  namespace: envoy-gateway
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
