@@ -64,12 +64,20 @@ datasources: {}
 
 dashboardProviders: {}
 
+# The sidecars only load ConfigMaps of the release namespace.
+rbac:
+  namespaced: true
+
 sidecar:
   alerts:
     enabled: true
+    resource: configmap
   dashboards:
     enabled: true
+    resource: configmap
   datasources:
     enabled: true
+    resource: configmap
   plugins:
     enabled: true
+    resource: configmap
