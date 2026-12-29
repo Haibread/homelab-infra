@@ -597,8 +597,8 @@ data:
             annotations:
               summary: '{{ humanizePercentage $values.ratio.Value }} of the requests to the {{ $labels.gateway }} gateway fail'
               description: 'The access logs of Envoy, in Loki, name the application.'
-          # The parser that reads the logs of Envoy fails without an error when their
-          # format changes.
+          # http-logs only counts a line whose path was extracted. envoy-logs counts any
+          # JSON line, so it misses a change in the format of the logs.
           - uid: crowdsec-blind
             title: CrowdSec no longer reads the public gateway
             condition: threshold
@@ -613,7 +613,7 @@ data:
                   instant: true
                   expr: |-
                     (
-                      sum by (pod) (label_replace(increase(cs_node_hits_ok_total{name="yanis-kouidri/envoy-logs"}[1h]), "pod", "$1", "source", ".*/([^_/]+)_.*"))
+                      sum by (pod) (label_replace(increase(cs_node_hits_ok_total{name="crowdsecurity/http-logs"}[1h]), "pod", "$1", "source", ".*/([^_/]+)_.*"))
                         or 0 * sum by (pod) (increase(envoy_http_downstream_rq_total{gateway="public", envoy_http_conn_manager_prefix=~"https?-.+"}[1h]))
                     )
                       / (sum by (pod) (increase(envoy_http_downstream_rq_total{gateway="public", envoy_http_conn_manager_prefix=~"https?-.+"}[1h])) > 20)
