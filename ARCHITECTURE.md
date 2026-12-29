@@ -814,6 +814,8 @@ flowchart LR
   up.
 - When a dump fails, VolSync sends the one of the night before again and reports a
   success. The failure only shows on the `CronJob`.
+- When a repository has disappeared from the bucket, VolSync creates an empty one and
+  reports a success.
 - VolSync also runs as soon as a `ReplicationSource` is created. On a rebuilt
   cluster, the latest backup can therefore be the one of an empty application.
 

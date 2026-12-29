@@ -30,7 +30,8 @@ The key of the cluster can hide an object of the bucket, not destroy it.
 - After the loss of Ceph, up to a day of changes is lost.
 - Without the restic password, the backups cannot be read. It has to be kept
   outside the cluster.
-- One more operator to update, and an external service to pay for.
+- One more operator to update, which can read and write every Secret of the cluster,
+  and an external service to pay for.
 - The Secrets created by hand are still not backed up.
 
 ## Alternatives considered

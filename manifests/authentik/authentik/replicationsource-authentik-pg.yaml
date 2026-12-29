@@ -13,6 +13,9 @@ spec:
     pruneIntervalDays: 7
     retain:
       daily: 30
+      # Only the last backup of a day is a daily one. On a rebuilt cluster, that is
+      # the one of an empty application.
+      within: 3d
     moverSecurityContext:
       fsGroup: 26
       runAsGroup: 26

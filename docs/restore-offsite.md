@@ -13,6 +13,7 @@ These backups are up to a day old. While Ceph works, start with those it holds:
 | A database is lost | [Restore a database](#restore-a-database) |
 | Bookjar is lost | [Restore Bookjar](#restore-bookjar) |
 | The cluster or Ceph is lost | [Start over on a new cluster](#start-over-on-a-new-cluster) |
+| A backup does not move forward | [Unblock a backup](#unblock-a-backup) |
 | A key leaked | [Replace a key](#replace-a-key) |
 | Backups were deleted | [Bring deleted backups back](#bring-deleted-backups-back) |
 
@@ -263,14 +264,15 @@ This replaces the whole content of the database.
 4. Replace every account and library of the running application with it:
 
    ```sh
-   kubectl exec -n bookjar offsite-read -- cat /data/offsite.db > offsite.db
-   kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -all - < offsite.db
+   DIR="$(mktemp -d)"
+   kubectl exec -n bookjar offsite-read -- cat /data/offsite.db > "$DIR/offsite.db"
+   kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -all - < "$DIR/offsite.db"
+   rm -r "$DIR"
    ```
 
 5. Remove the pod and the downloaded backup:
 
    ```sh
-   rm -f offsite.db
    kubectl delete pod offsite-read -n bookjar
    kubectl delete replicationdestination offsite-read -n bookjar
    ```
@@ -315,7 +317,8 @@ as the owner of the organization.
    ended:
 
    ```sh
-   cat > lifecycle.json <<'EOF'
+   DIR="$(mktemp -d)"
+   cat > "$DIR/lifecycle.json" <<'EOF'
    {
      "Rules": [
        {
@@ -329,7 +332,7 @@ as the owner of the organization.
      ]
    }
    EOF
-   scw object bucket-lifecycle create "$BUCKET" lifecycle-configuration=lifecycle.json project-id="$PROJECT" region=fr-par
+   scw object bucket-lifecycle create "$BUCKET" lifecycle-configuration="$DIR/lifecycle.json" project-id="$PROJECT" region=fr-par
    ```
 
    ```sh
@@ -356,7 +359,8 @@ Applications have to be synced first: it reads the list of backups from the clus
    ```sh
    kubectl get replicationsource -A -o json | jq -r '[.items[].metadata.namespace] | unique[]' | while read -r ns; do
      [ -n "$(scw iam application list name="backups-$ns" -o json < /dev/null | jq -r --arg n "backups-$ns" '.[] | select(.name == $n) | .id')" ] && continue
-     app="$(scw iam application create name="backups-$ns" -o json < /dev/null | jq -r .id)"
+     app="$(scw iam application create name="backups-$ns" -o json < /dev/null | jq -r '.id // empty')"
+     [ -n "$app" ] || { echo "$ns: no identity created"; continue; }
      scw iam policy create name="backups-$ns" application-id="$app" rules.0.project-ids.0="$PROJECT" rules.0.permission-set-names.0=ObjectStorageBucketsRead rules.0.permission-set-names.1=ObjectStorageObjectsRead rules.0.permission-set-names.2=ObjectStorageObjectsWrite rules.0.permission-set-names.3=ObjectStorageObjectsDelete < /dev/null
    done
    ```
@@ -366,6 +370,7 @@ Applications have to be synced first: it reads the list of backups from the clus
 
    ```sh
    OWNER="$(scw iam api-key get "$(scw config get access-key)" -o json | jq -r .user_id)"
+   DIR="$(mktemp -d)"
    scw iam application list -o json | jq --arg bucket "$BUCKET" --arg owner "$OWNER" '{
      Version: "2023-04-17",
      Id: "backups",
@@ -388,19 +393,22 @@ Applications have to be synced first: it reads the list of backups from the clus
        Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
        Resource: "\($bucket)/\($ns)/*"
      })))
-   }' > policy.json
-   scw object bucket-policy create "$BUCKET" policy=policy.json project-id="$PROJECT" region=fr-par
+   }' > "$DIR/policy.json"
+   scw object bucket-policy create "$BUCKET" policy="$DIR/policy.json" project-id="$PROJECT" region=fr-par
    ```
 
-3. Create the missing Secrets. It asks for the restic password, and shows neither the
-   password nor the keys:
+3. Create the missing Secrets. It asks for the restic password, to copy from the password
+   manager, and shows neither the password nor the keys:
 
    ```sh
    RESTIC_PASSWORD="$(systemd-ask-password -n 'restic password:')"
    kubectl get replicationsource -A -o json | jq -r '.items[] | [.metadata.namespace, .metadata.name] | @tsv' | while read -r ns name; do
      kubectl get secret "offsite-$name" -n "$ns" > /dev/null 2>&1 < /dev/null && continue
      app="$(scw iam application list name="backups-$ns" -o json < /dev/null | jq -r --arg n "backups-$ns" '.[] | select(.name == $n) | .id')"
-     scw iam api-key create application-id="$app" default-project-id="$PROJECT" description="$ns/$name" -o json < /dev/null |
+     [ -n "$app" ] && [ -n "$RESTIC_PASSWORD" ] || { echo "$ns/$name: no identity or no password, nothing created"; continue; }
+     key="$(scw iam api-key create application-id="$app" default-project-id="$PROJECT" description="$ns/$name" -o json < /dev/null)"
+     [ -n "$(printf '%s' "$key" | jq -r '.secret_key // empty')" ] || { echo "$ns/$name: no key, nothing created"; continue; }
+     printf '%s' "$key" |
        RESTIC_PASSWORD="$RESTIC_PASSWORD" jq -r --arg repository "s3:https://s3.fr-par.scw.cloud/$BUCKET/$ns/$name" '
          "RESTIC_REPOSITORY=\($repository)",
          "RESTIC_PASSWORD=\(env.RESTIC_PASSWORD)",
@@ -409,10 +417,36 @@ Applications have to be synced first: it reads the list of backups from the clus
          "AWS_SECRET_ACCESS_KEY=\(.secret_key)"' |
        kubectl create secret generic "offsite-$name" -n "$ns" --from-env-file=/dev/stdin
    done
-   unset RESTIC_PASSWORD
+   unset RESTIC_PASSWORD key
    ```
 
-4. [Check that a key cannot destroy anything](#check-that-a-key-cannot-destroy-anything).
+4. [Check the restic password](#check-the-restic-password), then
+   [that a key cannot destroy anything](#check-that-a-key-cannot-destroy-anything).
+
+## Check the restic password
+
+restic accepts any password for a new backup, even one cut short when it was pasted. The
+backups would work, and nobody could read them after the loss of the cluster. A restore
+does not show it either, since it uses the password of the cluster.
+
+Copy the password from the password manager again. This compares it with the one of each
+Secret, and shows neither:
+
+```sh
+PASSWORD="$(systemd-ask-password -n 'restic password, from the password manager:')"
+kubectl get replicationsource -A -o json | jq -r '.items[] | [.metadata.namespace, .spec.restic.repository] | @tsv' | while read -r ns secret; do
+  if [ -n "$PASSWORD" ] && [ "$PASSWORD" = "$(kubectl get secret "$secret" -n "$ns" -o jsonpath='{.data.RESTIC_PASSWORD}' < /dev/null | base64 -d)" ]; then
+    echo "$ns/$secret: same password"
+  else
+    echo "$ns/$secret: DIFFERENT"
+  fi
+done
+unset PASSWORD
+```
+
+If one is different, the password manager holds the wrong one, or the Secret does. For a
+backup that has just been set up, delete the Secret, delete the folder
+`<namespace>/<name>` of the bucket in the Scaleway console, and create the Secret again.
 
 ## Check that a key cannot destroy anything
 
@@ -436,6 +470,29 @@ It must print a version, then `destroy: 403`, `hide: 204` and
 `read another namespace: 403`. With `destroy: 204`, whoever steals a key can erase the
 backups: do not rely on them until the policy is fixed.
 
+## Unblock a backup
+
+1. Read the end of the last attempt, with `NS` and `NAME` as in
+   [Read a backup](#read-a-backup):
+
+   ```sh
+   kubectl get replicationsource "$NAME" -n "$NS" -o jsonpath='{.status.latestMoverStatus.logs}'
+   ```
+
+2. When it says that the repository is already locked, an earlier attempt was killed and
+   left its lock behind. The next attempt removes it after this, once the lock is 30
+   minutes old:
+
+   ```sh
+   kubectl patch replicationsource "$NAME" -n "$NS" --type merge -p "{\"spec\":{\"restic\":{\"unlock\":\"$(date +%s)\"}}}"
+   ```
+
+For a database, also look at its dump, which VolSync does not wait for:
+
+```sh
+kubectl get cronjob,job -n "$NS"
+```
+
 ## Replace a key
 
 1. Delete the key in the Scaleway console, under **IAM**, **API keys**. Its description
@@ -451,9 +508,36 @@ backups: do not rely on them until the policy is fixed.
 
 ## Bring deleted backups back
 
-A deleted object is only hidden for 30 days. In the Scaleway console, the versions of an
-object are in its menu, under **Versioning**: deleting the *delete marker* shows the object
-again. For many objects, use an S3 client that can go back in time, with a key of the
-owner.
+A deleted object is only hidden for 30 days. Showing the objects again is not enough: when
+VolSync no longer finds its repository, it creates an empty one in the same place, whose
+files replace the old ones. So the old repository is copied to a new folder, as it was
+before the deletion.
 
-Delete the leaked key first, or the backups can be hidden again.
+1. When a key leaked, [replace it](#replace-a-key) first, or the backups can be hidden
+   again.
+2. Choose the backup, as in [Read a backup](#read-a-backup), and a time in UTC when it was
+   still whole:
+
+   ```sh
+   NS=bookjar
+   NAME=bookjar
+   BEFORE="2030-01-31 18:00:00"
+   ```
+
+3. Copy it, with [rclone](https://rclone.org/) and the key of the owner. `BUCKET` and
+   `PROJECT` come from the [setup](#set-up-the-bucket):
+
+   ```sh
+   DIR="$(mktemp -d)"
+   scw object config get type=rclone name=offsite project-id="$PROJECT" region=fr-par > "$DIR/rclone.conf"
+   rclone --config "$DIR/rclone.conf" copy "offsite,version_at='$BEFORE':$BUCKET/$NS/$NAME" "offsite:$BUCKET/$NS/$NAME-recovered"
+   rm -r "$DIR"
+   ```
+
+4. Send the backups there from now on:
+
+   ```sh
+   kubectl patch secret "offsite-$NAME" -n "$NS" -p "{\"stringData\":{\"RESTIC_REPOSITORY\":\"s3:https://s3.fr-par.scw.cloud/$BUCKET/$NS/$NAME-recovered\"}}"
+   ```
+
+5. [Read the backup](#read-a-backup) to check it.

@@ -5,6 +5,7 @@ metadata:
   namespace: monitoring
 spec:
   instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1-system-trixie
 
   plugins:
   - name: barman-cloud.cloudnative-pg.io

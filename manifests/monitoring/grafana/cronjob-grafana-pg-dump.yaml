@@ -9,6 +9,8 @@ spec:
   failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
+      # A pod that hangs would block every later dump.
+      activeDeadlineSeconds: 600
       backoffLimit: 2
       template:
         spec:
@@ -34,6 +36,7 @@ spec:
                 - |
                   pg_dump --format=custom --compress=none --file=/dump/app.dump.new
                   mv /dump/app.dump.new /dump/app.dump
+                  echo "dump complete: $(stat -c %s /dump/app.dump) bytes"
               env:
                 - name: PGSSLMODE
                   value: require
