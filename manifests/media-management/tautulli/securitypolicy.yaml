@@ -8,11 +8,14 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: tautulli-public
+  csrf: {}
   oidc:
     provider:
       issuer: https://auth.basget.io/application/o/tautulli/
       authorizationEndpoint: https://auth.basget.io/application/o/authorize/
-      endSessionEndpoint: https://auth.basget.io/application/o/tautulli/end-session/
+      # Logs out of authentik itself. The end-session endpoint of the client refuses
+      # the ID token that Envoy sends: its issuer is the Service below.
+      endSessionEndpoint: https://auth.basget.io/if/flow/default-invalidation-flow/
       # Called by Envoy itself: the public name would leave the cluster.
       tokenEndpoint: http://authentik-server.authentik.svc.cluster.local/application/o/token/
     clientID: tautulli
@@ -25,3 +28,11 @@ spec:
     # A refresh does not check the user's groups again: with it, someone removed
     # from the application keeps their session.
     refreshToken: false
+    # A background request cannot follow the login: redirected, a tab whose session
+    # ended would retry forever and pile up cookies until the browser drops others.
+    denyRedirect:
+      headers:
+        - name: Sec-Fetch-Dest
+          value: empty
+    cookieConfig:
+      sameSite: Lax
