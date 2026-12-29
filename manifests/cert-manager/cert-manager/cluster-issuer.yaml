@@ -14,6 +14,11 @@ spec:
   isCA: true
   secretName: homelab-ca-tls
   commonName: homelab-ca
+  # Every device imports this CA by hand. A new key would make them reject
+  # newgamer.lan until they import it again.
+  duration: 87600h
+  privateKey:
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned-cluster-issuer
     kind: ClusterIssuer
