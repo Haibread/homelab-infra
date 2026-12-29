@@ -281,8 +281,49 @@ interface cannot edit them.
   configuration errors, available updates, and changes to users and groups. Its
   message never holds what a visitor typed, which may be a password. The events
   that a visitor can repeat are sent once an hour.
-- **The `grafana-discord` Secret** (`webhook-url`) is created by hand in the
-  `monitoring` namespace. New Grafana pods do not start without it.
+- **The `grafana-discord` Secret** (`webhook-url`) comes from
+  [Scaleway](#secrets). New Grafana pods do not start without it.
+
+## Secrets
+
+The operators of the cluster generate most credentials. For the others, such as a
+webhook, an `ExternalSecret` names an entry of Scaleway Secret Manager, from which
+External Secrets Operator creates the Kubernetes Secret. The secrets that this
+file describes as created by hand are not in Scaleway.
+
+```mermaid
+flowchart LR
+  scaleway["Scaleway Secret Manager"]
+  subgraph cluster["cluster"]
+    eso["External Secrets Operator"]
+    es["ExternalSecret"]
+    secret["Secret"]
+    app["application"]
+  end
+  es -->|"names the entry"| eso
+  eso -->|"reads, every hour"| scaleway
+  eso -->|"creates, updates"| secret
+  app -->|"reads"| secret
+```
+
+- **An entry holds a whole Secret**: a JSON object with its keys, under the path
+  `/<namespace>/<name>`. Scaleway bills each stored version, so one entry per key
+  would cost more.
+- **The API key only reads**, and only the secrets of one Scaleway project. The
+  values are written from outside the cluster.
+- **The `scaleway-credentials` Secret** (`access-key`, `secret-key`) is created by
+  hand in the `external-secrets` namespace. It holds that API key, without which
+  the operator updates nothing.
+- **When Scaleway or the operator is down, the Secrets stay as they are.**
+  Applications keep running and restarting.
+- **Deleting an `ExternalSecret` deletes its Secret**, but not the entry in
+  Scaleway.
+- **Any namespace can read any entry**, since the `scaleway` `ClusterSecretStore`
+  is open to all of them. Creating an `ExternalSecret` is enough.
+
+The commands are in [docs/external-secrets.md](docs/external-secrets.md), and the
+record of this choice is
+[ADR 0007](docs/adr/0007-keep-secrets-in-scaleway-secret-manager.md).
 
 ## Single sign-on
 
