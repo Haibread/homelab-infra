@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-heartbeat
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  heartbeat.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: heartbeat
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          # Always fires. healthchecks.io raises the alarm when it stops.
+          - uid: heartbeat
+            title: Heartbeat
+            condition: threshold
+            data:
+              - refId: up
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: up
+                  instant: true
+                  expr: count(up == 1)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: up
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 0s
+            # Without data or without Mimir, it has to stop.
+            noDataState: OK
+            execErrState: OK
+            labels:
+              heartbeat: 'true'
+            annotations:
+              summary: Mimir gets metrics, and Grafana evaluates and sends its alerts
+          - uid: notifications-failed
+            title: Alerts not delivered
+            condition: threshold
+            data:
+              - refId: failed
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: failed
+                  instant: true
+                  expr: sum by (integration) (increase(grafana_alerting_notifications_failed_total[15m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: failed
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 5
+            for: 5m
+            # The metric only exists once a message was sent.
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Grafana failed to send {{ humanize $values.failed.Value }} messages to {{ $labels.integration }} in 15 minutes'
+              description: '"webhook" is healthchecks.io, which raises its own alarm without news. "discord" receives every other alert.'
