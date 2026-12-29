@@ -1,0 +1,88 @@
+# Only kube-state-metrics, the monitor of CoreDNS and the recording rules.
+# Alloy, Mimir and Grafana do the rest.
+fullnameOverride: kube-prometheus-stack
+
+crds:
+  enabled: false
+prometheusOperator:
+  enabled: false
+prometheus:
+  enabled: false
+alertmanager:
+  enabled: false
+grafana:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeApiServer:
+  enabled: false
+kubelet:
+  enabled: false
+coreDns:
+  serviceMonitor:
+    # CoreDNS serves its metrics without authentication.
+    authorization: ~
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeScheduler:
+  enabled: false
+
+kube-state-metrics:
+  # Neither ConfigMaps nor Secrets: listing them would let it read the Secrets
+  # of the whole cluster.
+  collectors:
+    - cronjobs
+    - daemonsets
+    - deployments
+    - horizontalpodautoscalers
+    - ingresses
+    - jobs
+    - namespaces
+    - nodes
+    - persistentvolumeclaims
+    - persistentvolumes
+    - poddisruptionbudgets
+    - pods
+    - replicasets
+    - resourcequotas
+    - services
+    - statefulsets
+    - storageclasses
+    - volumeattachments
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# Recording rules only: Grafana evaluates the alerts, and Mimir's ruler would
+# send its own to nobody.
+defaultRules:
+  rules:
+    alertmanager: false
+    configReloaders: false
+    etcd: false
+    general: false
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverHistogram: false
+    kubeApiserverSlos: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeStateMetrics: false
+    kubernetesApps: false
+    kubernetesResources: false
+    kubernetesStorage: false
+    kubernetesSystem: false
+    network: false
+    nodeExporterAlerting: false
+    prometheus: false
+    prometheusOperator: false
+    windows: false

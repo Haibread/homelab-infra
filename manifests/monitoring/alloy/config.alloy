@@ -139,22 +139,38 @@ prometheus.relabel "kubelet" {
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
-// Hardware sensors of the node
-prometheus.exporter.unix "sensors" {
-  set_collectors = ["hwmon"]
+// Node: processors, memory, disks and hardware sensors
+prometheus.exporter.unix "node" {
+  // Only what a container sees of its host without any mount. The filesystems
+  // and the network cards of the nodes come from cAdvisor.
+  set_collectors = ["cpu", "diskstats", "filefd", "hwmon", "loadavg", "meminfo", "pressure", "stat", "time", "uname", "vmstat"]
+  disk {
+    device_exclude = "^(dm-|loop|nbd|ram|rbd|sr|zram)\\d+$|^(sd[a-z]+|nvme\\d+n\\d+p)\\d+$"
+  }
 }
-prometheus.scrape "sensors" {
-  targets         = prometheus.exporter.unix.sensors.targets
+prometheus.scrape "node" {
+  targets         = prometheus.exporter.unix.node.targets
   scrape_interval = "1m"
   // No clustering: it would hand a node's target to another node's pod, which
-  // would then read its own sensors.
-  forward_to = [prometheus.relabel.sensors.receiver]
+  // would then read its own node.
+  forward_to = [prometheus.relabel.node.receiver]
 }
-prometheus.relabel "sensors" {
+prometheus.relabel "node" {
   rule {
     source_labels = ["__name__"]
-    regex = "up|node_hwmon_temp_celsius|node_hwmon_fan_rpm|node_hwmon_sensor_label|node_hwmon_chip_names"
+    regex = "node_(hwmon_(chip_names|fan_rpm|sensor_label|temp_celsius)|[^h].*)|up"
     action = "keep"
+  }
+  // The name that the rules and dashboards of kube-prometheus-stack expect.
+  rule {
+    target_label = "job"
+    replacement = "node-exporter"
+  }
+  // The host name the container sees is the pod's.
+  rule {
+    source_labels = ["__name__", "instance"]
+    regex = "node_uname_info;(.+)"
+    target_label = "nodename"
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
