@@ -72,6 +72,9 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **cert-manager** issues certificates: `homelab-ca-issuer` for `newgamer.lan`, `letsencrypt` for `basget.io`
 - **authentik** is the OIDC identity provider, on `auth.basget.io` (login only) and `auth.newgamer.lan` (administration) — see `ARCHITECTURE.md`
 
+### Secrets
+- **External Secrets Operator** (`external-secrets/`) creates Secrets from Scaleway Secret Manager, through the `scaleway` `ClusterSecretStore` — see `ARCHITECTURE.md`. To add one, follow `docs/external-secrets.md`.
+
 ### Observability Stack
 Grafana, Loki (logs), Mimir (long-term metrics), Alloy (agent). Prometheus itself is not deployed: `prometheus-crds` brings the CRDs, `kube-prometheus-stack` only kube-state-metrics and recording rules, and Alloy scrapes everything and ships it to Mimir — see `ARCHITECTURE.md`.
 
