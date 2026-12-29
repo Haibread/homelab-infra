@@ -74,7 +74,9 @@ organization. `<project-id>` is the `projectId` of
 
 3. Add an `ExternalSecret` to the manifests of the application, such as
    [the one of Grafana](../manifests/monitoring/grafana/externalsecret-grafana-discord.yaml).
-   It takes over a Secret of the same name made by hand.
+   It takes over a Secret of the same name made by hand. One whose type is not
+   `Opaque` says so in `target.template.type`, like
+   [the one that pulls the image of WodTrack](../manifests/wodtrack/wodtrack/externalsecret-ghcr-pull.yaml).
 
 ## Change a value
 

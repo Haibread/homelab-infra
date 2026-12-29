@@ -108,8 +108,8 @@ flowchart LR
   CrowdSec, in exchange for its community blocklist.
 - **The namespace is `privileged`** for Pod Security, because the agent mounts
   the node's `/var/log`. The agent itself runs without privileges.
-- **The `crowdsec-lapi` Secret** (`csLapiSecret`, `registrationToken`) is
-  created by hand in the namespace.
+- **The `crowdsec-lapi` Secret** (`csLapiSecret`, `registrationToken`) comes from
+  [Scaleway](#secrets).
 
 The record of this choice is
 [ADR 0003](docs/adr/0003-detect-attacks-with-crowdsec.md).
@@ -236,8 +236,8 @@ flowchart LR
 - **Deluge drops a torrent whose `.torrent` file is over 10 MB when it restarts**,
   although it accepts to add one. The files stay, and the torrent has to be added
   again.
-- **The `pia-credentials` Secret** (`username`, `password`) is created by hand
-  in the namespace.
+- **The `pia-credentials` Secret** (`username`, `password`) comes from
+  [Scaleway](#secrets). It has its own Application, since every instance reads it.
 
 ## Hardware sensors
 
@@ -357,6 +357,8 @@ flowchart LR
 - **An entry holds a whole Secret**: a JSON object with its keys, under the path
   `/<namespace>/<name>`. Scaleway bills each stored version, so one entry per key
   would cost more.
+- **A Secret that several namespaces need is one entry**, under the path of one of
+  them. Each namespace has its own `ExternalSecret`.
 - **The API key only reads**, and only the secrets of one Scaleway project. The
   values are written from outside the cluster.
 - **The `scaleway-credentials` Secret** (`access-key`, `secret-key`) is created by
@@ -614,10 +616,10 @@ flowchart LR
   gateway's pods have no fixed address. That is safe only with its
   `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
   other one could state the address a login is logged with.
-- **Three Secrets are created by hand** in the namespace: `oidc-bookjar`
-  (`client-secret`, the same value as in `authentik`), `ghcr-pull`, which pulls
-  the private image, and `google-books` (`api-key`), the only one the application
-  can start without: it is used to look for missing summaries.
+- **The `oidc-bookjar` Secret** (`client-secret`, the same value as in `authentik`)
+  is created by hand in the namespace. Two others come from [Scaleway](#secrets):
+  `ghcr-pull`, which pulls the private image, and `google-books` (`api-key`), the only
+  one the application can start without: it is used to look for missing summaries.
 
 ### Limitations of the SQLite backups
 

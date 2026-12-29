@@ -190,8 +190,8 @@ library of the account that made it, and does not say which.
 After the loss of the namespace, the old bucket cannot be used again: Rook refuses
 to give it to a new claim. The application starts empty on a new one.
 
-1. Create the namespace and its two Secrets. The first one copies the client
-   secret from authentik, the second the pull secret of WodTrack:
+1. Create the namespace and the only Secret made by hand, a copy of the client secret
+   of authentik:
 
    ```sh
    kubectl create namespace bookjar
@@ -199,10 +199,6 @@ to give it to a new claim. The application starts empty on a new one.
 
    ```sh
    kubectl get secret oidc-bookjar -n authentik -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n bookjar -f -
-   ```
-
-   ```sh
-   kubectl get secret ghcr-pull -n wodtrack -o json | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name}}' | kubectl create -n bookjar -f -
    ```
 
 2. Give the bucket a new name, the same one in both files: `bucketName` in
