@@ -270,6 +270,11 @@ packages and cores, and the drives whose temperature the kernel can read.
   two hours before it deletes them. It has no volume, and chunks missing from the
   list would stay in the bucket forever.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
+- **Alloy masks the credentials found in URLs**, in the logs of the pods and in
+  the traces: some clients, such as Plex, put their token there. It knows them by
+  the name of the parameter, so another name needs adding to
+  [config.alloy](manifests/monitoring/alloy/config.alloy). The log files of the
+  nodes keep the URL as received, since CrowdSec reads them.
 
 ## Access to the monitoring data
 
