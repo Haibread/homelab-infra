@@ -1,4 +1,7 @@
 machine:
+  install:
+    diskSelector:
+      wwid: naa.5002538e00b0d192
   files:
     - path: /etc/cri/conf.d/20-customization.part
       op: create
@@ -18,16 +21,6 @@ addresses:
   - address: 172.16.111.244/24
 routes:
   - gateway: 172.16.111.1
----
-apiVersion: v1alpha1
-kind: ResolverConfig
-nameservers:
-  - address: 192.168.0.1
-  - address: 10.0.10.1
-  - address: 1.1.1.1
-searchDomains:
-  domains:
-    - newgamer.lan
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig

@@ -64,8 +64,9 @@ Afterwards, `task talos:diff` shows what is left to apply.
 
 ## Install a node
 
-**This erases the disk of `machine.install.disk`.** The names of the disks change between
-boots, so compare it first with the disks of the node. Start it from an image of the
+**This erases the disk that `machine.install.diskSelector` names** in the
+[patch of the node](../talos/patches/). Check that it is there, and change it if the disk
+was replaced. Start the node from an image of the
 [Image Factory](https://factory.talos.dev/) with the schematic of
 [common.yaml](../talos/patches/common.yaml), which has the firmware of the network cards:
 
