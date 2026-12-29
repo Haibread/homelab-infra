@@ -18,7 +18,7 @@ loki:
 
   commonConfig:
     path_prefix: /var/loki
-    replication_factor: 2
+    replication_factor: 3
 
   compactor:
     retention_enabled: true
@@ -35,7 +35,6 @@ loki:
       insecure: true
     bucketNames:
       chunks: loki-chunks
-      ruler: loki-ruler
 
   schemaConfig:
     configs:
@@ -72,6 +71,8 @@ ingester:
           key: AWS_SECRET_ACCESS_KEY
   zoneAwareReplication:
     enabled: false
+  persistence:
+    enabled: true
 querier:
   replicas: 3
   resources:
@@ -119,23 +120,7 @@ indexGateway:
   maxUnavailable: 1
   extraEnv: *chunks_bucket_env
 ruler:
-  replicas: 2
-  resources:
-    requests:
-      cpu: 50m
-      memory: 384Mi
-  maxUnavailable: 1
-  extraEnv:
-    - name: AWS_ACCESS_KEY_ID
-      valueFrom:
-        secretKeyRef:
-          name: loki-ruler
-          key: AWS_ACCESS_KEY_ID
-    - name: AWS_SECRET_ACCESS_KEY
-      valueFrom:
-        secretKeyRef:
-          name: loki-ruler
-          key: AWS_SECRET_ACCESS_KEY
+  enabled: false
 gateway:
   replicas: 2
   resources:

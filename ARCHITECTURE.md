@@ -217,6 +217,15 @@ kernel can read.
   either an account on it or access to `/dev/ipmi0`, which gives control over the
   server's power and configuration.
 
+## Log storage
+
+- **Loki keeps three copies of recent logs**, one per ingester. A write needs two
+  of them, so losing one ingester stops nothing. With two copies, it would need
+  both.
+- **Each ingester has a volume** for the logs not in the object store yet, so
+  they survive a power cut.
+- **Loki runs no ruler**, because Grafana evaluates the alert rules.
+
 ## Alerting
 
 Grafana evaluates the alert rules against Mimir and posts them to a Discord
