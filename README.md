@@ -31,7 +31,7 @@ pull request:
 | `pre-commit`               | Formatting, YAML lint, `actionlint`, secret detection.        |
 | `kubeconform (argocd applications)` | Every `applications/**` file against the real `argoproj.io` `Application` schema. |
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
-| `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. |
+| `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
 | `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
@@ -55,4 +55,5 @@ The heavier rendering checks need `helm`, `yq`, `jq` and `kubeconform` on `PATH`
 export RENDER_DIR="$(mktemp -d)"
 bash .github/scripts/render-apps.sh
 bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
+bash .github/scripts/check-home-apps.sh
 ```

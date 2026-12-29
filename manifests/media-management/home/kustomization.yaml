@@ -5,11 +5,13 @@ namespace: media-management
 
 resources:
 - httproute.yaml
+- securitypolicy.yaml
 
 configMapGenerator:
 - name: home-page
   files:
   - index.html
+  - apps.json
   - argo-cd.svg
   - authentik.svg
   - bazarr.svg
@@ -17,6 +19,7 @@ configMapGenerator:
   - grafana.svg
   - jellyfin.svg
   - lidarr.svg
+  - plex.svg
   - prowlarr.svg
   - radarr.svg
   - seerr.svg

@@ -39,10 +39,13 @@
   }
   main, header { max-width: 70rem; margin-inline: auto; }
   header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
-  .brand { margin: 0 0 .5rem; color: var(--accent); font-weight: 600; }
-  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 650; line-height: 1.1; letter-spacing: -.025em; }
+  .bar { display: flex; flex: 1 0 100%; align-items: baseline; justify-content: space-between; margin-bottom: -.5rem; }
+  .brand { margin: 0; color: var(--accent); font-weight: 600; }
+  .bar a { color: var(--muted); font-size: .95rem; text-underline-offset: .2em; }
+  .bar a:hover { color: var(--text); }
+  h1 { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 650; line-height: 1.1; letter-spacing: -.025em; }
   input {
-    width: min(100%, 17rem);
+    width: 100%;
     padding: .7rem 1rem;
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -52,11 +55,11 @@
   }
   input::placeholder { color: var(--muted); }
   input:focus-visible { border-color: var(--accent); outline: none; }
-  @media (max-width: 40rem) { input { width: 100%; } }
+  @media (min-width: 40rem) { input { width: 17rem; } }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   h2 { margin: 2rem 0 .7rem; color: var(--muted); font-size: .95rem; font-weight: 550; }
   ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.4rem), 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
-  a {
+  li a {
     position: relative;
     display: flex;
     align-items: center;
@@ -71,7 +74,7 @@
     text-decoration: none;
     transition: transform .16s, border-color .16s, box-shadow .16s;
   }
-  a:hover, li.first a {
+  li a:hover, li.first a {
     border-color: color-mix(in srgb, var(--c) 65%, var(--line));
     box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--c) 55%, transparent);
     transform: translateY(-2px);
@@ -80,64 +83,55 @@
   .mark { display: grid; place-items: center; border-radius: 12px; background: var(--c); color: #fff; font-weight: 700; font-size: 1.15rem; }
   strong { display: block; font-size: 1.06rem; font-weight: 600; }
   small { color: var(--muted); font-size: .88rem; }
-  .none { color: var(--muted); }
+  .none { max-width: 34rem; margin-top: 2rem; color: var(--muted); }
   [hidden] { display: none !important; }
-  @media (prefers-reduced-motion: reduce) { a { transition: none; } a:hover, li.first a { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { li a { transition: none; } li a:hover, li.first a { transform: none; } }
 </style>
 <header>
-  <div>
+  <div class="bar">
     <p class="brand">basget.io</p>
-    <h1></h1>
+    <a href="/logout"></a>
   </div>
+  <h1></h1>
   <input type="search" autocomplete="off">
 </header>
 <main></main>
+<!-- nginx fills these two in: the applications, and the claims of the user's ID token -->
+<script type="application/json" id="config"><!--# include virtual="/apps.json" --></script>
+<script type="text/plain" id="claims"><!--# echo var="claims" --></script>
 <script>
-  // name, address, icon, colour, French and English descriptions
-  const sections = [
-    ["À regarder", "Watch", [
-      ["Jellyfin", "https://jellyfin.basget.io", "jellyfin", "#8a63d2", "Films et séries", "Films and series"],
-      ["Seerr", "https://seerr.basget.io", "seerr", "#6f63f0", "Demander un film", "Request a film"],
-      ["Tautulli", "https://tautulli.basget.io", "tautulli", "#e5a00d", "Statistiques", "Statistics"],
-    ]],
-    ["Bibliothèque", "Library", [
-      ["Radarr", "https://radarr.basget.io", "radarr", "#ffc230", "Films", "Films"],
-      ["Sonarr", "https://sonarr.basget.io", "sonarr", "#2bb5e0", "Séries", "Series"],
-      ["Lidarr", "https://lidarr.basget.io", "lidarr", "#1f9d62", "Musique", "Music"],
-      ["Bazarr", "https://bazarr.basget.io", "bazarr", "#8f98ad", "Sous-titres", "Subtitles"],
-      ["Prowlarr", "https://prowlarr.basget.io", "prowlarr", "#e66000", "Indexeurs", "Indexers"],
-    ]],
-    ["Téléchargements", "Downloads", [
-      ["dlg1", "https://dlg1.basget.io", "deluge", "#3b7fd9", "Séries", "Series"],
-      ["dlg2", "https://dlg2.basget.io", "deluge", "#3b7fd9", "Musique", "Music"],
-      ["dlg3", "https://dlg3.basget.io", "deluge", "#3b7fd9", "Divers", "Miscellaneous"],
-      ["dlg4", "https://dlg4.basget.io", "deluge", "#3b7fd9", "Films", "Films"],
-    ]],
-    ["Le reste", "Everything else", [
-      ["Grafana", "https://grafana.basget.io", "grafana", "#f46800", "Métriques et logs", "Metrics and logs"],
-      ["NAS", "https://files.basget.io", "", "#2f8f9d", "Fichiers", "Files"],
-      ["wodtrack", "https://wodtrack.basget.io", "", "#d9485f", "Entraînements", "Workouts"],
-      ["Argo CD", "https://argocd.newgamer.lan", "argo-cd", "#ef7b4d", "Réseau local", "Local network"],
-      ["authentik", "https://auth.newgamer.lan", "authentik", "#fd4b2d", "Réseau local", "Local network"],
-    ]],
-  ];
   const fr = navigator.language.startsWith("fr"), t = (a, b) => (fr ? a : b);
   const main = document.querySelector("main"), search = document.querySelector("input"), hour = new Date().getHours();
+  const read = id => document.getElementById(id).textContent;
+  const { sections, apps } = JSON.parse(read("config"));
+  const claims = Uint8Array.from(atob(read("claims").replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt());
+  const { groups = [], given_name } = JSON.parse(new TextDecoder().decode(claims) || "{}");
   document.documentElement.lang = t("fr", "en");
-  document.querySelector("h1").textContent = hour < 5 || hour >= 18 ? t("Bonsoir", "Good evening") : hour < 12 || fr ? t("Bonjour", "Good morning") : "Good afternoon";
+  document.querySelector(".bar a").textContent = t("Se déconnecter", "Log out");
+  const greeting = hour < 5 || hour >= 18 ? t("Bonsoir", "Good evening") : hour < 12 || fr ? t("Bonjour", "Good morning") : "Good afternoon";
+  document.querySelector("h1").textContent = given_name ? greeting + t(" ", ", ") + given_name : greeting;
   search.placeholder = search.ariaLabel = t("Aller à…", "Go to…");
   const el = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
-  for (const [frTitle, enTitle, apps] of sections) {
-    const list = el("ul", {}, ...apps.map(([name, href, icon, colour, frText, enText]) => {
-      const link = el("a", { href }, icon ? el("img", { src: `${icon}.svg`, alt: "" }) : el("span", { className: "mark", ariaHidden: "true" }, name[0]),
-        el("span", {}, el("strong", {}, name), el("small", {}, t(frText, enText))));
-      link.style.setProperty("--c", colour);
+  for (const [id, title] of Object.entries(sections)) {
+    const shown = apps.filter(app => app.section === id && app.groups.some(group => groups.includes(group)));
+    if (!shown.length) continue;
+    const list = el("ul", {}, ...shown.map(({ name, url, icon, color, description }) => {
+      const link = el("a", { href: url }, icon ? el("img", { src: icon, alt: "" }) : el("span", { className: "mark", ariaHidden: "true" }, name[0]),
+        el("span", {}, el("strong", {}, name), el("small", {}, t(description.fr, description.en))));
+      link.style.setProperty("--c", color);
       return el("li", {}, link);
     }));
-    main.append(el("section", {}, el("h2", {}, t(frTitle, enTitle)), list));
+    main.append(el("section", {}, el("h2", {}, t(title.fr, title.en)), list));
   }
   const none = el("p", { className: "none", hidden: true }, t("Aucune app à ce nom.", "No app by that name."));
   main.append(none);
+  if (!main.querySelector("li")) {
+    search.hidden = true;
+    none.hidden = false;
+    none.textContent = t(
+      "Aucune app n'est encore ouverte à votre compte. Demandez l'accès à la personne qui vous a invité, puis déconnectez-vous et reconnectez-vous.",
+      "No app is open to your account yet. Ask the person who invited you for access, then log out and back in.");
+  }
   // On a phone, the focus would open the keyboard over the page.
   if (matchMedia("(hover: hover)").matches) search.focus();
   search.addEventListener("input", () => {

@@ -115,6 +115,11 @@ worker:
         secretKeyRef:
           name: oidc-grafana
           key: client-secret
+    - name: OIDC_HOME_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-home
+          key: client-secret
     - name: OIDC_MEDIA_ADMINS_CLIENT_SECRET
       valueFrom:
         secretKeyRef:

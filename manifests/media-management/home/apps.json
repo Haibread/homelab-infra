@@ -1,0 +1,318 @@
+{
+  "sections": {
+    "watch": {
+      "fr": "À regarder",
+      "en": "Watch"
+    },
+    "polohouse": {
+      "fr": "Polohouse",
+      "en": "Polohouse"
+    },
+    "library": {
+      "fr": "Bibliothèque",
+      "en": "Library"
+    },
+    "downloads": {
+      "fr": "Téléchargements",
+      "en": "Downloads"
+    },
+    "other": {
+      "fr": "Le reste",
+      "en": "Everything else"
+    }
+  },
+  "apps": [
+    {
+      "name": "Jellyfin",
+      "url": "https://jellyfin.basget.io",
+      "icon": "jellyfin.svg",
+      "color": "#8a63d2",
+      "section": "watch",
+      "groups": [
+        "tautulli-users",
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Films et séries",
+        "en": "Films and series"
+      }
+    },
+    {
+      "name": "Seerr",
+      "url": "https://seerr.basget.io",
+      "icon": "seerr.svg",
+      "color": "#6f63f0",
+      "section": "watch",
+      "groups": [
+        "tautulli-users",
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Demander un film",
+        "en": "Request a film"
+      }
+    },
+    {
+      "name": "Tautulli",
+      "url": "https://tautulli.basget.io",
+      "icon": "tautulli.svg",
+      "color": "#e5a00d",
+      "section": "watch",
+      "groups": [
+        "tautulli-users"
+      ],
+      "description": {
+        "fr": "Statistiques",
+        "en": "Statistics"
+      }
+    },
+    {
+      "name": "Plex",
+      "url": "https://poloplex.basget.io/web/index.html",
+      "icon": "plex.svg",
+      "color": "#e5a00d",
+      "section": "polohouse",
+      "groups": [
+        "polohouse-users"
+      ],
+      "description": {
+        "fr": "Films et séries",
+        "en": "Films and series"
+      }
+    },
+    {
+      "name": "Polohouse",
+      "url": "https://polohouse.basget.io",
+      "icon": "deluge.svg",
+      "color": "#3b7fd9",
+      "section": "polohouse",
+      "groups": [
+        "polohouse-users"
+      ],
+      "description": {
+        "fr": "Téléchargements",
+        "en": "Downloads"
+      }
+    },
+    {
+      "name": "Polodrive",
+      "url": "https://polodrive.basget.io",
+      "color": "#2f8f9d",
+      "section": "polohouse",
+      "groups": [
+        "polohouse-users"
+      ],
+      "description": {
+        "fr": "Fichiers",
+        "en": "Files"
+      }
+    },
+    {
+      "name": "Radarr",
+      "url": "https://radarr.basget.io",
+      "icon": "radarr.svg",
+      "color": "#ffc230",
+      "section": "library",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Films",
+        "en": "Films"
+      }
+    },
+    {
+      "name": "Sonarr",
+      "url": "https://sonarr.basget.io",
+      "icon": "sonarr.svg",
+      "color": "#2bb5e0",
+      "section": "library",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Séries",
+        "en": "Series"
+      }
+    },
+    {
+      "name": "Lidarr",
+      "url": "https://lidarr.basget.io",
+      "icon": "lidarr.svg",
+      "color": "#1f9d62",
+      "section": "library",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Musique",
+        "en": "Music"
+      }
+    },
+    {
+      "name": "Bazarr",
+      "url": "https://bazarr.basget.io",
+      "icon": "bazarr.svg",
+      "color": "#8f98ad",
+      "section": "library",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Sous-titres",
+        "en": "Subtitles"
+      }
+    },
+    {
+      "name": "Prowlarr",
+      "url": "https://prowlarr.basget.io",
+      "icon": "prowlarr.svg",
+      "color": "#e66000",
+      "section": "library",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Indexeurs",
+        "en": "Indexers"
+      }
+    },
+    {
+      "name": "dlg1",
+      "url": "https://dlg1.basget.io",
+      "icon": "deluge.svg",
+      "color": "#3b7fd9",
+      "section": "downloads",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Séries",
+        "en": "Series"
+      }
+    },
+    {
+      "name": "dlg2",
+      "url": "https://dlg2.basget.io",
+      "icon": "deluge.svg",
+      "color": "#3b7fd9",
+      "section": "downloads",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Musique",
+        "en": "Music"
+      }
+    },
+    {
+      "name": "dlg3",
+      "url": "https://dlg3.basget.io",
+      "icon": "deluge.svg",
+      "color": "#3b7fd9",
+      "section": "downloads",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Divers",
+        "en": "Miscellaneous"
+      }
+    },
+    {
+      "name": "dlg4",
+      "url": "https://dlg4.basget.io",
+      "icon": "deluge.svg",
+      "color": "#3b7fd9",
+      "section": "downloads",
+      "groups": [
+        "media-admins"
+      ],
+      "description": {
+        "fr": "Films",
+        "en": "Films"
+      }
+    },
+    {
+      "name": "Grafana",
+      "url": "https://grafana.basget.io",
+      "icon": "grafana.svg",
+      "color": "#f46800",
+      "section": "other",
+      "groups": [
+        "infra-admins"
+      ],
+      "description": {
+        "fr": "Métriques et logs",
+        "en": "Metrics and logs"
+      }
+    },
+    {
+      "name": "NAS",
+      "url": "https://files.basget.io",
+      "color": "#2f8f9d",
+      "section": "other",
+      "groups": [
+        "files-users"
+      ],
+      "description": {
+        "fr": "Fichiers",
+        "en": "Files"
+      }
+    },
+    {
+      "name": "Bookjar",
+      "url": "https://bookjar.basget.io",
+      "color": "#a8693d",
+      "section": "other",
+      "groups": [
+        "bookjar-users"
+      ],
+      "description": {
+        "fr": "Livres",
+        "en": "Books"
+      }
+    },
+    {
+      "name": "wodtrack",
+      "url": "https://wodtrack.basget.io",
+      "color": "#d9485f",
+      "section": "other",
+      "groups": [
+        "infra-admins"
+      ],
+      "description": {
+        "fr": "Entraînements",
+        "en": "Workouts"
+      }
+    },
+    {
+      "name": "Argo CD",
+      "url": "https://argocd.newgamer.lan",
+      "icon": "argo-cd.svg",
+      "color": "#ef7b4d",
+      "section": "other",
+      "groups": [
+        "infra-admins"
+      ],
+      "description": {
+        "fr": "Réseau local",
+        "en": "Local network"
+      }
+    },
+    {
+      "name": "authentik",
+      "url": "https://auth.newgamer.lan",
+      "icon": "authentik.svg",
+      "color": "#fd4b2d",
+      "section": "other",
+      "groups": [
+        "infra-admins"
+      ],
+      "description": {
+        "fr": "Réseau local",
+        "en": "Local network"
+      }
+    }
+  ]
+}

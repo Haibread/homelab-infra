@@ -148,6 +148,10 @@ jobs:
             fail=$((fail+1))
           fi
           exit "$fail"
+      - name: Check the applications of the home page
+        run: |
+          bash .github/scripts/test-check-home-apps.sh
+          bash .github/scripts/check-home-apps.sh
 
   helm-render:
     name: helm template + kubeconform
