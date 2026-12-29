@@ -288,16 +288,16 @@ values back.
 | `authentik-secrets` | `secret-key`, `bootstrap-password-hash` | Everyone logs in again. The hash is only read on an empty database |
 | `google-login`, `github-login` | `client-id`, `client-secret` | A new client secret to create at that provider |
 | `oidc-<application>`, such as `oidc-home`: all those that [values.yaml](../values/authentik/authentik/base/values.yaml) names | `client-secret` | A new value, to copy where the application reads it |
-| `authentik-discord` | `webhook-url` | A copy to make again, or a new webhook to create in Discord |
 
 The certificate of the login also depends on `ovh-credentials`, in `cert-manager`:
 without it, the certificate is not renewed. Its loss takes a new token for the OVH
 API, whose rights and keys are in
 [values.yaml](../values/cert-manager/cert-manager-webhook-ovh/base/values.yaml).
 
-The worker does not start while one of them is missing, and nothing of authentik
-does without `authentik-secrets`. To change one instead of creating it, delete it
-first.
+The worker also reads `authentik-discord`, which comes from
+[Scaleway](external-secrets.md). It does not start while one of them is missing, and
+nothing of authentik does without `authentik-secrets`. To change one that is made by
+hand, delete it first.
 
 ### `authentik-secrets`
 
@@ -340,14 +340,6 @@ Argo CD only reads the one that carries its label:
 
 ```sh
 kubectl label secret oidc-argocd -n argocd app.kubernetes.io/part-of=argocd
-```
-
-### `authentik-discord`
-
-It is the webhook of the Grafana alerts:
-
-```sh
-kubectl get secret grafana-discord -n monitoring -o json | jq '{apiVersion, kind, type, data, metadata: {name: "authentik-discord"}}' | kubectl create -n authentik -f -
 ```
 
 ### After a change
