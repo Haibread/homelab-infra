@@ -2,5 +2,6 @@ authentik:
   web:
     base_url: https://auth.basget.io
   listen:
-    # The pod network: only the gateways may state a client address.
+    # The pod network, because the gateways' pods have no fixed address. The
+    # network policies keep every other pod out, so none can forge a client address.
     trusted_proxy_cidrs: 127.0.0.0/8,10.244.0.0/16

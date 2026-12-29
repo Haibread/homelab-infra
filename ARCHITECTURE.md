@@ -448,6 +448,12 @@ flowchart LR
   hour after a failure: a change made to those settings in the interface is neither
   reported nor reverted. Removing an entry from the file deletes nothing, which
   takes `state: absent`.
+- **Only the gateways can reach `authentik-server`.** It trusts `X-Forwarded-For`
+  from the whole pod CIDR, because the gateways' pods have no fixed address: any
+  other pod could state the address that a failed login counts against.
+  [networkpolicies.yaml](manifests/authentik/authentik/networkpolicies.yaml)
+  closes the namespace, except to the gateways, the CloudNativePG operator and
+  Alloy.
 - **The login page is styled by the brand's custom CSS**, in the same blueprints
   file. It targets authentik's own markup, so an update can break the look, not
   the login: without the CSS, the page is the default one.
