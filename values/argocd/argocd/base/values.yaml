@@ -71,3 +71,14 @@ configs:
     server.rootpath: ""
     server.basehref: "/"
     server.url: "https://argocd.newgamer.lan"
+
+controller:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+      metricRelabelings:
+        - action: drop
+          sourceLabels:
+            - __name__
+          regex: go_.*

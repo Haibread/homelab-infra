@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rook-ceph-mgr
+spec:
+  selector:
+    matchLabels:
+      app: rook-ceph-mgr
+      rook_cluster: rook-ceph
+  endpoints:
+    - port: http-metrics
+      honorLabels: true
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rook-ceph-exporter
+spec:
+  selector:
+    matchLabels:
+      app: rook-ceph-exporter
+      rook_cluster: rook-ceph
+  endpoints:
+    - port: ceph-exporter-http-metrics
+      honorLabels: true
+      metricRelabelings:
+        - action: drop
+          sourceLabels:
+            - __name__
+          regex: ceph_(AsyncMessenger_.*|blk_kernel_.*|bluefs_.*|bluestore_(clist|compress|csum|decompress|kv|omap|onode|pricache|read|remove|runtime|state|static|truncate|txc|write).*|mon_backup.*|objecter_.*|osd_scrub_.*|paxos_.*|prioritycache.*|recoverystate.*|rocksdb_.*)

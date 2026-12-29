@@ -1,3 +1,4 @@
 resources:
   - kafka.yaml
   - kafkatopic-tempo-traces.yaml
+  - podmonitor.yaml
