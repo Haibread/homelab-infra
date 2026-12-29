@@ -264,6 +264,25 @@ packages and cores, and the drives whose temperature the kernel can read.
   they survive a power cut.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
 
+## Access to the monitoring data
+
+Mimir, Loki and Tempo have no authentication: the `X-Scope-OrgID` header only
+names a tenant. A `CiliumNetworkPolicy` therefore closes the `monitoring`
+namespace to the rest of the cluster, except for:
+
+- the gateways, to Grafana
+- every application, to send traces to Alloy
+- KEDA, to the gateway of Mimir
+- the CloudNativePG operator, to the database of Grafana
+- the nodes, to the webhooks of Mimir's rollout operator, which the API servers
+  call
+
+A process in the network of a node, such as a kubelet, also reaches the pods of
+that same node.
+
+An application that needs another access needs a rule in
+[networkpolicies.yaml](manifests/monitoring/grafana/networkpolicies.yaml).
+
 ## Dashboards
 
 Dashboards are ConfigMaps labelled `grafana_dashboard` in the `monitoring`
