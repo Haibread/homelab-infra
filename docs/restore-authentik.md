@@ -12,6 +12,7 @@ within five minutes and stay recoverable for 30 days. How it works is in
 | The administrator lost their password or second factor | [Get back into the admin account](#get-back-into-the-admin-account) |
 | The database is lost or corrupt | [Restore the database](#restore-the-database) |
 | Something was deleted by mistake | [Restore the database](#restore-the-database), at a point in time |
+| A new version of authentik was deployed | [Check an upgrade](#check-an-upgrade) |
 | A new version broke authentik | [Undo an upgrade](#undo-an-upgrade) |
 | The namespace, the bucket or Ceph is lost | [Start over on an empty database](#start-over-on-an-empty-database), then restore the [off-site backup](restore-offsite.md#restore-a-database) |
 | A Secret has to change | [Secrets](#secrets) |
@@ -239,6 +240,22 @@ meanwhile.
 Leave `bootstrap` and `externalClusters` in the file: they are only read when the
 cluster is created. The backups under the old name are no longer cleaned up, and
 can be deleted from the bucket 30 days later.
+
+## Check an upgrade
+
+A blueprint that the new version refuses raises no alert, and Argo CD stays healthy.
+What it set before stays in place, but its later changes no longer apply. In the
+admin interface, under **Customization** > **Blueprints**:
+
+1. Wait until each blueprint is successful. authentik applies those that come with
+   the new version when the worker starts.
+2. Click **Apply** on each one whose path starts with `mounted/`, then check that it
+   is still successful. They come from this repository, and authentik does not try
+   them again by itself: it only applies a file that changed.
+
+The row of a failed one opens on its tasks, whose logs name the refused entry. Fix it
+in [blueprints.yaml](../manifests/authentik/authentik/blueprints.yaml), or
+[undo the upgrade](#undo-an-upgrade).
 
 ## Undo an upgrade
 
