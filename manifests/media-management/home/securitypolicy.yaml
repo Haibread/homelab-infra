@@ -8,6 +8,7 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: home
+  csrf: {}
   oidc:
     provider:
       issuer: https://auth.basget.io/application/o/home/
@@ -30,12 +31,14 @@ spec:
     # from what the client sends.
     forwardIDToken:
       header: X-Id-Token
-    # A background request cannot follow the login: it gets a 401 instead.
-    denyRedirect:
-      headers:
-        - name: Sec-Fetch-Dest
-          type: Exact
-          value: empty
     # A refresh does not read the user's groups again: with it, the page keeps
     # showing the ones of the first login.
     refreshToken: false
+    # A background request cannot follow the login: redirected, a tab whose session
+    # ended would retry forever and pile up cookies until the browser drops others.
+    denyRedirect:
+      headers:
+        - name: Sec-Fetch-Dest
+          value: empty
+    cookieConfig:
+      sameSite: Lax
