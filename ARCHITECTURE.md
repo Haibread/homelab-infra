@@ -211,6 +211,13 @@ interface cannot edit them.
   Both evaluate every rule, so each alert would otherwise arrive twice.
 - **An alert depends on the cluster it watches.** When Mimir or Grafana is down,
   nothing is sent.
+- **The login is checked from the outside in.** Alloy asks authentik a question
+  through its public name every minute, which crosses the router, the gateway, the
+  certificate, authentik and its database. A check that stops counts as an outage.
+- **authentik posts its own events to the same channel**: failed logins,
+  configuration errors, available updates, and changes to users and groups. Its
+  message never holds what a visitor typed, which may be a password. The events
+  that a visitor can repeat are sent once an hour.
 - **The `grafana-discord` Secret** (`webhook-url`) is created by hand in the
   `monitoring` namespace. New Grafana pods do not start without it.
 
@@ -269,8 +276,10 @@ flowchart LR
   before the password and again after it: a login page opened before the block
   gives no way around it. These rules are a blueprint, in
   [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml). authentik
-  applies it when the file changes, and only then: a change made to those
-  settings in the interface is neither reported nor reverted.
+  applies it when the file or a Secret it reads changes, and tries again every
+  hour after a failure: a change made to those settings in the interface is neither
+  reported nor reverted. Removing an entry from the file deletes nothing, which
+  takes `state: absent`.
 - **The login page is styled by the brand's custom CSS**, in the same blueprints
   file. It targets authentik's own markup, so an update can break the look, not
   the login: without the CSS, the page is the default one.
@@ -334,8 +343,12 @@ flowchart LR
   application itself, since several of them have no protection of their own.
   `SameSite` alone would not cover the other `basget.io` hosts.
 - **Envoy fetches the tokens from the authentik Service**, not from
-  `auth.basget.io`, so a login does not depend on how the cluster resolves or
+  `auth.basget.io`, so its login does not depend on how the cluster resolves or
   reaches its own public address.
+- **Grafana, Argo CD and SFTPGo do depend on it**: they read authentik's keys at
+  `auth.basget.io`, whose traffic leaves the cluster and comes back through the
+  router. Grafana only accepts an HTTPS address for them, and the other two the
+  address written in the tokens.
 - **A client secret is one Secret in the `authentik` namespace**, read by the
   worker for the blueprint and by Envoy Gateway through a `ReferenceGrant`. An
   application that is its own OIDC client has a copy in its namespace.
@@ -370,6 +383,11 @@ flowchart LR
   cannot pass the gateway's login.
 - Files cannot be uploaded to authentik, which has no volume. Icons are given
   by URL.
+- An authentik upgrade that changes the default login flow brings its default
+  title back, until the blueprints change.
+- The Secrets created by hand are in no backup.
+  [docs/restore-authentik.md](docs/restore-authentik.md#secrets-created-by-hand)
+  lists them, with the procedures for when authentik is down or lost.
 
 The record of this choice is
 [ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md), and of the Google
@@ -641,14 +659,18 @@ together.
 - The `ObjectStore`'s `destinationPath` and the claim's `bucketName` name the
   same bucket. The bucket name is fixed rather than generated because the
   `ObjectStore` cannot read it from the claim's `ConfigMap`.
-- `serverName` is left unset everywhere: the backups of a `Cluster` sit under
+- `serverName` is left unset: the backups of a `Cluster` sit under
   `s3://<cluster>-backups/<cluster>/`, which is what a recovery's
-  `externalClusters` entry expects by default.
+  `externalClusters` entry expects by default. Only a restored `Cluster` sets it,
+  because it refuses to archive where backups already are.
+- A backup is only readable by the PostgreSQL major that wrote it, so a major
+  upgrade is never automatic.
 - The plugin must be installed before any `ObjectStore` or `Cluster` that
   references it is synced: the CRD comes with it.
 
 ### Limitations
 
+- Only the backups of authentik raise an alert when they stop.
 - `wodtrack-pg` is rendered by its application chart, which exposes no
   `spec.plugins` value. Its claim and `ObjectStore` exist; WAL archiving and the
   `ScheduledBackup` need the chart to accept the plugin configuration.

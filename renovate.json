@@ -68,9 +68,34 @@
       ],
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "PostgreSQL image of a CloudNativePG Cluster: `imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie`",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^manifests/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "imageName:\\s*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
     }
   ],
   "packageRules": [
+    {
+      "description": "The login page is public: updates of authentik and its database do not wait. ghcr.io gives no release timestamp either, so with minimumReleaseAge they would stay pending forever.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/goauthentik/helm-charts/authentik", "ghcr.io/cloudnative-pg/postgresql"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "A new major needs a planned upgrade of the database, and cannot read the backups of the previous one.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
     {
       "description": "Only the libtorrent 1.2 variant: 2.0 releases up to 2.0.15 can spin a core forever (arvidn/libtorrent#9209).",
       "matchDatasources": ["docker"],

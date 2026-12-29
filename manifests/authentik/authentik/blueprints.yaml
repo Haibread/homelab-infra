@@ -663,6 +663,85 @@ data:
           order: 0
           target: !KeyOf bookjar-application
           group: !KeyOf bookjar-users
+  # What authentik posts to Discord. The first message of a burst is enough: the
+  # others are one click away, in the event log.
+  notifications.yaml: |
+    version: 1
+    metadata:
+      name: Notifications
+    entries:
+      # Replaces the default body, which copies every text field of the event. The
+      # username field of a failed login can hold a password typed in the wrong
+      # place.
+      - model: authentik_events.notificationwebhookmapping
+        id: discord-body
+        identifiers:
+          name: discord
+        attrs:
+          expression: |
+            event = notification.event
+            known = event.user.get("pk") and not event.user.get("is_anonymous")
+            account = event.user["username"] if known else "an unknown account"
+            model = event.context.get("model", {})
+            text = {
+                "login_failed": f"Failed login to {account}, from {event.client_ip}. The next ones are silent for an hour.",
+                "configuration_error": "Configuration error. The next ones are silent for an hour.",
+                "update_available": f"Version {event.context.get('new_version')} is available.",
+                "model_updated": f"The {model.get('model_name')} {model.get('name')} was changed by {account}.",
+            }[event.action]
+            return {
+                "username": "authentik",
+                "content": f"{text}\nhttps://auth.newgamer.lan/if/admin/events/log/{event.pk}",
+                "allowed_mentions": {"parse": []},
+            }
+      - model: authentik_events.notificationtransport
+        id: discord
+        identifiers:
+          name: discord
+        attrs:
+          mode: webhook
+          webhook_url: !Env DISCORD_WEBHOOK_URL
+          webhook_mapping_body: !KeyOf discord-body
+          send_once: true
+      # Anyone on the Internet can cause failed logins, and a configuration error
+      # comes back at every login: each is reported once an hour. One edit of a user
+      # or a group makes several events, hence the minute.
+      - model: authentik_policies_expression.expressionpolicy
+        id: discord-events
+        identifiers:
+          name: discord-events
+        attrs:
+          expression: |
+            from django.core.cache import cache
+
+            event = request.context["event"]
+            if event.action in ("login_failed", "configuration_error"):
+                return cache.add(f"discord-{event.action}", True, 3600)
+            if event.action == "update_available":
+                return True
+            model = event.context.get("model", {})
+            if event.action == "model_updated" and model.get("model_name") in ("user", "group"):
+                return cache.add(f"discord-{model['model_name']}-{model['pk']}", True, 60)
+            return False
+      # Creates the group, if this blueprint is the first one applied.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            path: system/bootstrap.yaml
+      - model: authentik_events.notificationrule
+        id: discord-rule
+        identifiers:
+          name: discord
+        attrs:
+          severity: alert
+          destination_group: !Find [authentik_core.group, [name, authentik Admins]]
+          transports:
+            - !KeyOf discord
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !KeyOf discord-rule
+          policy: !KeyOf discord-events
   # The look of the login page.
   brand.yaml: |
     version: 1

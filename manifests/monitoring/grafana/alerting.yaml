@@ -75,3 +75,122 @@ data:
               summary: '{{ $labels.pod }} uses {{ humanizePercentage $values.usage.Value }} of its memory limit'
               description: At the limit, it is OOM-killed. Restart its Deployment first, once "ceph osd ok-to-stop <id>" allows it.
               runbook_url: https://github.com/Haibread/homelab-infra/issues/481
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-login
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  login.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: login
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: login-unavailable
+            title: Login unavailable
+            condition: threshold
+            data:
+              - refId: probe
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: probe
+                  instant: true
+                  expr: max(probe_success{job="integrations/blackbox/authentik"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: probe
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 5m
+            # Without the probe, nobody would know that the login is down.
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: auth.basget.io does not answer, or is no longer checked
+              description: Open sessions go on, but nobody can log in. The check crosses DNS, the router, the public gateway, its certificate, authentik and its database.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/restore-authentik.md#find-what-is-down
+          - uid: public-certificate-expiry
+            title: Public certificate close to its expiry
+            condition: threshold
+            data:
+              - refId: remaining
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: remaining
+                  instant: true
+                  expr: min(probe_ssl_earliest_cert_expiry{job="integrations/blackbox/authentik"}) - time()
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: remaining
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          # 14 days. cert-manager renews 30 days ahead.
+                          - 1209600
+            for: 1h
+            # An expired certificate fails the probe, which then has no expiry to
+            # report.
+            noDataState: KeepLast
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: The certificate of *.basget.io expires in {{ humanizeDuration $values.remaining.Value }}
+              description: cert-manager should have renewed it already. "kubectl describe certificate,certificaterequest,order,challenge -n envoy-gateway" says why it did not.
+          - uid: authentik-backup-age
+            title: authentik database backup too old
+            condition: threshold
+            data:
+              - refId: age
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: age
+                  instant: true
+                  expr: time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="authentik"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: age
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          # 36 hours, for one backup a day.
+                          - 129600
+            for: 1h
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: The last backup of the authentik database is {{ if $values.age }}{{ humanizeDuration $values.age.Value }} old{{ else }}unknown, its metric is missing{{ end }}
+              description: '"kubectl get backup -n authentik" shows the failed ones, and "kubectl describe" their error.'

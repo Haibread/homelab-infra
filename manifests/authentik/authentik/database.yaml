@@ -5,6 +5,7 @@ metadata:
   namespace: authentik
 spec:
   instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
 
   plugins:
   - name: barman-cloud.cloudnative-pg.io
