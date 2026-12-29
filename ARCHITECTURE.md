@@ -618,7 +618,9 @@ flowchart LR
 
 All four live next to the `Cluster` in its application's `manifests/`
 directory, so a database and its backups are synced, reviewed and removed
-together.
+together. An application chart that brings its own `Cluster` has it disabled when
+it cannot configure the plugin: wodtrack reads its connection URL from the
+`wodtrack-pg-app` Secret that the operator generates.
 
 ### Design decisions
 
@@ -671,9 +673,6 @@ together.
 ### Limitations
 
 - Only the backups of authentik raise an alert when they stop.
-- `wodtrack-pg` is rendered by its application chart, which exposes no
-  `spec.plugins` value. Its claim and `ObjectStore` exist; WAL archiving and the
-  `ScheduledBackup` need the chart to accept the plugin configuration.
 - A backup lives in the same Ceph cluster as the database it protects. It
   covers a lost volume, a bad migration or a dropped table, not the loss of
   the Ceph cluster itself.
