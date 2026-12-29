@@ -69,6 +69,10 @@ rbac:
   namespaced: true
 
 sidecar:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 100Mi
   alerts:
     enabled: true
     resource: configmap
