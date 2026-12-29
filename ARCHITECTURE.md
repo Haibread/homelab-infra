@@ -321,6 +321,12 @@ interface cannot edit them.
   kubelet**, so a new application is watched without adding anything. The pods of
   PostgreSQL and Kafka and the virtual machines are the exception: they belong to
   no Deployment nor StatefulSet, so a missing one raises no alert by itself.
+- **The errors of the applications come from the access logs of the gateways**, per
+  route. The metrics that Envoy keeps per route leave out the first error, and what
+  it answers before it reaches the application.
+- **A rule that cannot be evaluated keeps its last state**, so that a short outage
+  of Mimir or Loki does not raise every alert at once. A rule of its own reports the
+  failures that last.
 - **An alert depends on the cluster it watches**, so an outside service watches the
   alerts. The `heartbeat` rule always fires while Mimir gets metrics, and Grafana
   calls healthchecks.io every two minutes for it. After ten minutes without a call,

@@ -232,36 +232,7 @@ data:
             annotations:
               summary: The certificate of *.basget.io expires in {{ humanizeDuration $values.remaining.Value }}
               description: cert-manager should have renewed it already. "kubectl describe certificate,certificaterequest,order,challenge -n envoy-gateway" says why it did not.
-          - uid: authentik-backup-age
-            title: authentik database backup too old
-            condition: threshold
-            data:
-              - refId: age
-                relativeTimeRange:
-                  from: 600
-                  to: 0
-                datasourceUid: mimir
-                model:
-                  refId: age
-                  instant: true
-                  expr: time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="authentik"})
-              - refId: threshold
-                datasourceUid: __expr__
-                model:
-                  refId: threshold
-                  type: threshold
-                  expression: age
-                  conditions:
-                    - evaluator:
-                        type: gt
-                        params:
-                          # 36 hours, for one backup a day.
-                          - 129600
-            for: 1h
-            noDataState: NoData
-            execErrState: KeepLast
-            labels:
-              severity: warning
-            annotations:
-              summary: The last backup of the authentik database is {{ if $values.age }}{{ humanizeDuration $values.age.Value }} old{{ else }}unknown, its metric is missing{{ end }}
-              description: '"kubectl get backup -n authentik" shows the failed ones, and "kubectl describe" their error.'
+    # Taking a rule out of a file does not delete it from Grafana.
+    deleteRules:
+      - orgId: 1
+        uid: authentik-backup-age

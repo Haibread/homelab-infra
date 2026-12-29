@@ -15,7 +15,8 @@ data:
         interval: 1m
         rules:
           # Always fires. healthchecks.io raises the alarm when it stops, which
-          # it also does when Discord refuses the alerts.
+          # it also does when Discord refuses the alerts: a Grafana left alone then
+          # fails once every five minutes, hence the 20 minutes.
           - uid: heartbeat
             title: Heartbeat
             condition: threshold
@@ -30,7 +31,7 @@ data:
                   instant: true
                   expr: |-
                     count(up == 1)
-                      unless on () (sum(increase(grafana_alerting_notifications_failed_total[15m])) > 3)
+                      unless on () (sum(increase(grafana_alerting_notifications_failed_total[20m])) > 3)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -50,19 +51,21 @@ data:
               heartbeat: 'true'
             annotations:
               summary: Mimir gets metrics, and Grafana evaluates and sends its alerts
+          # The same limit as the heartbeat. It stops above it, and its own failures
+          # with it, so a higher one would never be reached.
           - uid: notifications-failed
             title: Alerts not delivered
             condition: threshold
             data:
               - refId: failed
                 relativeTimeRange:
-                  from: 600
+                  from: 1200
                   to: 0
                 datasourceUid: mimir
                 model:
                   refId: failed
                   instant: true
-                  expr: sum by (integration) (increase(grafana_alerting_notifications_failed_total[15m]))
+                  expr: sum(increase(grafana_alerting_notifications_failed_total[20m]))
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -73,13 +76,50 @@ data:
                     - evaluator:
                         type: gt
                         params:
-                          - 5
+                          - 3
             for: 5m
-            # The metric only exists once a message was sent.
+            # The heartbeat starts again once its failures are forgotten, and fails again.
+            keepFiringFor: 30m
+            # The metric only exists once a message failed.
             noDataState: OK
             execErrState: KeepLast
             labels:
               severity: warning
             annotations:
-              summary: 'Grafana failed to send {{ humanize $values.failed.Value }} messages to {{ $labels.integration }} in 15 minutes'
-              description: Discord and healthchecks.io both count as "webhook". healthchecks.io raises its own alarm when it gets no news.
+              summary: 'Grafana failed to send {{ printf "%.0f" $values.failed.Value }} messages in 20 minutes'
+              description: To Discord or to healthchecks.io, which raises its own alarm when it gets no news. The logs of Grafana say which.
+          # A rule that fails keeps its last state, which looks healthy.
+          - uid: rules-failing
+            title: Alert rules that fail
+            condition: threshold
+            data:
+              - refId: failures
+                relativeTimeRange:
+                  from: 900
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: failures
+                  instant: true
+                  # Longer than the longest interval between two evaluations.
+                  expr: sum(increase(grafana_alerting_rule_evaluation_failures_total[15m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: failures
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            # Longer than the 15 minutes that a short outage counts for.
+            for: 30m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.failures }}Some alert rules have been failing for more than 30 minutes{{ else }}Alert rules that fail: no data{{ end }}'
+              description: 'They keep their last state, and Grafana shows them as healthy. Its logs name them, on the lines "Failed to evaluate rule".'
