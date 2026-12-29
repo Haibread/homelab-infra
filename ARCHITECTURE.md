@@ -274,7 +274,8 @@ flowchart LR
   is a single slot.
 - **An application is open to one authentik group**, set by its OIDC client. The
   clients and the groups are in the same blueprints file. Who belongs to a group
-  is set in the admin interface, because this repository is public.
+  is set in the admin interface, because this repository is public. Only
+  `home.basget.io` is open to every user.
 - **The applications of the `media-admins` group share one client and one
   policy.** Their routes carry the label `basget.io/login: media-admins`, which
   the `SecurityPolicy` of their namespace selects. The label is what puts them
@@ -291,9 +292,16 @@ flowchart LR
   OIDC, so the gateway does not log users in for it; `infra-admins` are its
   administrators. Its local `admin` account remains: Argo CD deploys authentik,
   and has to be usable when authentik is down.
-- **`home.basget.io` links to all of them.** It is one HTML page and its icons, in
-  [manifests/media-management/home](manifests/media-management/home), served by
-  nginx. It holds no data and calls no application, so nothing depends on it.
+- **`home.basget.io` links to the applications each user has access to.** It is
+  one HTML page, its icons and the list of links,
+  [apps.json](manifests/media-management/home/apps.json), served by nginx. The
+  list gives the authentik groups that see each application, or `everyone` for all
+  the accounts, and the CI refuses one that gives none or an unknown one. The page
+  calls no application, so nothing depends on it.
+- **The home page hides links for comfort, not for security**: each application
+  checks its own access, and the whole list is in the source of the page. The
+  groups come from the ID token that the gateway forwards. nginx writes its claims
+  in the page, without the signature. A change of group shows at the next login.
 - **These applications have no LAN address, and Radarr, Sonarr, Lidarr and
   Prowlarr no login of their own.** They speak no OIDC, but can leave the login
   to what stands in front of them. A second route, on the LAN, would be a way

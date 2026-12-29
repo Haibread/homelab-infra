@@ -22,6 +22,9 @@ spec:
       name: oidc-grafana
     - group: ""
       kind: Secret
+      name: oidc-home
+    - group: ""
+      kind: Secret
       name: oidc-media-admins
     - group: ""
       kind: Secret

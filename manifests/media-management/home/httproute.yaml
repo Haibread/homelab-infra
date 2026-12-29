@@ -3,8 +3,6 @@ kind: HTTPRoute
 metadata:
   name: home
   namespace: media-management
-  labels:
-    basget.io/login: media-admins
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io

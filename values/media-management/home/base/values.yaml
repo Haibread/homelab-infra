@@ -32,6 +32,27 @@ controllers:
           limits:
             memory: 128Mi
 
+configMaps:
+  nginx:
+    data:
+      default.conf: |
+        # The gateway forwards the user's ID token. The page gets its claims, still
+        # in base64url, and not the signature, without which it is no token.
+        map $http_x_id_token $claims {
+          "~^[\w-]+\.(?<payload>[\w-]+)\." $payload;
+        }
+
+        server {
+          listen 8080;
+          root /usr/share/nginx/html;
+
+          location = /index.html {
+            ssi on;
+            # The page is not the same for everyone.
+            add_header Cache-Control "private, no-store";
+          }
+        }
+
 service:
   app:
     controller: home
@@ -40,6 +61,12 @@ service:
         port: 8080
 
 persistence:
+  nginx:
+    type: configMap
+    identifier: nginx
+    globalMounts:
+      - path: /etc/nginx/conf.d
+        readOnly: true
   page:
     type: configMap
     name: home-page
