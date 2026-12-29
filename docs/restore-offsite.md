@@ -283,8 +283,8 @@ This replaces the whole content of the database.
    External Secrets Operator once it has [its API key](external-secrets.md#create-the-api-key).
 2. Create the namespaces and the Secrets made by hand, then sync the applications. They
    start empty.
-3. [Give the cluster its keys](#give-the-cluster-its-keys), with the restic password that
-   the backups were made with.
+3. [Give the cluster its keys](#give-the-cluster-its-keys). The restic password comes from
+   Secret Manager.
 4. Restore each database and Bookjar as above, **with `restoreAsOf` set to a time before
    the loss**. VolSync makes a backup as soon as it has its key, so the latest one is that
    of the empty application.
@@ -341,12 +341,16 @@ as the owner of the organization.
    scw object bucket-lifecycle get "$BUCKET" project-id="$PROJECT" region=fr-par
    ```
 
-4. Generate the restic password, and keep it in a password manager. Nothing can read the
-   backups without it:
+4. Generate the restic password, straight into Scaleway Secret Manager. Do it only once: a
+   new password does not read the existing backups, and nothing reads them without it.
 
    ```sh
-   openssl rand -base64 32
+   SECRET="$(scw secret secret create project-id="$PROJECT" path=/offsite-backups name=restic-password type=key_value protected=true region=fr-par -o json | jq -r '.id // empty')"
+   [ -n "$SECRET" ] && openssl rand -base64 32 | jq -R '{RESTIC_PASSWORD: .}' | scw secret version create "$SECRET" data=@/dev/stdin region=fr-par
    ```
+
+   Whoever gets into the Scaleway account has both the backups and the password that reads
+   them.
 
 5. [Give the cluster its keys](#give-the-cluster-its-keys).
 
@@ -403,11 +407,11 @@ Applications have to be synced first: it reads the list of backups from the clus
    fi
    ```
 
-3. Create the missing Secrets. It asks for the restic password, to copy from the password
-   manager, and shows neither the password nor the keys:
+3. Create the missing Secrets, with the restic password of Secret Manager. Neither the
+   password nor the keys are shown:
 
    ```sh
-   RESTIC_PASSWORD="$(systemd-ask-password -n 'restic password:')"
+   RESTIC_PASSWORD="$(scw secret version access-by-path secret-path=/offsite-backups secret-name=restic-password revision=latest_enabled project-id="$PROJECT" region=fr-par -o json | jq -r '.data | @base64d | fromjson | .RESTIC_PASSWORD // empty')"
    kubectl get replicationsource -A -o json | jq -r '.items[] | [.metadata.namespace, .metadata.name] | @tsv' | while read -r ns name; do
      kubectl get secret "offsite-$name" -n "$ns" > /dev/null 2>&1 < /dev/null && continue
      app="$(scw iam application list name="backups-$ns" -o json < /dev/null | jq -r --arg n "backups-$ns" '.[] | select(.name == $n) | .id')"
@@ -431,15 +435,13 @@ Applications have to be synced first: it reads the list of backups from the clus
 
 ## Check the restic password
 
-restic accepts any password for a new backup, even one cut short when it was pasted. The
-backups would work, and nobody could read them after the loss of the cluster. A restore
-does not show it either, since it uses the password of the cluster.
-
-Copy the password from the password manager again. This compares it with the one of each
-Secret, and shows neither:
+After the loss of the cluster, the backups are read with the password of Secret Manager. A
+restore does not prove that it is the right one, since it uses the password of the cluster.
+This compares it with the one of each Secret, and shows neither. It needs `PROJECT` from
+the [setup](#set-up-the-bucket):
 
 ```sh
-PASSWORD="$(systemd-ask-password -n 'restic password, from the password manager:')"
+PASSWORD="$(scw secret version access-by-path secret-path=/offsite-backups secret-name=restic-password revision=latest_enabled project-id="$PROJECT" region=fr-par -o json | jq -r '.data | @base64d | fromjson | .RESTIC_PASSWORD // empty')"
 kubectl get replicationsource -A -o json | jq -r '.items[] | [.metadata.namespace, .spec.restic.repository] | @tsv' | while read -r ns secret; do
   if [ -n "$PASSWORD" ] && [ "$PASSWORD" = "$(kubectl get secret "$secret" -n "$ns" -o jsonpath='{.data.RESTIC_PASSWORD}' < /dev/null | base64 -d)" ]; then
     echo "$ns/$secret: same password"
@@ -450,9 +452,9 @@ done
 unset PASSWORD
 ```
 
-If one is different, the password manager holds the wrong one, or the Secret does. For a
-backup that has just been set up, delete the Secret, delete the folder
-`<namespace>/<name>` of the bucket in the Scaleway console, and create the Secret again.
+If one is different, its backups cannot be read without the cluster. When they are still
+few, start them again: delete the Secret, delete the folder `<namespace>/<name>` of the
+bucket in the Scaleway console, and [create the Secret again](#give-the-cluster-its-keys).
 
 ## Check that a key cannot destroy anything
 
@@ -510,8 +512,7 @@ kubectl get cronjob,job -n "$NS"
    kubectl delete secret offsite-bookjar -n bookjar
    ```
 
-3. [Give the cluster its keys](#give-the-cluster-its-keys) again, with the same restic
-   password.
+3. [Give the cluster its keys](#give-the-cluster-its-keys) again.
 
 ## Bring deleted backups back
 

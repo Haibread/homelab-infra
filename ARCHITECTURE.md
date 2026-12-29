@@ -854,8 +854,8 @@ flowchart LR
 
 ### Limitations of the off-site backups
 
-- The restic password has to be kept outside the cluster. Without it, the backups
-  cannot be read.
+- The restic password is in Scaleway Secret Manager, in the same account as the bucket.
+  Without it, the backups cannot be read.
 - The Secrets created by hand and the disks of the virtual machines are not backed
   up.
 - An alert on a late backup comes one to two days after the last good one: VolSync only
