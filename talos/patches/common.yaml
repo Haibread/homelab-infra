@@ -1,7 +1,7 @@
 machine:
   install:
     # The schematic holds the bnx2-bnx2x extension, the firmware of the network cards.
-    image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.12.5
+    image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.12.12
     wipe: true
   nodeLabels:
     bgp-policy: active
@@ -29,7 +29,8 @@ stp:
 vlan:
   filtering: true
 ---
-# Servers outside the cluster, which has to start without its own DNS.
+# The first two are virtual machines of the cluster: only the last one answers when it is
+# down, for the images that it needs to start.
 apiVersion: v1alpha1
 kind: ResolverConfig
 nameservers:
