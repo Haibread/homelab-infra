@@ -16,6 +16,15 @@ controllers:
             enabled: true
           readiness:
             enabled: true
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 8989
+              periodSeconds: 5
+              # A database migration can outlast the 30 s liveness window.
+              failureThreshold: 120
         resources:
           requests:
             cpu: 100m
