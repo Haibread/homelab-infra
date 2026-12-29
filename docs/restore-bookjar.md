@@ -11,7 +11,7 @@ seconds, and stays recoverable for 30 days. How it works is in
 | The volume cannot be used any more | [Replace the volume](#replace-the-volume) |
 | Something was deleted by mistake | [Go back to a point in time](#go-back-to-a-point-in-time) |
 | A new version damaged the library | [Undo a migration](#undo-a-migration) |
-| The namespace or the bucket is lost | [Start over from an exported file](#start-over-from-an-exported-file) |
+| The namespace or the bucket is lost | [Start over from an exported file](#start-over-from-an-exported-file), or from the [off-site backup](restore-offsite.md#restore-bookjar) |
 | Someone must lose their access | [Close the sessions of an account](#close-the-sessions-of-an-account) |
 | Nobody new can log in: "Ton compte n'est pas encore prêt" | [Give a library to an account](#give-a-library-to-an-account) |
 | Everyone has to start again with an empty library | [Start over with empty libraries](#start-over-with-empty-libraries) |

@@ -1,0 +1,31 @@
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: wodtrack-pg
+spec:
+  sourcePVC: wodtrack-pg-dump
+  trigger:
+    schedule: "45 3 * * *"
+  restic:
+    repository: offsite-wodtrack-pg
+    # Nothing else uses this volume by then, so it needs no clone.
+    copyMethod: Direct
+    pruneIntervalDays: 7
+    retain:
+      daily: 30
+      # Only the last backup of a day is a daily one. On a rebuilt cluster, that is
+      # the one of an empty application.
+      within: 3d
+    moverSecurityContext:
+      fsGroup: 26
+      runAsGroup: 26
+      runAsNonRoot: true
+      runAsUser: 26
+      seccompProfile:
+        type: RuntimeDefault
+    moverResources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi

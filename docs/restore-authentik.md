@@ -13,7 +13,7 @@ within five minutes and stay recoverable for 30 days. How it works is in
 | The database is lost or corrupt | [Restore the database](#restore-the-database) |
 | Something was deleted by mistake | [Restore the database](#restore-the-database), at a point in time |
 | A new version broke authentik | [Undo an upgrade](#undo-an-upgrade) |
-| The namespace, the bucket or Ceph is lost | [Start over on an empty database](#start-over-on-an-empty-database) |
+| The namespace, the bucket or Ceph is lost | [Start over on an empty database](#start-over-on-an-empty-database), then restore the [off-site backup](restore-offsite.md#restore-a-database) |
 | A Secret is lost, or has to change | [Secrets created by hand](#secrets-created-by-hand) |
 
 ## Find what is down
@@ -250,9 +250,11 @@ the [restore](#restore-the-database) to a time before the upgrade.
 ## Start over on an empty database
 
 The bucket is in the same Ceph cluster as the database. When both are lost, or
-when the namespace was deleted, there is nothing to restore: Rook refuses to give
+when the namespace was deleted, it cannot be used any more: Rook refuses to give
 the old bucket to a new claim. The configuration comes back from this repository.
-The users, their groups and their second factors are entered again.
+The users, their groups and their second factors come back from the
+[off-site backup](restore-offsite.md#restore-a-database), after step 3. Without it, the
+next steps enter them again.
 
 1. Create the namespace, then the [Secrets](#secrets-created-by-hand):
 
@@ -278,8 +280,8 @@ The users, their groups and their second factors are entered again.
 ## Secrets created by hand
 
 They exist in the cluster only, and no backup covers them. Losing the cluster
-loses all of them, together with the database and its backups: each one is then
-made again as below, and nothing gives the old values back.
+loses all of them: each one is then made again as below, and nothing gives the old
+values back.
 
 | Secret, in `authentik` | Keys | What its loss costs |
 | --- | --- | --- |

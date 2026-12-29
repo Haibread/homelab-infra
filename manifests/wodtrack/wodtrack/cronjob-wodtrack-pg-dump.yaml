@@ -1,0 +1,81 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wodtrack-pg-dump
+spec:
+  schedule: "40 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      # A pod that hangs would block every later dump.
+      activeDeadlineSeconds: 600
+      backoffLimit: 2
+      template:
+        spec:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 26
+            runAsGroup: 26
+            runAsNonRoot: true
+            runAsUser: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              # Never an older major than the one of the Cluster: pg_dump refuses it.
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
+              command:
+                - /bin/sh
+                - -ec
+              # Not compressed: restic does it, and only sends what changed.
+              args:
+                - |
+                  pg_dump --format=custom --compress=none --file=/dump/app.dump.new
+                  mv /dump/app.dump.new /dump/app.dump
+                  echo "dump complete: $(stat -c %s /dump/app.dump) bytes"
+              env:
+                - name: PGSSLMODE
+                  value: require
+                - name: PGHOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: wodtrack-pg-app
+                      key: host
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: wodtrack-pg-app
+                      key: dbname
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: wodtrack-pg-app
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: wodtrack-pg-app
+                      key: password
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump
+          volumes:
+            - name: dump
+              persistentVolumeClaim:
+                claimName: wodtrack-pg-dump

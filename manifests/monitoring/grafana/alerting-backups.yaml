@@ -1,0 +1,132 @@
+# What to do about each alert: docs/restore-offsite.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-backups
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  backups.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: offsite-backups
+        folder: Infrastructure
+        # Each evaluation reads up to 8 days of logs.
+        interval: 10m
+        rules:
+          - uid: offsite-dump-missing
+            title: Database dump missing
+            condition: threshold
+            data:
+              - refId: dumps
+                relativeTimeRange:
+                  from: 93600
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: dumps
+                  queryType: instant
+                  expr: |-
+                    # A database without any line gets a zero, so that one is enough to fire.
+                    sum by (namespace) (count_over_time({container="pg-dump"} |= "dump complete:" [26h]))
+                      or label_replace(vector(0), "namespace", "authentik", "", "")
+                      or label_replace(vector(0), "namespace", "monitoring", "", "")
+                      or label_replace(vector(0), "namespace", "wodtrack", "", "")
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: dumps
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            # Leaves time to set up a new backup.
+            for: 2h
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'No dump of the database in the {{ $labels.namespace }} namespace for more than a day'
+              description: The off-site backup goes on with the last dump, and looks healthy.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/restore-offsite.md#unblock-a-backup
+          - uid: offsite-backup-late
+            title: Off-site backup late
+            condition: threshold
+            data:
+              - refId: late
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: late
+                  instant: true
+                  expr: |-
+                    max by (obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: late
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 2h
+            # Without the metric, VolSync is down or no longer watched.
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $labels.obj_name }}The off-site backup {{ $labels.obj_namespace }}/{{ $labels.obj_name }} is late{{ else }}VolSync no longer reports on the off-site backups{{ end }}'
+              description: VolSync has completed no backup for one to two days.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/restore-offsite.md#unblock-a-backup
+          - uid: offsite-repository-recreated
+            title: Off-site backups replaced by an empty repository
+            condition: threshold
+            data:
+              - refId: created
+                relativeTimeRange:
+                  from: 86400
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: created
+                  queryType: instant
+                  expr: |-
+                    # The first backup also creates its repository: only one that already had
+                    # backups the day before counts.
+                    sum by (backup) (count_over_time({container="restic", pod=~"volsync-src-.+"} |= "Initialize Dir"
+                      | line_format "{{.pod}}" | regexp "volsync-src-(?P<backup>.+)-[a-z0-9]{5}" [24h]))
+                    and
+                    sum by (backup) (count_over_time({container="restic", pod=~"volsync-src-.+"} |= "Restic completed in"
+                      | line_format "{{.pod}}" | regexp "volsync-src-(?P<backup>.+)-[a-z0-9]{5}" [7d] offset 24h))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: created
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 0s
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: 'The off-site backups of {{ $labels.backup }} had disappeared, and VolSync started again from nothing'
+              description: Someone may have deleted them with a stolen key. They can be brought back for 30 days.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/restore-offsite.md#bring-deleted-backups-back

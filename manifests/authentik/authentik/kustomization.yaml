@@ -12,3 +12,6 @@ resources:
 - objectstore-authentik-pg.yaml
 - podmonitor-authentik-pg.yaml
 - scheduledbackup-authentik-pg.yaml
+- pvc-authentik-pg-dump.yaml
+- cronjob-authentik-pg-dump.yaml
+- replicationsource-authentik-pg.yaml
