@@ -153,6 +153,24 @@ prometheus.relabel "sensors" {
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
+// Login check, for the alerts on it.
+// Through the public name, so it crosses all that a login needs: DNS, the router,
+// the gateway, its certificate, authentik and its database.
+prometheus.exporter.blackbox "login" {
+  config = "{ modules: { http_2xx: { prober: http, timeout: 10s } } }"
+  target {
+    name    = "authentik"
+    address = "https://auth.basget.io/application/o/argocd/.well-known/openid-configuration"
+    module  = "http_2xx"
+  }
+}
+prometheus.scrape "login" {
+  targets = prometheus.exporter.blackbox.login.targets
+  clustering {
+    enabled = true
+  }
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}
 mimir.rules.kubernetes "local" {
   address = "http://mimir-gateway.monitoring"
   tenant_id = "platform-admin"
