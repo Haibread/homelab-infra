@@ -64,7 +64,7 @@ A pod in `CreateContainerConfigError` misses one of the
   This prints the password of `admin`:
 
   ```sh
-  kubectl get secret grafana -n monitoring -o jsonpath='{.data.admin-password}' | base64 -d
+  kubectl get secret grafana-admin -n monitoring -o jsonpath='{.data.admin-password}' | base64 -d
   ```
 
 - **The applications behind the gateway's login** open the same way, with the

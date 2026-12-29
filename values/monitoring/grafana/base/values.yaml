@@ -20,6 +20,9 @@ resources:
 persistence:
   enabled: false # Will use pg
 
+admin:
+  existingSecret: grafana-admin
+
 grafana.ini:
   database:
     type: postgres
