@@ -8,25 +8,6 @@ config:
         default: info
     provider:
       type: Kubernetes
-      kubernetes:
-        rateLimitDeployment:
-          patch:
-            type: StrategicMerge
-            value:
-              spec:
-                template:
-                  spec:
-                    containers:
-                      - imagePullPolicy: IfNotPresent
-                        name: envoy-ratelimit
-                        image: docker.io/envoyproxy/ratelimit:v1.4.0
-    rateLimit:
-      backend:
-        type: Redis
-        redis:
-          # Update this URL to match your Redis service location
-          # This assumes Redis is deployed using the redis.yaml in this directory
-          url: redis.envoy-gateway.svc.cluster.local:6379
     extensionApis:
       # Not strictly required, but recommended for backward/future compatibility.
       enableEnvoyPatchPolicy: true
