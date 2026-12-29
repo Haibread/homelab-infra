@@ -28,5 +28,4 @@ spec:
     - CreateNamespace=true
     - RespectIgnoreDifferences=true
     - ServerSideApply=true
-    - ServerSideDiff=true
     - Validate=false
