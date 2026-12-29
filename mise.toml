@@ -1,0 +1,22 @@
+min_version = "2026.12.19"
+
+[tools]
+jq = "1.8.2"
+pre-commit = "4.7.0"
+python = "3.15.3"
+scaleway = "2.69.0"
+shellcheck = "0.12.0"
+# The version of the nodes: Talos wants the same on both sides.
+talosctl = "1.12.5"
+task = "3.55.0"
+yq = "4.55.1"
+
+[settings]
+lockfile = true
+disable_backends = ["asdf", "vfox"]
+# Without it, `mise lock` picks the build for the processor it runs on, and Python then
+# crashes with SIGILL on an older one, such as the runners of GitHub.
+python.precompiled_arch = "x86_64"
+
+[hooks]
+enter = "task setup"

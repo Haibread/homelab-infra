@@ -82,6 +82,12 @@
   ],
   "packageRules": [
     {
+      "description": "Follows the version of the nodes, which are upgraded by hand, one minor at a time.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["talosctl"],
+      "enabled": false
+    },
+    {
       "description": "nginx's stable branch has the even minors, mainline the odd ones. Upstream publishes under `nginx/`; `nginxinc/` stops at 1.30.6 and 1.31.7.",
       "matchDatasources": ["docker"],
       "matchPackageNames": [

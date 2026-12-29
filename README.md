@@ -12,6 +12,7 @@ reconciles the cluster from it.
 | `applications/` | ArgoCD `Application` manifests, one per app, or an `ApplicationSet` for several instances of one. `aoa.yaml` is the app-of-apps that discovers all the others. |
 | `values/`       | Helm values, split into `base/` and `homelab/` per app.       |
 | `manifests/`    | Kustomize overlays and raw resources applied on top of the Helm releases. |
+| `talos/`        | Configuration of the Talos nodes, as patches: see [docs/talos.md](docs/talos.md). |
 | `docs/`         | Rebuild and restore procedures, management of the secrets, and architecture decision records in `docs/adr/`. |
 | `renovate.json` | Dependency update automation.                                 |
 
@@ -34,6 +35,7 @@ pull request:
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
 | `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files and the API versions that charts look for in the cluster, and the output validates. Its value files and `path` directories exist. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
 | `alloy validate`                    | The deployed version of Alloy accepts its configuration. |
+| `talos validate`                    | The patches give a valid configuration for every node, and `talosctl` has the version of the nodes. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 
@@ -44,10 +46,11 @@ is an error rather than a shrug. So is a kind without a schema, unless
 
 ### Running the checks locally
 
-Install [pre-commit](https://pre-commit.com/), then:
+Install [mise](https://mise.jdx.dev/getting-started.html), then:
 
 ```bash
-pre-commit install && pre-commit run --all-files
+mise trust && mise install
+mise exec -- task setup lint
 ```
 
 The heavier rendering checks need `helm`, `yq`, `jq` and `kubeconform` on `PATH`

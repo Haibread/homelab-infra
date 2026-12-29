@@ -17,6 +17,7 @@ values/           # Helm values files
   {namespace}/{app}/
     base/values.yaml      # Default/shared values
     homelab/values.yaml   # Environment-specific overrides
+talos/            # Patches of the Talos nodes, applied by hand — see docs/talos.md
 renovate.json     # Automated dependency update config
 ```
 

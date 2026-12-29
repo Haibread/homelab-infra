@@ -1,0 +1,31 @@
+machine:
+  install:
+    # The schematic holds the bnx2-bnx2x extension, the firmware of the network cards.
+    image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.12.5
+    disk: /dev/sdb
+    wipe: true
+  nodeLabels:
+    bgp-policy: active
+---
+# The generated one derives the name from the hardware. Each node brings its own.
+apiVersion: v1alpha1
+kind: HostnameConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: BondConfig
+name: bond.int
+links:
+  - eno1
+  - eno2
+bondMode: active-backup
+---
+apiVersion: v1alpha1
+kind: BridgeConfig
+name: br-int
+links:
+  - bond.int
+stp:
+  enabled: false
+vlan:
+  filtering: true

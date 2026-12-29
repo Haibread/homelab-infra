@@ -1,0 +1,23 @@
+apiVersion: v1alpha1
+kind: VLANConfig
+name: bond.int.111
+vlanID: 111
+parent: bond.int
+addresses:
+  - address: 172.16.111.241/24
+routes:
+  - gateway: 172.16.111.1
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.0.1
+  - address: 10.0.10.1
+  - address: 1.1.1.1
+searchDomains:
+  domains:
+    - newgamer.lan
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: blade-241

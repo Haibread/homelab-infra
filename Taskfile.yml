@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+set:
+  - errexit
+  - nounset
+  - pipefail
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install the git hooks
+    cmds:
+      - pre-commit install
+
+  lint:
+    desc: Run every pre-commit hook on the whole repository
+    cmds:
+      - pre-commit run --all-files
+
+  talos:validate:
+    desc: Check the Talos patches, without the secrets nor the nodes
+    cmds:
+      - scripts/talos.sh validate
+
+  talos:diff:
+    desc: Show what applying the Talos configuration would change, on every node or those given
+    cmds:
+      - scripts/talos.sh diff {{.CLI_ARGS}}
+
+  talos:apply:
+    desc: Apply the Talos configuration to one node, after a confirmation
+    interactive: true
+    cmds:
+      - scripts/talos.sh apply {{.CLI_ARGS}}
+
+  talos:talosconfig:
+    desc: Write a new Talos client configuration to the given file
+    cmds:
+      - scripts/talos.sh talosconfig {{.CLI_ARGS}}
