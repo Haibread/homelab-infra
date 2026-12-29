@@ -12,7 +12,6 @@ app:
     # every caller in one shared bucket.
     trustedProxies:
       - 10.0.10.0/24
-  signupAllowlist: theobarbou@gmail.com,pascal.locaputo@gmail.com
 
 route:
   hostnames:
