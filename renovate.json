@@ -82,6 +82,15 @@
   ],
   "packageRules": [
     {
+      "description": "nginx's stable branch has the even minors, mainline the odd ones. Upstream publishes under `nginx/`; `nginxinc/` stops at 1.30.6 and 1.31.7.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "docker.io/nginx/nginx-unprivileged",
+        "docker.io/nginxinc/nginx-unprivileged"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d*[02468](\\.|-|$)/"
+    },
+    {
       "description": "A new major needs a planned upgrade of the database, and cannot read the backups of the previous one.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
