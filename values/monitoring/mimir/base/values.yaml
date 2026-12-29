@@ -84,8 +84,8 @@ compactor:
     limits:
       memory: 2.1Gi
     requests:
-      cpu: 1
-      memory: 1.5Gi
+      cpu: 250m
+      memory: 512Mi
   env: *global_env
   extraArgs: *global_extraArgs
 
@@ -93,10 +93,10 @@ distributor:
   replicas: 2
   resources:
     limits:
-      memory: 5.7Gi
+      memory: 2Gi
     requests:
-      cpu: 2
-      memory: 4Gi
+      cpu: 250m
+      memory: 512Mi
   env: *global_env
   extraArgs: *global_extraArgs
 
@@ -106,10 +106,10 @@ ingester:
   replicas: 4
   resources:
     limits:
-      memory: 12Gi
+      memory: 6Gi
     requests:
-      cpu: 3.5
-      memory: 8Gi
+      cpu: 500m
+      memory: 2Gi
   topologySpreadConstraints: {}
   affinity:
     podAntiAffinity:
@@ -130,18 +130,44 @@ ingester:
 chunks-cache:
   enabled: true
   replicas: 3
+  allocatedMemory: 2048
+  resources:
+    limits:
+      memory: 2458Mi
+    requests:
+      cpu: 100m
+      memory: 2458Mi
 
 index-cache:
   enabled: true
   replicas: 3
+  allocatedMemory: 1024
+  resources:
+    limits:
+      memory: 1229Mi
+    requests:
+      cpu: 100m
+      memory: 1229Mi
 
 metadata-cache:
   enabled: true
   replicas: 3
+  resources:
+    limits:
+      memory: 614Mi
+    requests:
+      cpu: 100m
+      memory: 614Mi
 
 results-cache:
   enabled: true
   replicas: 3
+  resources:
+    limits:
+      memory: 614Mi
+    requests:
+      cpu: 100m
+      memory: 614Mi
 
 minio:
   enabled: false
@@ -159,10 +185,10 @@ querier:
   replicas: 1
   resources:
     limits:
-      memory: 5.6Gi
-    requests:
-      cpu: 2
       memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
   env: *global_env
   extraArgs: *global_extraArgs
 
@@ -170,10 +196,10 @@ query_frontend:
   replicas: 1
   resources:
     limits:
-      memory: 2.8Gi
-    requests:
-      cpu: 2
       memory: 2Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
   env: *global_env
   extraArgs: *global_extraArgs
 
@@ -181,10 +207,10 @@ ruler:
   replicas: 1
   resources:
     limits:
-      memory: 2.8Gi
-    requests:
-      cpu: 1
       memory: 2Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
   env: *global_env
   extraArgs: *global_extraArgs
 
@@ -196,8 +222,8 @@ store_gateway:
     limits:
       memory: 2.1Gi
     requests:
-      cpu: 1
-      memory: 1.5Gi
+      cpu: 250m
+      memory: 768Mi
   topologySpreadConstraints: {}
   affinity:
     podAntiAffinity:
@@ -220,10 +246,14 @@ gateway:
     limits:
       memory: 731Mi
     requests:
-      cpu: 1
-      memory: 512Mi
+      cpu: 50m
+      memory: 64Mi
 
 #metaMonitoring:
 
 continuous_test:
   enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi

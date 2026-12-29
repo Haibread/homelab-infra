@@ -7,7 +7,7 @@ alloy:
   resources:
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 768Mi
   # Expose OTLP ports for the tracing pipeline defined in config.alloy.
   extraPorts:
     - name: otlp-grpc

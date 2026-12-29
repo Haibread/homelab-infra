@@ -13,6 +13,16 @@ spec:
     # majority and satisfy replication factor 3 without running a second pool.
     - controller
     - broker
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1536Mi
+    limits:
+      memory: 4Gi
+  # Without a maximum, each JVM may take a quarter of its node's memory.
+  jvmOptions:
+    "-Xms": 512m
+    "-Xmx": 2g
   storage:
     type: jbod
     volumes:
@@ -52,4 +62,8 @@ spec:
       replica.fetch.max.bytes: 16000000
   entityOperator:
     # Required for KafkaTopic resources to be reconciled.
-    topicOperator: {}
+    topicOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
