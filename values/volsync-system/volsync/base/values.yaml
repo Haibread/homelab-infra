@@ -1,0 +1,4 @@
+metrics:
+  # Alloy sends no token to a ServiceMonitor that does not ask for one, and the one
+  # of the chart does not. The metrics only name the backups.
+  disableAuth: true

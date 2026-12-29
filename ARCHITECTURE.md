@@ -262,17 +262,17 @@ packages and cores, and the drives whose temperature the kernel can read.
 
 ## Alerting
 
-Grafana evaluates the alert rules against Mimir and posts them to a Discord
+Grafana evaluates the alert rules against Mimir and Loki, and posts them to a Discord
 channel. The rules, the contact point and the notification policy are
 ConfigMaps labelled `grafana_alert`, in
-[alerting.yaml](manifests/monitoring/grafana/alerting.yaml), so the Grafana
+[manifests/monitoring/grafana](manifests/monitoring/grafana), so the Grafana
 interface cannot edit them.
 
 - **Grafana evaluates them, not Mimir's ruler.** The ruler needs an Alertmanager
   to send anything, while Grafana embeds one.
 - **The two Grafana replicas share their notification state** over port 9094.
   Both evaluate every rule, so each alert would otherwise arrive twice.
-- **An alert depends on the cluster it watches.** When Mimir or Grafana is down,
+- **An alert depends on the cluster it watches.** When Mimir, Loki or Grafana is down,
   nothing is sent.
 - **The login is checked from the outside in.** Alloy asks authentik a question
   through its public name every minute, which crosses the router, the gateway, the
@@ -801,6 +801,11 @@ flowchart LR
   of an object, and the key may delete an object, which hides it, but not a
   version. A rule of the bucket removes hidden versions after 30 days, which is how
   long a wrong deletion can be undone.
+- **Alerts cover what VolSync reports as a success.** When a dump fails, it sends the one
+  of the night before again. When a repository has disappeared from the bucket, it
+  creates an empty one. Both are read from the logs, and a late backup from the metrics
+  of VolSync. The rule on dumps names each database, or one that never had a dump would
+  go unnoticed.
 - **One Secret per volume** is created by hand, `offsite-<name>`. It holds the
   address of the repository, the restic password and a key, limited to the prefix of
   its namespace in the bucket. The commands are in
@@ -812,10 +817,8 @@ flowchart LR
   cannot be read.
 - The Secrets created by hand and the disks of the virtual machines are not backed
   up.
-- When a dump fails, VolSync sends the one of the night before again and reports a
-  success. The failure only shows on the `CronJob`.
-- When a repository has disappeared from the bucket, VolSync creates an empty one and
-  reports a success.
+- An alert on a late backup comes one to two days after the last good one: VolSync only
+  counts a backup as late once the next one was due.
 - VolSync also runs as soon as a `ReplicationSource` is created. On a rebuilt
   cluster, the latest backup can therefore be the one of an empty application.
 

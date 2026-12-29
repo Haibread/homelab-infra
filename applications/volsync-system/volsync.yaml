@@ -11,6 +11,12 @@ spec:
   - repoURL: https://backube.github.io/helm-charts/
     targetRevision: "0.17.0"
     chart: volsync
+    helm:
+      valueFiles:
+      - $values/values/volsync-system/volsync/base/values.yaml
+  - repoURL: https://github.com/Haibread/homelab-infra.git
+    targetRevision: "main"
+    ref: values
   destination:
     name: in-cluster
     namespace: volsync-system

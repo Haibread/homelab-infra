@@ -487,7 +487,8 @@ backups: do not rely on them until the policy is fixed.
    kubectl patch replicationsource "$NAME" -n "$NS" --type merge -p "{\"spec\":{\"restic\":{\"unlock\":\"$(date +%s)\"}}}"
    ```
 
-For a database, also look at its dump, which VolSync does not wait for:
+When the alert is about the dump of a database, look at its job instead, which VolSync
+does not wait for:
 
 ```sh
 kubectl get cronjob,job -n "$NS"
@@ -521,7 +522,7 @@ before the deletion.
    ```sh
    NS=bookjar
    NAME=bookjar
-   BEFORE="2030-01-31 18:00:00"
+   BEFORE="2030-01-31T18:00:00Z"
    ```
 
 3. Copy it, with [rclone](https://rclone.org/) and the key of the owner. `BUCKET` and
@@ -534,7 +535,8 @@ before the deletion.
    rm -r "$DIR"
    ```
 
-4. Send the backups there from now on:
+4. Send the backups there from now on. [Replacing the key](#replace-a-key) later points
+   the Secret at the old folder again, so do this step after it each time:
 
    ```sh
    kubectl patch secret "offsite-$NAME" -n "$NS" -p "{\"stringData\":{\"RESTIC_REPOSITORY\":\"s3:https://s3.fr-par.scw.cloud/$BUCKET/$NS/$NAME-recovered\"}}"
