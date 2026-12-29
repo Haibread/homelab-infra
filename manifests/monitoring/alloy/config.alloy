@@ -57,7 +57,12 @@ prometheus.relabel "cadvisor" {
   rule {
     source_labels = ["__name__", "container", "id"]
     separator = "@"
-    regex = "container_(cpu|fs|memory)_.*@@/.+"
+    regex = "container_(blkio|cpu|file_descriptors|fs|last_seen|memory|oom_events|pressure|processes|sockets|spec|start_time|tasks|threads|ulimits).*@@/.+"
+    action = "drop"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex = "container_(blkio_device_usage_total|cpu_load_average_10s|cpu_load_d_average_10s|last_seen|memory_failures_total|tasks_state|ulimits_soft)"
     action = "drop"
   }
   // Both change on their own (a reboot, a new board) and would start a new series.
@@ -299,6 +304,13 @@ loki.process "pod_logs" {
   forward_to = [loki.process.logs_service.receiver]
 }
 loki.process "logs_service" {
+  // Loki logs every query of its canary, several times each: a quarter of all
+  // the logs. The canary reports its results as metrics.
+  stage.match {
+    selector = "{namespace=\"monitoring\", container=~\"nginx|querier|query-frontend\"} |= \"self-monitoring\" !~ \"level=(warn|error)\""
+    action = "drop"
+    drop_counter_reason = "loki_canary_queries"
+  }
   forward_to = [loki.write.default.receiver]
 }
 loki.source.kubernetes "pods" {
