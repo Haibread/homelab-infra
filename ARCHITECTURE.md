@@ -383,9 +383,10 @@ flowchart LR
   gateway's pods have no fixed address. That is safe only with its
   `NetworkPolicy`, which lets no pod but those of the `public` Gateway in: any
   other one could state the address a login is logged with.
-- **Two Secrets are created by hand** in the namespace: `oidc-bookjar`
-  (`client-secret`, the same value as in `authentik`) and `ghcr-pull`, which pulls
-  the private image.
+- **Three Secrets are created by hand** in the namespace: `oidc-bookjar`
+  (`client-secret`, the same value as in `authentik`), `ghcr-pull`, which pulls
+  the private image, and `google-books` (`api-key`), the only one the application
+  can start without: it is used to look for missing summaries.
 
 ### Limitations of the SQLite backups
 
