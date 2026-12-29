@@ -12,8 +12,8 @@ issuers:
     email: ""
     ovhEndpointName: ovh-eu
     ovhAuthenticationMethod: application
-    # Created by hand in the cert-manager namespace, from an OVH API token
-    # limited to GET, POST and DELETE on /domain/zone/basget.io and below.
+    # From manifests/cert-manager/cert-manager-webhook-ovh/. It holds an OVH API
+    # token limited to GET, POST and DELETE on /domain/zone/basget.io and below.
     ovhAuthenticationRef:
       applicationKeyRef:
         name: ovh-credentials
