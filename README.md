@@ -32,13 +32,15 @@ pull request:
 | `kubeconform (argocd applications)` | Every `applications/**` file against the real `argoproj.io` `Application` schema. |
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
-| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files, and the output validates. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
+| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files and the API versions that charts look for in the cluster, and the output validates. Its value files and `path` directories exist. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
 | `alloy validate`                    | The deployed version of Alloy accepts its configuration. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 
 All schema validation runs with `-strict`, so an unknown or misspelled field
-in a known schema is an error rather than a shrug.
+is an error rather than a shrug. So is a kind without a schema, unless
+`KUBECONFORM_SKIP` lists it in
+[.github/workflows/validate.yml](.github/workflows/validate.yml).
 
 ### Running the checks locally
 

@@ -24,6 +24,16 @@ if [[ -z "$CRD_SCHEMA" ]]; then
 fi
 SCHEMA_LOCATIONS=("default" "$CRD_SCHEMA")
 
+# Argo CD gives Helm the API versions of the cluster, and some charts choose what
+# they render from them: without these, app-template writes its routes in a
+# version that has no schema, and argo-cd and volsync leave out their
+# ServiceMonitor.
+API_VERSIONS=(
+  gateway.networking.k8s.io/v1/HTTPRoute
+  monitoring.coreos.com/v1
+  monitoring.coreos.com/v1/ServiceMonitor
+)
+
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 RENDER_DIR="${RENDER_DIR:-$WORKDIR/rendered}"
@@ -71,6 +81,14 @@ for app in "${APPS[@]}"; do
   kind="$(yq -r '.kind // ""' "$app")"
   [[ "$kind" != "Application" ]] && { echo "::notice::skip non-Application $rel"; skipped=$((skipped+1)); continue; }
 
+  # Argo CD refuses an Application whose path or value file does not exist.
+  missing=0
+  while IFS= read -r path; do
+    [[ -z "$path" || -d "$REPO_ROOT/$path" ]] && continue
+    echo "::error file=$rel::path not found: $path"
+    missing=1
+  done < <(yq -r '.spec.sources[] | select(.repoURL | test("/homelab-infra(\\.git)?$")) | .path // ""' "$app")
+
   chart_repo="$(yq -r '.spec.sources[0].repoURL // ""' "$app")"
   chart_name="$(yq -r '.spec.sources[0].chart // ""' "$app")"
   chart_ver="$(yq -r '.spec.sources[0].targetRevision // ""' "$app")"
@@ -78,6 +96,7 @@ for app in "${APPS[@]}"; do
   name="$(yq -r '.metadata.name' "$app")"
 
   if [[ -z "$chart_name" ]]; then
+    fail=$((fail+missing))
     echo "::notice::skip $rel (no helm chart in sources[0])"
     skipped=$((skipped+1))
     continue
@@ -91,9 +110,15 @@ for app in "${APPS[@]}"; do
     if [[ -f "$path" ]]; then
       values_args+=("-f" "$path")
     else
-      echo "::warning file=$rel::value file not found: $vf"
+      echo "::error file=$rel::value file not found: $vf"
+      missing=1
     fi
   done < <(yq -r '.spec.sources[0].helm.valueFiles[]? // ""' "$app")
+
+  if ((missing)); then
+    fail=$((fail+1))
+    continue
+  fi
 
   # Build chart reference. OCI registries need the oci:// prefix.
   if [[ "$chart_repo" == oci://* || "$chart_repo" == docker.io/* || "$chart_repo" == ghcr.io/* || "$chart_repo" == quay.io/* ]]; then
@@ -102,7 +127,7 @@ for app in "${APPS[@]}"; do
   else
     helm_args=(template "$name" "$chart_name" --repo "$chart_repo" --version "$chart_ver" --namespace "$namespace")
   fi
-  helm_args+=("${values_args[@]}")
+  helm_args+=("${values_args[@]}" "${API_VERSIONS[@]/#/--api-versions=}")
 
   echo "=== rendering $rel ==="
   raw="$WORKDIR/$name.raw.yaml"
@@ -131,10 +156,7 @@ for app in "${APPS[@]}"; do
   rendered=$((rendered+1))
 done
 
-kubeconform_args=(-strict -ignore-missing-schemas -summary)
-if [[ -n "${KUBECONFORM_SKIP:-}" ]]; then
-  kubeconform_args+=(-skip "$KUBECONFORM_SKIP")
-fi
+kubeconform_args=(-strict -summary -skip "${KUBECONFORM_SKIP:-CustomResourceDefinition}")
 for loc in "${SCHEMA_LOCATIONS[@]}"; do
   kubeconform_args+=(-schema-location "$loc")
 done
