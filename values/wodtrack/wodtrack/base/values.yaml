@@ -15,10 +15,16 @@ app:
   scan:
     existingSecret:
       name: wodtrack
+  database:
+    existingSecret:
+      name: wodtrack-pg-app
+      key: uri
 
+# The Cluster is in `manifests/wodtrack/wodtrack/`: the chart cannot give it a
+# backup configuration.
 database:
   cnpg:
-    enabled: true
+    enabled: false
 
 route:
   enabled: true
