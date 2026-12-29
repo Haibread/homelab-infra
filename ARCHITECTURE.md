@@ -272,6 +272,8 @@ interface cannot edit them.
   to send anything, while Grafana embeds one.
 - **The two Grafana replicas share their notification state** over port 9094.
   Both evaluate every rule, so each alert would otherwise arrive twice.
+- **Rules that apply to every application read kube-state-metrics or the
+  kubelet**, so a new application is watched without adding anything.
 - **An alert depends on the cluster it watches.** When Mimir, Loki or Grafana is down,
   nothing is sent.
 - **The login is checked from the outside in.** Alloy asks authentik a question

@@ -1,0 +1,736 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-cluster
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  cluster.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: nodes
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: node-not-ready
+            title: Node not ready
+            condition: threshold
+            data:
+              - refId: ready
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: ready
+                  instant: true
+                  expr: |-
+                    max by (node) (kube_node_status_condition{condition="Ready", status="true"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: ready
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 5m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ $labels.node }} is not ready'
+              description: 'Its pods move to the other nodes after five minutes, except those with a volume that only one node may mount.'
+          - uid: node-memory
+            title: Node short of memory
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (node) (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.92
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.usage }}{{ $labels.node }} uses {{ humanizePercentage $values.usage.Value }} of its memory{{ else }}Node short of memory: no data{{ end }}'
+              description: 'The kernel kills containers when none is left. "kubectl top pods -A --sort-by=memory" shows the largest.'
+          - uid: node-disk
+            title: Node disk almost full
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (instance) (container_fs_usage_bytes{id="/"} / container_fs_limit_bytes{id="/"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.8
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.usage }}The system disk of {{ $labels.instance }} is {{ humanizePercentage $values.usage.Value }} full{{ else }}Node disk almost full: no data{{ end }}'
+              description: 'The kubelet starts to evict pods near 90 %. It holds the images, the logs and the emptyDir volumes.'
+          - uid: node-temperature
+            title: Node too hot
+            condition: threshold
+            data:
+              - refId: celsius
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: celsius
+                  instant: true
+                  expr: |-
+                    max by (instance) (node_hwmon_temp_celsius{chip=~"platform_coretemp_.*"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: celsius
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 85
+            for: 10m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.celsius }}A processor of {{ $labels.instance }} is at {{ humanize $values.celsius.Value }} °C{{ else }}Node too hot: no data{{ end }}'
+              description: 'Check the fans and the temperature of the room.'
+      - orgId: 1
+        name: workloads
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: pod-restarts
+            title: Pod restarting in a loop
+            condition: threshold
+            data:
+              - refId: restarts
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: restarts
+                  instant: true
+                  expr: |-
+                    sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: restarts
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 4
+            for: 5m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.restarts }}{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.restarts.Value }} times in an hour{{ else }}Pod restarting in a loop: no data{{ end }}'
+              description: '"kubectl logs --previous" shows why the last container stopped.'
+          - uid: pod-pending
+            title: Pod stuck
+            condition: threshold
+            data:
+              - refId: pending
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: pending
+                  instant: true
+                  expr: |-
+                    max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: pending
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 30m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $labels.namespace }}/{{ $labels.pod }} has not started for 30 minutes'
+              description: '"kubectl describe pod" says what it waits for: a node, a volume, an image or a Secret.'
+          - uid: workload-incomplete
+            title: Workload short of replicas
+            condition: threshold
+            data:
+              - refId: missing
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: missing
+                  instant: true
+                  expr: |-
+                    sum by (namespace, workload) (
+                      label_replace(kube_deployment_spec_replicas - kube_deployment_status_replicas_available, "workload", "$1", "deployment", "(.+)")
+                      or label_replace(kube_statefulset_replicas - kube_statefulset_status_replicas_ready, "workload", "$1", "statefulset", "(.+)")
+                      or label_replace(kube_daemonset_status_desired_number_scheduled - kube_daemonset_status_number_ready, "workload", "$1", "daemonset", "(.+)")
+                    )
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: missing
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 30m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.missing }}{{ $labels.namespace }}/{{ $labels.workload }} has lacked {{ $values.missing.Value }} replica(s) for 30 minutes{{ else }}Workload short of replicas: no data{{ end }}'
+          - uid: job-failed
+            title: Job failed
+            condition: threshold
+            data:
+              - refId: failed
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: failed
+                  instant: true
+                  expr: |-
+                    max by (namespace, job_name) ((kube_job_status_failed > 0) and on (namespace, job_name) (time() - kube_job_created < 86400))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: failed
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 0s
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'The job {{ $labels.namespace }}/{{ $labels.job_name }} failed'
+              description: 'The alert ends one day after the job was created.'
+      - orgId: 1
+        name: storage
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          # The disk image of a virtual machine fills its volume (homelab), and Bookjar
+          # has its own rule.
+          - uid: volume-almost-full
+            title: Volume almost full
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!~"bookjar|homelab"} / kubelet_volume_stats_capacity_bytes)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.85
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.usage }}{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ humanizePercentage $values.usage.Value }} full{{ else }}Volume almost full: no data{{ end }}'
+              description: 'Raise its size in the values or the manifest of the application. It grows without a restart, and can never shrink.'
+          - uid: volume-full
+            title: Volume full
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes{namespace!~"bookjar|homelab"} / kubelet_volume_stats_capacity_bytes)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.95
+            for: 5m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $values.usage }}{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ humanizePercentage $values.usage.Value }} full{{ else }}Volume full: no data{{ end }}'
+              description: 'A database that cannot write may be damaged. Raise its size in the values or the manifest of the application.'
+          # The AUTH warnings stay until the keys are rotated, see #372.
+          - uid: ceph-warning
+            title: Ceph needs attention
+            condition: threshold
+            data:
+              - refId: active
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: active
+                  instant: true
+                  expr: |-
+                    max by (name) (ceph_health_detail{name!~"AUTH_.*"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: active
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Ceph reports {{ $labels.name }}'
+              description: '"ceph health detail" in the toolbox explains it.'
+          - uid: ceph-error
+            title: Ceph in error
+            condition: threshold
+            data:
+              - refId: status
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: status
+                  instant: true
+                  expr: |-
+                    max(ceph_health_status)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: status
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 1
+            for: 5m
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: 'Ceph is in error, or no longer reports its state'
+              description: 'Volumes and buckets may be blocked. "ceph -s" in the toolbox shows what is down.'
+          - uid: database-backup-age
+            title: Database backup too old
+            condition: threshold
+            data:
+              - refId: age
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: age
+                  instant: true
+                  expr: |-
+                    time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace!="authentik"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: age
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 129600
+            for: 1h
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.age }}The last database backup in {{ $labels.namespace }} is {{ humanizeDuration $values.age.Value }} old{{ else }}Database backup too old: no data{{ end }}'
+              description: '"kubectl get backup -n <namespace>" shows the failed ones, and "kubectl describe" their error.'
+          - uid: database-archiving
+            title: Database no longer archives its WAL
+            condition: threshold
+            data:
+              - refId: lag
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: lag
+                  instant: true
+                  expr: |-
+                    max by (namespace) (cnpg_pg_stat_archiver_last_failed_time - cnpg_pg_stat_archiver_last_archived_time)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: lag
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: 'The database in {{ $labels.namespace }} cannot send its WAL to the object store'
+              description: 'The WAL piles up on its volume, which fills in a few hours. The logs of the plugin-barman-cloud container hold the error.'
+      - orgId: 1
+        name: platform
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          # rook-ceph is degraded for the same reason as the AUTH warnings of Ceph.
+          - uid: argocd-degraded
+            title: Application degraded
+            condition: threshold
+            data:
+              - refId: degraded
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: degraded
+                  instant: true
+                  expr: |-
+                    max by (name) (argocd_app_info{health_status=~"Degraded|Missing", name!="rook-ceph"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: degraded
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 30m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Argo CD sees {{ $labels.name }} as degraded'
+          - uid: certificate-expiry
+            title: Certificate close to its expiry
+            condition: threshold
+            data:
+              - refId: remaining
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: remaining
+                  instant: true
+                  expr: |-
+                    min by (namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time()
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: remaining
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1209600
+            for: 1h
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.remaining }}The certificate {{ $labels.namespace }}/{{ $labels.name }} expires in {{ humanizeDuration $values.remaining.Value }}{{ else }}Certificate close to its expiry: no data{{ end }}'
+              description: 'cert-manager should have renewed it already. "kubectl describe certificate" says why it did not.'
+          - uid: gateway-errors
+            title: Gateway answers with errors
+            condition: threshold
+            data:
+              - refId: ratio
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: ratio
+                  instant: true
+                  expr: |-
+                    sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+", envoy_response_code_class="5"}[10m]))
+                      / (sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.+"}[10m])) > 0.1)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: ratio
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.1
+            for: 10m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ humanizePercentage $values.ratio.Value }} of the requests to the {{ $labels.gateway }} gateway fail'
+              description: 'The access logs of Envoy, in Loki, name the application.'
+      - orgId: 1
+        name: monitoring
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: target-down
+            title: Metrics no longer collected
+            condition: threshold
+            data:
+              - refId: down
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: down
+                  instant: true
+                  expr: |-
+                    count by (namespace, job) (up == 0)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: down
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $values.down.Value }} target(s) of {{ $labels.job }} no longer answer'
+              description: 'The alerts that rely on them see nothing.'
+          - uid: alloy-config
+            title: Alloy refused its configuration
+            condition: threshold
+            data:
+              - refId: loaded
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: loaded
+                  instant: true
+                  expr: |-
+                    min by (pod) (alloy_config_last_load_successful)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: loaded
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 10m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $labels.pod }} runs an old configuration'
+              description: 'Its logs say which line it refuses. Argo CD still shows alloy as synced.'
+          - uid: mimir-series
+            title: Mimir close to its limit of series
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max(sum by (pod) (cortex_ingester_memory_series))
+                      / max(cortex_ingester_local_limits{limit="max_global_series_per_user"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.8
+            for: 30m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.usage }}Mimir holds {{ humanizePercentage $values.usage.Value }} of the series it accepts{{ else }}Mimir close to its limit of series: no data{{ end }}'
+              description: 'Past the limit, it refuses new series. Raise max_global_series_per_user in its values, or filter more.'
+          - uid: logs-missing
+            title: Loki loses logs
+            condition: threshold
+            data:
+              - refId: missing
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: missing
+                  instant: true
+                  expr: |-
+                    sum(increase(loki_canary_missing_entries_total[1h]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: missing
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 5
+            for: 0s
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.missing }}Loki lost {{ humanize $values.missing.Value }} of the test logs of the last hour{{ else }}Loki loses logs: no data{{ end }}'
