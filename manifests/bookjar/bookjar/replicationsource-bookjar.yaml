@@ -1,0 +1,32 @@
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: bookjar
+spec:
+  sourcePVC: bookjar
+  trigger:
+    schedule: "30 3 * * *"
+  restic:
+    repository: offsite-bookjar
+    copyMethod: Clone
+    # The volume is ReadWriteOncePod, which its copy and the cache would inherit.
+    accessModes:
+      - ReadWriteOnce
+    cacheAccessModes:
+      - ReadWriteOnce
+    pruneIntervalDays: 7
+    retain:
+      daily: 30
+    moverSecurityContext:
+      fsGroup: 65532
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532
+      seccompProfile:
+        type: RuntimeDefault
+    moverResources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi

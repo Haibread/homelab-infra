@@ -1,0 +1,459 @@
+# Restoring from the off-site backups
+
+Every night, the databases and the volumes of the applications go to a bucket outside
+the site, where they stay for 30 days. How it works is in
+[ARCHITECTURE.md](../ARCHITECTURE.md#off-site-backups).
+
+These backups are up to a day old. While Ceph works, start with those it holds:
+[authentik](restore-authentik.md), [Bookjar](restore-bookjar.md).
+
+| What happened | Procedure |
+| --- | --- |
+| Nothing: test that a backup can be restored | [Read a backup](#read-a-backup), then check it |
+| A database is lost | [Restore a database](#restore-a-database) |
+| Bookjar is lost | [Restore Bookjar](#restore-bookjar) |
+| The cluster or Ceph is lost | [Start over on a new cluster](#start-over-on-a-new-cluster) |
+| A key leaked | [Replace a key](#replace-a-key) |
+| Backups were deleted | [Bring deleted backups back](#bring-deleted-backups-back) |
+
+The commands are for bash or zsh. Each procedure uses the variables of the steps before
+it, so stay in the same terminal.
+
+## Read a backup
+
+This downloads a backup to a new volume, and touches nothing else.
+
+1. Choose the backup. `NAME` is the name of a `ReplicationSource` of the namespace,
+   which `kubectl get replicationsource -A` lists:
+
+   ```sh
+   NS=authentik
+   NAME=authentik-pg
+   ```
+
+2. Start the download. To go back further than the latest backup, uncomment
+   `restoreAsOf`: the last backup before that time is taken.
+
+   ```sh
+   MOVER="$(kubectl get replicationsource "$NAME" -n "$NS" -o json | jq -c .spec.restic.moverSecurityContext)"
+   SIZE="$(kubectl get pvc -n "$NS" "$(kubectl get replicationsource "$NAME" -n "$NS" -o jsonpath='{.spec.sourcePVC}')" -o jsonpath='{.status.capacity.storage}')"
+   kubectl create -f - <<EOF
+   apiVersion: volsync.backube/v1alpha1
+   kind: ReplicationDestination
+   metadata:
+     name: offsite-read
+     namespace: $NS
+   spec:
+     trigger:
+       manual: once
+     restic:
+       repository: offsite-$NAME
+       # restoreAsOf: "2030-01-31T18:00:00Z"
+       copyMethod: Direct
+       capacity: $SIZE
+       accessModes:
+         - ReadWriteOnce
+       moverSecurityContext: $MOVER
+   EOF
+   ```
+
+3. Wait for it. `Successful` alone is not enough: without any backup to restore, it
+   also succeeds, and the log says `No eligible snapshots found`.
+
+   ```sh
+   kubectl wait replicationdestination offsite-read -n "$NS" --for=jsonpath='{.status.latestMoverStatus.result}'=Successful --timeout=1h
+   ```
+
+   ```sh
+   kubectl get replicationdestination offsite-read -n "$NS" -o jsonpath='{.status.latestMoverStatus.logs}'
+   ```
+
+The data is in the volume `volsync-offsite-read-dest`. Once done with it, this removes
+both:
+
+```sh
+kubectl delete replicationdestination offsite-read -n "$NS"
+```
+
+## Check a database
+
+1. [Read the backup](#read-a-backup) of the database.
+2. Start an empty database next to the real one:
+
+   ```sh
+   IMAGE="$(kubectl get cronjob "$NAME-dump" -n "$NS" -o jsonpath='{.spec.jobTemplate.spec.template.spec.containers[0].image}')"
+   kubectl create -f - <<EOF
+   apiVersion: postgresql.cnpg.io/v1
+   kind: Cluster
+   metadata:
+     name: offsite-check
+     namespace: $NS
+   spec:
+     instances: 1
+     imageName: $IMAGE
+     storage:
+       size: 5Gi
+   EOF
+   ```
+
+   ```sh
+   kubectl wait cluster.postgresql.cnpg.io offsite-check -n "$NS" --for=condition=Ready --timeout=10m
+   ```
+
+3. Load the backup into it:
+
+   ```sh
+   load_dump() {
+     kubectl create -f - <<EOF
+   apiVersion: batch/v1
+   kind: Job
+   metadata:
+     name: offsite-load
+     namespace: $NS
+   spec:
+     backoffLimit: 0
+     template:
+       spec:
+         automountServiceAccountToken: false
+         restartPolicy: Never
+         securityContext:
+           fsGroup: 26
+           runAsGroup: 26
+           runAsNonRoot: true
+           runAsUser: 26
+           seccompProfile:
+             type: RuntimeDefault
+         containers:
+           - name: load
+             image: $IMAGE
+             command:
+               - /bin/sh
+               - -ec
+               - pg_restore --no-owner --exit-on-error --dbname="\$URI" /dump/app.dump
+             env:
+               - name: URI
+                 valueFrom:
+                   secretKeyRef:
+                     name: $1-app
+                     key: uri
+             securityContext:
+               allowPrivilegeEscalation: false
+               capabilities:
+                 drop:
+                   - ALL
+             volumeMounts:
+               - name: dump
+                 mountPath: /dump
+         volumes:
+           - name: dump
+             persistentVolumeClaim:
+               claimName: volsync-offsite-read-dest
+   EOF
+     kubectl wait job offsite-load -n "$NS" --for=condition=Complete --timeout=10m && kubectl delete job offsite-load -n "$NS"
+   }
+   ```
+
+   ```sh
+   load_dump offsite-check
+   ```
+
+   If it does not end, `kubectl logs -n "$NS" job/offsite-load` says why.
+
+4. Compare it with the real database. The largest tables should have about the same
+   number of rows in both:
+
+   ```sh
+   for cluster in "$NAME" offsite-check; do
+     pod="$(kubectl get pod -n "$NS" -l "cnpg.io/cluster=$cluster,cnpg.io/instanceRole=primary" -o name)"
+     kubectl exec -n "$NS" "$pod" -c postgres -- psql app -c 'analyze' -c 'select relname, reltuples::bigint as rows from pg_class where relkind = $$r$$ order by reltuples desc limit 10'
+   done
+   ```
+
+5. Remove it, along with the downloaded backup:
+
+   ```sh
+   kubectl delete cluster.postgresql.cnpg.io offsite-check -n "$NS"
+   kubectl delete replicationdestination offsite-read -n "$NS"
+   ```
+
+## Restore a database
+
+This replaces the whole content of the database.
+
+1. [Check the backup](#check-a-database), without the last step.
+2. Stop the application, whose name `kubectl get deployment -n "$NS"` gives. For
+   example, for authentik:
+
+   ```sh
+   kubectl scale deployment authentik-server authentik-worker -n "$NS" --replicas 0
+   ```
+
+3. Empty the database, and load the backup:
+
+   ```sh
+   kubectl exec -n "$NS" "$(kubectl get pod -n "$NS" -l "cnpg.io/cluster=$NAME,cnpg.io/instanceRole=primary" -o name)" -c postgres -- psql -v ON_ERROR_STOP=1 -c 'drop database app with (force)' -c 'create database app owner app'
+   ```
+
+   ```sh
+   load_dump "$NAME"
+   ```
+
+4. Sync the Application in Argo CD, which starts it again.
+5. Once it works, do the last step of [the check](#check-a-database).
+
+## Restore Bookjar
+
+1. [Read the backup](#read-a-backup), with `NS=bookjar` and `NAME=bookjar`.
+2. Open the volume in a pod:
+
+   ```sh
+   kubectl create -f - <<'EOF'
+   apiVersion: v1
+   kind: Pod
+   metadata:
+     name: offsite-read
+     namespace: bookjar
+   spec:
+     automountServiceAccountToken: false
+     securityContext:
+       fsGroup: 65532
+       runAsGroup: 65532
+       runAsNonRoot: true
+       runAsUser: 65532
+       seccompProfile:
+         type: RuntimeDefault
+     containers:
+       - name: read
+         image: docker.io/library/python:3.14-alpine
+         command:
+           - sleep
+           - "3600"
+         securityContext:
+           allowPrivilegeEscalation: false
+           capabilities:
+             drop:
+               - ALL
+         volumeMounts:
+           - name: data
+             mountPath: /data
+     volumes:
+       - name: data
+         persistentVolumeClaim:
+           claimName: volsync-offsite-read-dest
+   EOF
+   kubectl wait pod offsite-read -n bookjar --for=condition=Ready --timeout=5m
+   ```
+
+3. Check the database, and gather it into a single file. It prints `ok`, then the number
+   of rows of each table:
+
+   ```sh
+   kubectl exec -i -n bookjar offsite-read -- python3 - <<'EOF'
+   import sqlite3
+   source = sqlite3.connect("/data/bookjar.db")
+   print(source.execute("pragma integrity_check").fetchone()[0])
+   for (table,) in source.execute("select name from sqlite_master where type = 'table' order by name").fetchall():
+       print(table, source.execute(f'select count(*) from "{table}"').fetchone()[0])
+   source.execute("vacuum into '/data/offsite.db'")
+   EOF
+   ```
+
+   To only test the backup, stop there and go to the last step.
+
+4. Replace every account and library of the running application with it:
+
+   ```sh
+   kubectl exec -n bookjar offsite-read -- cat /data/offsite.db > offsite.db
+   kubectl exec -i -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -all - < offsite.db
+   ```
+
+5. Remove the pod and the downloaded backup:
+
+   ```sh
+   rm -f offsite.db
+   kubectl delete pod offsite-read -n bookjar
+   kubectl delete replicationdestination offsite-read -n bookjar
+   ```
+
+## Start over on a new cluster
+
+1. Install Ceph, the CloudNativePG operator and VolSync from this repository.
+2. Create the namespaces and the Secrets made by hand, then sync the applications. They
+   start empty.
+3. [Give the cluster its keys](#give-the-cluster-its-keys), with the restic password that
+   the backups were made with.
+4. Restore each database and Bookjar as above, **with `restoreAsOf` set to a time before
+   the loss**. VolSync makes a backup as soon as it has its key, so the latest one is that
+   of the empty application.
+
+## Set up the bucket
+
+These commands use the [Scaleway CLI](https://github.com/scaleway/scaleway-cli), logged in
+as the owner of the organization.
+
+1. Choose the name of the bucket, and give it a project of its own:
+
+   ```sh
+   BUCKET=<bucket>
+   PROJECT="$(scw account project create name=backups -o json | jq -r .id)"
+   ```
+
+   Later, these find the project again:
+
+   ```sh
+   BUCKET=<bucket>
+   PROJECT="$(scw account project list name=backups -o json | jq -r '.[0].id')"
+   ```
+
+2. Create the bucket, which keeps every version of its objects:
+
+   ```sh
+   scw object bucket create "$BUCKET" enable-versioning=true project-id="$PROJECT" region=fr-par
+   ```
+
+3. Remove the versions that have been hidden for 30 days, and the uploads that never
+   ended:
+
+   ```sh
+   cat > lifecycle.json <<'EOF'
+   {
+     "Rules": [
+       {
+         "ID": "remove-hidden-versions",
+         "Status": "Enabled",
+         "Filter": {"Prefix": ""},
+         "NoncurrentVersionExpiration": {"NoncurrentDays": 30},
+         "Expiration": {"ExpiredObjectDeleteMarker": true},
+         "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}
+       }
+     ]
+   }
+   EOF
+   scw object bucket-lifecycle create "$BUCKET" lifecycle-configuration=lifecycle.json project-id="$PROJECT" region=fr-par
+   ```
+
+   ```sh
+   scw object bucket-lifecycle get "$BUCKET" project-id="$PROJECT" region=fr-par
+   ```
+
+4. Generate the restic password, and keep it in a password manager. Nothing can read the
+   backups without it:
+
+   ```sh
+   openssl rand -base64 32
+   ```
+
+5. [Give the cluster its keys](#give-the-cluster-its-keys).
+
+## Give the cluster its keys
+
+Do this after the setup, and each time a backup is added. It needs `BUCKET` and
+`PROJECT` from the [setup](#set-up-the-bucket), and only creates what is missing. The
+Applications have to be synced first: it reads the list of backups from the cluster.
+
+1. Create an identity for each namespace:
+
+   ```sh
+   kubectl get replicationsource -A -o json | jq -r '[.items[].metadata.namespace] | unique[]' | while read -r ns; do
+     [ -n "$(scw iam application list name="backups-$ns" -o json < /dev/null | jq -r --arg n "backups-$ns" '.[] | select(.name == $n) | .id')" ] && continue
+     app="$(scw iam application create name="backups-$ns" -o json < /dev/null | jq -r .id)"
+     scw iam policy create name="backups-$ns" application-id="$app" rules.0.project-ids.0="$PROJECT" rules.0.permission-set-names.0=ObjectStorageBucketsRead rules.0.permission-set-names.1=ObjectStorageObjectsRead rules.0.permission-set-names.2=ObjectStorageObjectsWrite rules.0.permission-set-names.3=ObjectStorageObjectsDelete < /dev/null
+   done
+   ```
+
+2. Limit each one to its own prefix, without the permission to destroy a version. What
+   the policy does not allow is refused:
+
+   ```sh
+   OWNER="$(scw iam api-key get "$(scw config get access-key)" -o json | jq -r .user_id)"
+   scw iam application list -o json | jq --arg bucket "$BUCKET" --arg owner "$OWNER" '{
+     Version: "2023-04-17",
+     Id: "backups",
+     Statement: ([{
+       Sid: "owner",
+       Effect: "Allow",
+       Principal: {SCW: "user_id:\($owner)"},
+       Action: "*",
+       Resource: [$bucket, "\($bucket)/*"]
+     }] + (map(select(.name | startswith("backups-")) | (.name | ltrimstr("backups-")) as $ns | {
+       Sid: "\($ns) bucket",
+       Effect: "Allow",
+       Principal: {SCW: "application_id:\(.id)"},
+       Action: ["s3:ListBucket", "s3:GetBucketLocation"],
+       Resource: $bucket
+     }, {
+       Sid: "\($ns) objects",
+       Effect: "Allow",
+       Principal: {SCW: "application_id:\(.id)"},
+       Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
+       Resource: "\($bucket)/\($ns)/*"
+     })))
+   }' > policy.json
+   scw object bucket-policy create "$BUCKET" policy=policy.json project-id="$PROJECT" region=fr-par
+   ```
+
+3. Create the missing Secrets. It asks for the restic password, and shows neither the
+   password nor the keys:
+
+   ```sh
+   RESTIC_PASSWORD="$(systemd-ask-password -n 'restic password:')"
+   kubectl get replicationsource -A -o json | jq -r '.items[] | [.metadata.namespace, .metadata.name] | @tsv' | while read -r ns name; do
+     kubectl get secret "offsite-$name" -n "$ns" > /dev/null 2>&1 < /dev/null && continue
+     app="$(scw iam application list name="backups-$ns" -o json < /dev/null | jq -r --arg n "backups-$ns" '.[] | select(.name == $n) | .id')"
+     scw iam api-key create application-id="$app" default-project-id="$PROJECT" description="$ns/$name" -o json < /dev/null |
+       RESTIC_PASSWORD="$RESTIC_PASSWORD" jq -r --arg repository "s3:https://s3.fr-par.scw.cloud/$BUCKET/$ns/$name" '
+         "RESTIC_REPOSITORY=\($repository)",
+         "RESTIC_PASSWORD=\(env.RESTIC_PASSWORD)",
+         "AWS_DEFAULT_REGION=fr-par",
+         "AWS_ACCESS_KEY_ID=\(.access_key)",
+         "AWS_SECRET_ACCESS_KEY=\(.secret_key)"' |
+       kubectl create secret generic "offsite-$name" -n "$ns" --from-env-file=/dev/stdin
+   done
+   unset RESTIC_PASSWORD
+   ```
+
+4. [Check that a key cannot destroy anything](#check-that-a-key-cannot-destroy-anything).
+
+## Check that a key cannot destroy anything
+
+This writes a test object with the key of Bookjar, tries to destroy it, then hides it:
+
+```sh
+s3() {
+  kubectl get secret offsite-bookjar -n bookjar -o json |
+    jq -r '.data | map_values(@base64d) | "user = \"\(.AWS_ACCESS_KEY_ID):\(.AWS_SECRET_ACCESS_KEY)\""' |
+    curl -sS -o /dev/null -K - --aws-sigv4 aws:amz:fr-par:s3 "$@"
+}
+URL="https://s3.fr-par.scw.cloud/$BUCKET/bookjar/delete-check"
+VERSION="$(s3 -X PUT --data test -D - "$URL" | tr -d '\r' | awk 'tolower($1) == "x-amz-version-id:" {print $2}')"
+echo "version: $VERSION"
+s3 -X DELETE -w 'destroy: %{http_code}\n' "$URL?versionId=$VERSION"
+s3 -X DELETE -w 'hide: %{http_code}\n' "$URL"
+s3 -w 'read another namespace: %{http_code}\n' "https://s3.fr-par.scw.cloud/$BUCKET/authentik/delete-check"
+```
+
+It must print a version, then `destroy: 403`, `hide: 204` and
+`read another namespace: 403`. With `destroy: 204`, whoever steals a key can erase the
+backups: do not rely on them until the policy is fixed.
+
+## Replace a key
+
+1. Delete the key in the Scaleway console, under **IAM**, **API keys**. Its description
+   is the namespace and the name of the backup.
+2. Delete its Secret, here the one of Bookjar:
+
+   ```sh
+   kubectl delete secret offsite-bookjar -n bookjar
+   ```
+
+3. [Give the cluster its keys](#give-the-cluster-its-keys) again, with the same restic
+   password.
+
+## Bring deleted backups back
+
+A deleted object is only hidden for 30 days. In the Scaleway console, the versions of an
+object are in its menu, under **Versioning**: deleting the *delete marker* shows the object
+again. For many objects, use an S3 client that can go back in time, with a key of the
+owner.
+
+Delete the leaked key first, or the backups can be hidden again.

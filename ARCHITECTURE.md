@@ -533,11 +533,12 @@ flowchart LR
 ### Limitations of the SQLite backups
 
 - The bucket and the volume live in the same Ceph cluster. The backup covers a
-  lost volume, a bad migration or a mistake, not the loss of Ceph or of the site.
+  lost volume, a bad migration or a mistake. The loss of Ceph or of the site is
+  covered by the [off-site backups](#off-site-backups), which are up to a day old.
 - Deleting the namespace deletes the volume and the bucket's claim. The objects
   stay in Ceph, out of the application's reach.
-- In both cases, the way back is a file exported from the application and kept
-  elsewhere.
+- In both cases, the way back is the off-site backup, or a file exported from the
+  application and kept elsewhere.
 - Nothing raises an alert when the replication stops.
 
 ## File access
@@ -757,5 +758,64 @@ it cannot configure the plugin: wodtrack reads its connection URL from the
 
 - Only the backups of authentik raise an alert when they stop.
 - A backup lives in the same Ceph cluster as the database it protects. It
-  covers a lost volume, a bad migration or a dropped table, not the loss of
-  the Ceph cluster itself.
+  covers a lost volume, a bad migration or a dropped table. The loss of the Ceph
+  cluster is covered by the [off-site backups](#off-site-backups), which are up to
+  a day old.
+
+## Off-site backups
+
+Every night, VolSync sends the data to a bucket at Scaleway, in Paris, with restic.
+It covers the loss of Ceph or of the site.
+
+```mermaid
+flowchart LR
+  subgraph cluster["cluster"]
+    pg["PostgreSQL<br/>Cluster"]
+    dump["CronJob<br/>pg_dump"]
+    dumpvol["dump volume"]
+    appvol["volume of an application"]
+    clone["clone of the volume"]
+    mover["VolSync mover<br/>restic"]
+  end
+  bucket["Scaleway bucket"]
+
+  pg --> dump --> dumpvol --> mover
+  appvol -->|"Ceph clone"| clone --> mover
+  mover -->|"S3, encrypted"| bucket
+```
+
+- **One `ReplicationSource` per volume**, next to the manifests of its application.
+  It holds the schedule and the retention.
+- **The volume of an application is cloned first**, so restic reads a state frozen
+  at one instant while the application keeps writing. SQLite recovers from such a
+  copy as it does from a power cut. Ceph clones a volume without a
+  `VolumeSnapshotClass`.
+- **A PostgreSQL database is dumped, not copied from its volume.** Which volume
+  belongs to the primary changes with each failover. A dump also depends neither on
+  Barman nor on the PostgreSQL major. It is not compressed, so that restic only
+  sends what changed.
+- **The backups in Ceph stay the first choice.** They are more recent, and go back
+  to any point in time. The databases do not write to the remote bucket themselves:
+  one that cannot archive its WAL keeps it until its volume is full.
+- **The key of the cluster cannot destroy a backup.** The bucket keeps every version
+  of an object, and the key may delete an object, which hides it, but not a
+  version. A rule of the bucket removes hidden versions after 30 days, which is how
+  long a wrong deletion can be undone.
+- **One Secret per volume** is created by hand, `offsite-<name>`. It holds the
+  address of the repository, the restic password and a key, limited to the prefix of
+  its namespace in the bucket. The commands are in
+  [docs/restore-offsite.md](docs/restore-offsite.md#set-up-the-bucket).
+
+### Limitations of the off-site backups
+
+- The restic password has to be kept outside the cluster. Without it, the backups
+  cannot be read.
+- The Secrets created by hand and the disks of the virtual machines are not backed
+  up.
+- When a dump fails, VolSync sends the one of the night before again and reports a
+  success. The failure only shows on the `CronJob`.
+- VolSync also runs as soon as a `ReplicationSource` is created. On a rebuilt
+  cluster, the latest backup can therefore be the one of an empty application.
+
+The record of this choice is
+[ADR 0006](docs/adr/0006-back-up-off-site-with-volsync.md).

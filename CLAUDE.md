@@ -66,6 +66,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **CloudNative PG** (`cnpg-system/`) operator for PostgreSQL
 - **plugin-barman-cloud** (`cnpg-system/`) archives CNPG clusters' WAL and daily base backups to a per-database RGW bucket — see `ARCHITECTURE.md`
 - **Litestream** replicates Bookjar's SQLite database to an RGW bucket — see `ARCHITECTURE.md`
+- **VolSync** (`volsync-system/`) sends the databases and volumes to an off-site bucket every night, with restic — see `ARCHITECTURE.md`
 
 ### TLS & Identity
 - **cert-manager** issues certificates: `homelab-ca-issuer` for `newgamer.lan`, `letsencrypt` for `basget.io`
