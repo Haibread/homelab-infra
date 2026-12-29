@@ -517,8 +517,8 @@ interface cannot edit them.
   alerts. The `heartbeat` rule always fires while Mimir gets metrics, and Grafana
   calls healthchecks.io every two minutes for it. After ten minutes without a call,
   healthchecks.io warns on Discord and by mail. It stays silent when only Loki is
-  down. The record of this choice is
-  [ADR 0008](docs/adr/0008-watch-the-alerts-from-healthchecks-io.md).
+  down: the rule on the weekly check of Bookjar's backup fires then. The record of this
+  choice is [ADR 0008](docs/adr/0008-watch-the-alerts-from-healthchecks-io.md).
 - **When Discord refuses the alerts, the calls to healthchecks.io stop too**, so
   that its mail tells it.
 - **The login is checked from the outside in.** Alloy asks authentik a question
@@ -528,6 +528,12 @@ interface cannot edit them.
   configuration errors, available updates, and changes to users and groups. Its
   message never holds what a visitor typed, which may be a password. The events
   that a visitor can repeat are sent once an hour.
+- **Most alerts on Bookjar read its logs**, since the application exposes no metric. They
+  look for whole fields of a line, as part of the log is an address that any visitor
+  chooses. What each one means is in [docs/bookjar-alerts.md](docs/bookjar-alerts.md).
+- **The general rules leave out what those already announce**: Bookjar down, and the
+  failed check of its backup. Only a pod that restarts in a loop can send two messages:
+  it may answer long enough each time for Bookjar not to count as down.
 - **The `grafana-discord` Secret** (`webhook-url`) comes from
   [Scaleway](#secrets). New Grafana pods do not start without it.
 
@@ -821,8 +827,15 @@ flowchart LR
   ships its last writes.
 - **Any point of the last 30 days can be restored**, from daily snapshots and the
   changes in between. The procedures are in
-  [docs/restore-bookjar.md](docs/restore-bookjar.md). They start with a check of
-  the bucket, a suspended `CronJob` that rebuilds the library without the volume.
+  [docs/restore-bookjar.md](docs/restore-bookjar.md).
+- **A `CronJob` restores the bucket every week, without the volume**, and counts the
+  books, ratings and reviews. A replication that stops without an error, a backup that
+  cannot be read and an expired `ghcr-pull` token all end in a check that does not pass,
+  which raises an alert.
+- **A restore on the volume is a job started by hand**, with the application scaled to
+  zero. As an argument of the Deployment, it would run again at each restart of the pod.
+  The job first restores beside the database: Litestream deletes the one in place before
+  it knows whether the bucket can replace it.
 - **The bucket's claim outlives the Application** (`Delete=false`). The bucket
   comes from `rook-ceph-bucket-main-retain` and survives its claim, but Rook names
   the bucket's owner after the UID of the claim and refuses to give the bucket to
@@ -845,7 +858,6 @@ flowchart LR
   stay in Ceph, out of the application's reach.
 - In both cases, the way back is the off-site backup, or a file exported from the
   application and kept elsewhere.
-- Nothing raises an alert when the replication stops.
 
 ## File access
 

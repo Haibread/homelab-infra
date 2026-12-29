@@ -17,12 +17,31 @@ seconds, and stays recoverable for 30 days. How it works is in
 | Everyone has to start again with an empty library | [Start over with empty libraries](#start-over-with-empty-libraries) |
 | Someone finds an empty library | [Give a library to an account](#give-a-library-to-an-account) |
 | The login fails on a phone, or authentik is down for long | [Go back to the password](#go-back-to-the-password) |
+| The image cannot be downloaded any more | [Renew the token](#renew-the-token-that-downloads-the-image) |
+
+## What the backup does not cover
+
+The bucket and the volume live in the same Ceph cluster. The backup covers a lost
+volume, a bad migration or a mistake. For the loss of Ceph, of the house or of the
+namespace, the way back is the [off-site backup](restore-offsite.md#restore-bookjar), made
+every night. For a mistake noticed after 30 days, it is a file
+[exported by hand](#export-a-library-by-hand), and what is not in it is lost.
+
+## Export a library by hand
+
+Each person exports their own library, from their phone or a computer: in Bookjar, the
+gear of the library, **Exporter**, **Sauvegarde complète**. The file holds everything
+they entered and the covers. Keep it away from the cluster: a computer, a USB key. Do it
+every month, and after adding many books.
+
+[Restore an exported file](#restore-an-exported-file) puts it back.
 
 ## Check the backup
 
-Do this before any procedure that restores from the bucket. It rebuilds the library from the bucket
-alone, whether the application is running or not, and touches neither the volume
-nor the bucket:
+A job does it every week, and [an alert](bookjar-alerts.md#bookjar-backup-not-checked-for-8-days)
+says when none has passed for 8 days. Do it too before any procedure that restores from
+the bucket. It rebuilds the libraries from the bucket alone, whether the application is
+running or not, and touches neither the volume nor the bucket:
 
 ```sh
 kubectl create job backup-check -n bookjar --from=cronjob/bookjar-backup-check
@@ -39,10 +58,11 @@ kubectl get job backup-check -n bookjar --watch
 kubectl logs -n bookjar job/backup-check --all-containers
 ```
 
-The backup is good when the log says `integrity check passed` and the list at its
-end gives the expected number of books for each account. If it gives an error or
-other numbers instead, stop there: the volume may hold the only good copy. Then
-remove the job:
+The backup is good when the last line says `backup check passed` with the expected
+numbers of `books`, `ratings` and `reviews`. The lines before it give them for each
+library. Look at the three of them: a bad migration can empty the reviews and leave the
+books. If the log gives an error or other numbers instead, stop there: the volume may
+hold the only good copy. Then remove the job:
 
 ```sh
 kubectl delete job backup-check -n bookjar
@@ -69,13 +89,37 @@ This replaces the database with the latest state of the bucket. The rest of the
 volume, with the copies the application keeps in `backups/`, stays.
 
 1. [Check the backup](#check-the-backup).
-2. Restart the application on it:
+2. Stop the application. It stays down until step 5:
 
    ```sh
-   kubectl patch deployment bookjar -n bookjar --type json -p '[{"op": "replace", "path": "/spec/template/spec/initContainers/0/args", "value": ["restore", "-force", "/var/lib/bookjar/bookjar.db"]}]'
+   kubectl scale deployment bookjar -n bookjar --replicas=0
    ```
 
-3. Sync the `bookjar` Application, to go back to the committed arguments.
+3. Restore. The job waits for the pod of the application to be gone, rehearses the
+   restoration beside the database, then replaces it:
+
+   ```sh
+   kubectl create job restore -n bookjar --from=cronjob/bookjar-restore
+   ```
+
+   ```sh
+   kubectl get job restore -n bookjar --watch
+   ```
+
+4. Once its status is `Complete`, remove it. If it is `Failed`, `kubectl logs -n bookjar
+   job/restore --all-containers` says why, and the database is as it was unless the
+   `rehearse` step had passed. In that case, the application fills the empty volume with
+   the latest state of the bucket when it starts:
+
+   ```sh
+   kubectl delete job restore -n bookjar
+   ```
+
+5. Start the application:
+
+   ```sh
+   kubectl scale deployment bookjar -n bookjar --replicas=1
+   ```
 
 ## Replace the volume
 
@@ -100,16 +144,16 @@ but holds no backup, the application starts on an empty library.
 Everything written after the chosen time disappears from the application, but
 stays in the bucket: restoring a later time brings it back.
 
-1. [Check the backup](#check-the-backup).
-2. Restart the application on the state it had at that time, in UTC:
+Follow [Rebuild the database](#rebuild-the-database), but create the job of step 3 with
+the chosen time, in UTC:
 
-   ```sh
-   kubectl patch deployment bookjar -n bookjar --type json -p '[{"op": "replace", "path": "/spec/template/spec/initContainers/0/args", "value": ["restore", "-force", "-timestamp", "2030-01-31T18:00:00Z", "/var/lib/bookjar/bookjar.db"]}]'
-   ```
+```sh
+kubectl create job restore -n bookjar --from=cronjob/bookjar-restore --dry-run=client -o json | jq '(.spec.template.spec | .initContainers[0], .containers[0]).args |= [.[0], "-timestamp", "2030-01-31T18:00:00Z"] + .[1:]' | kubectl create -f -
+```
 
-3. Check the libraries with `bookjar accounts`, then sync the `bookjar` Application
-   right away. Until that sync, any restart of the pod goes back to the chosen time
-   again:
+Then:
+
+1. Check the libraries:
 
    ```sh
    kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar accounts -db /var/lib/bookjar/bookjar.db
@@ -117,7 +161,7 @@ stays in the bucket: restoring a later time brings it back.
 
    A library listed as `(sans compte)` had no account at that time:
    [give it to its account](#give-a-library-to-an-account).
-4. The sessions of that time are back too, those closed since included. Close them
+2. The sessions of that time are back too, those closed since included. Close them
    all, and everyone logs in again:
 
    ```sh
@@ -134,16 +178,23 @@ version that comes next.
 
 1. [Check the backup](#check-the-backup) while the new version is still the
    deployed one: the check uses the same image, and the previous version refuses a
-   database newer than itself.
+   database newer than itself. An image older than 0.1.0-rc10 cannot check the backup at
+   all: the weekly check fails and raises
+   [an alert](bookjar-alerts.md#bookjar-error) each time, until a newer one is back.
 2. Put the previous image tag back in
    [values.yaml](../values/bookjar/bookjar/base/values.yaml), and sync the
    `bookjar` Application. The pod then fails to start, for the same reason.
-3. Follow steps 2 to 4 of [Go back to a point in time](#go-back-to-a-point-in-time),
-   with a time before the upgrade. A version without accounts has neither the
+3. [Go back to a point in time](#go-back-to-a-point-in-time) before the upgrade. The
+   check of the backup is already done. A version without accounts has neither the
    `accounts` command nor libraries to give: check the number of books in the
    application instead.
 
 ### Move on to a version that fixes the migration
+
+This only works when the new version corrects the faulty migration itself. The copy dates
+from before that migration, so restoring it runs the migration again: a version that
+leaves it as it is, and only adds another one after it, damages the library the same way.
+In that case, [go back to the previous version](#go-back-to-the-previous-version).
 
 The application copies its database before each migration, to
 `backups/bookjar-before-migration-v<schema>.db`, where `<schema>` is the number of
@@ -164,8 +215,10 @@ fix can make another one, of the damaged database.
    kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar restore -db /var/lib/bookjar/bookjar.db -all "/var/lib/bookjar/backups/bookjar-before-migration-v<schema>.db"
    ```
 
-4. If the list it prints has a library `(sans compte)`, the copy dates from before the
-   accounts: [give it to its account](#give-a-library-to-an-account).
+4. Compare the numbers of ratings (`notes`) and reviews (`avis`) it prints with those
+   expected, not only the number of books. If the list has a library `(sans compte)`,
+   the copy dates from before the accounts:
+   [give it to its account](#give-a-library-to-an-account).
 
 ## Restore an exported file
 
@@ -313,3 +366,23 @@ app:
     existingSecret:
       name: bookjar
 ```
+
+## Renew the token that downloads the image
+
+The image is private. The cluster downloads it with a GitHub token, in the `ghcr-pull`
+Secret of the `bookjar` and `wodtrack` namespaces. The expiry date is on
+<https://github.com/settings/tokens>, and GitHub sends an email before it. The weekly
+check of the backup asks for the image again each time, so an expired token raises
+[an alert](bookjar-alerts.md#bookjar-image-cannot-be-downloaded) within a week.
+
+1. On that page, open the token and choose **Regenerate token**. Its only scope is
+   `read:packages`.
+2. Put it in Scaleway, in the entry `/wodtrack/ghcr-pull` that both namespaces read.
+   [Change a value](external-secrets.md#change-a-value) gives the steps, and this
+   replaces the command that creates the version:
+
+   ```sh
+   systemd-ask-password -n "GitHub token:" | jq -Rs '{".dockerconfigjson": ({auths: {"ghcr.io": {auth: ("Haibread:" + . | @base64)}}} | tojson)}' | scw secret version create <secret-id> data=@/dev/stdin
+   ```
+
+3. [Check the backup](#check-the-backup), which downloads the image with the new token.
