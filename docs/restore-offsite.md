@@ -371,7 +371,7 @@ Applications have to be synced first: it reads the list of backups from the clus
    the policy does not allow is refused:
 
    ```sh
-   OWNER="$(scw iam api-key get "$(scw config get access-key)" -o json | jq -r .user_id)"
+   OWNER="$(scw iam api-key get "$(scw config get access-key)" -o json | jq -r '(.APIKey // .).user_id // empty')"
    DIR="$(mktemp -d)"
    scw iam application list -o json | jq --arg bucket "$BUCKET" --arg owner "$OWNER" '{
      Version: "2023-04-17",
@@ -396,7 +396,11 @@ Applications have to be synced first: it reads the list of backups from the clus
        Resource: "\($bucket)/\($ns)/*"
      })))
    }' > "$DIR/policy.json"
-   scw object bucket-policy create "$BUCKET" policy="$DIR/policy.json" project-id="$PROJECT" region=fr-par
+   if [ -n "$OWNER" ]; then
+     scw object bucket-policy create "$BUCKET" policy="$DIR/policy.json" project-id="$PROJECT" region=fr-par
+   else
+     echo "no owner found, policy not applied: scw must use a key of the owner"
+   fi
    ```
 
 3. Create the missing Secrets. It asks for the restic password, to copy from the password
