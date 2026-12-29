@@ -39,5 +39,4 @@ spec:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true
     - ServerSideApply=true
-    - ServerSideDiff=true
     - Validate=false

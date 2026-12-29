@@ -47,7 +47,7 @@ sources:
 
 ### Sync Policy
 All applications use server-side apply and manual sync (no auto-sync):
-- `ServerSideApply=true`, `ServerSideDiff=true`
+- `ServerSideApply=true`, which also turns on the server-side diff
 - `ApplyOutOfSyncOnly=true`, `CreateNamespace=true`
 - `Validate=false` (skips kubectl schema validation)
 
