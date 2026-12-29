@@ -27,7 +27,7 @@ data:
           "id": 1,
           "type": "stat",
           "title": "Alerts firing",
-          "description": "",
+          "description": "Alerts sent, including those raised because their data is missing.",
           "datasource": {
             "type": "prometheus",
             "uid": "mimir"
@@ -45,7 +45,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "max(sum by (pod) (grafana_alerting_alerts{state=\"alerting\"}))",
+              "expr": "max(sum by (pod) (grafana_alerting_alerts{state=~\"alerting|nodata|error\"}))",
               "legendFormat": "",
               "instant": true,
               "range": false
@@ -71,11 +71,23 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": [
                 {
                   "title": "Open the alerts",
-                  "url": "/alerting/list?search=state:firing"
+                  "url": "/alerting/list"
                 }
               ]
             },
@@ -117,7 +129,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "sum(kube_node_status_condition{condition=\"Ready\", status=\"true\"})",
+              "expr": "count(max by (node) (kube_node_status_condition{condition=\"Ready\", status=\"true\"}) == 1) or 0 * count(kube_node_info)",
               "legendFormat": "",
               "instant": true,
               "range": false
@@ -143,7 +155,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []
@@ -245,6 +269,17 @@ data:
                       "index": 2
                     }
                   }
+                },
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
                 }
               ],
               "links": []
@@ -268,8 +303,8 @@ data:
         {
           "id": 4,
           "type": "stat",
-          "title": "Pods not ready",
-          "description": "",
+          "title": "Pods down",
+          "description": "Pods that should run and are not ready.",
           "datasource": {
             "type": "prometheus",
             "uid": "mimir"
@@ -287,7 +322,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "sum((kube_pod_status_ready{condition=\"false\"} == 1) and on (namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running|Unknown\"} == 1)) or vector(0)",
+              "expr": "sum((kube_pod_status_ready{condition=\"false\"} == 1) and on (namespace, pod) (kube_pod_status_phase{phase=~\"Pending|Running|Unknown\"} == 1)) or 0 * count(kube_pod_status_ready)",
               "legendFormat": "",
               "instant": true,
               "range": false
@@ -317,7 +352,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []
@@ -358,7 +405,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "count(up == 0) or vector(0)",
+              "expr": "sum(up == bool 0)",
               "legendFormat": "",
               "instant": true,
               "range": false
@@ -388,7 +435,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []
@@ -460,7 +519,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []
@@ -532,7 +603,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []
@@ -604,7 +687,19 @@ data:
                   }
                 ]
               },
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "no data",
+                      "color": "#fbb315",
+                      "index": 9
+                    }
+                  }
+                }
+              ],
               "links": []
             },
             "overrides": []

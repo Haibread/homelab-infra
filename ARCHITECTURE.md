@@ -268,9 +268,12 @@ but not save them.
 
 - **The home page is `Homelab overview`**, in
   [dashboard-overview.yaml](manifests/monitoring/grafana/dashboard-overview.yaml).
-  Its tiles only take a color when something needs attention.
+  Its tiles take a color when something needs attention, or when their data is
+  missing.
 - **The Kubernetes dashboards come from the `kube-prometheus-stack` chart**, with
-  the recording rules they read. The one about Prometheus stays empty.
+  the recording rules they read. The one about Prometheus stays empty, and those
+  about Grafana and the network have gaps, as Alloy does not collect all the
+  metrics they expect.
 
 ## Alerting
 
