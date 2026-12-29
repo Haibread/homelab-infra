@@ -47,6 +47,7 @@ mimir:
 
     limits:
       compactor_blocks_retention_period: 4w
+      max_global_series_per_user: 250000
 
     # Disables kafka
     ingest_storage:

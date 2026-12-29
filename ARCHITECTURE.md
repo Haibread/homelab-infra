@@ -145,12 +145,37 @@ them: whoever can intercept traffic between a pod and a node can capture
 Alloy's service account token, which reads the cluster's Secrets.
 
 Of cAdvisor's series, Mimir gets those of each container and of the node as a
-whole (`id="/"`, the only source of node totals, as no node-exporter runs), but
-not those of the pods, which count the containers a second time, nor those of
-the system services. Only the network series exist per pod. A few metrics that
-nothing uses are dropped for all of them. Disk series are limited to block
-devices, network series to the network cards of nodes, pods and virtual
-machines. A pod on the host network reports the node's own cards.
+whole (`id="/"`), but not those of the pods, which count the containers a second
+time, nor those of the system services. Only the network series exist per pod. A
+few metrics that nothing uses are dropped for all of them. Disk series are
+limited to block devices, network series to the network cards of nodes, pods and
+virtual machines. A pod on the host network reports the node's own cards.
+
+The Alloy pod of each node also reads its processors, memory, load, disks and
+pressure, with the node name as `instance`.
+
+- **Alloy reads them itself, not a separate node_exporter.** It embeds the same
+  collectors, and a container already sees these values of its host: it takes no
+  privilege, no `hostPath` and no other DaemonSet.
+- **It does not see the filesystems nor the network cards of its host.** Those
+  come from cAdvisor, under `id="/"`.
+- **They carry `job="node-exporter"`**, the name that the recording rules of
+  kube-prometheus-stack expect. The rules on the network cards of the nodes stay
+  empty.
+
+## State of the Kubernetes objects
+
+kube-state-metrics turns the objects of the API into metrics: restarts, ready
+replicas, failed jobs, state of the nodes. It comes from the
+`kube-prometheus-stack` chart, with Prometheus, its operator, Alertmanager,
+Grafana and node_exporter turned off.
+
+- **The chart also brings recording rules**, which Alloy loads into Mimir's ruler.
+  Its alert rules are off, since that ruler notifies nobody.
+- **kube-state-metrics cannot list Secrets nor ConfigMaps**, so its account does
+  not read the Secrets of the whole cluster.
+- **The API servers are not scraped.** Each exposes about 139,000 series, which
+  Alloy would read every minute to keep a handful.
 
 ## Downloads behind a VPN
 
@@ -204,13 +229,9 @@ flowchart LR
 ## Hardware sensors
 
 The Alloy pod of each node reads the temperatures the kernel publishes under
-`/sys/class/hwmon` and sends them to Mimir, with the node name as `instance`.
-They cover the CPU packages and cores, and the drives whose temperature the
-kernel can read.
+`/sys/class/hwmon`, along with the other metrics of the node. They cover the CPU
+packages and cores, and the drives whose temperature the kernel can read.
 
-- **Alloy reads them itself, not a separate node_exporter.** It embeds the same
-  collector, and a container already sees the host's `/sys/class/hwmon`: it takes
-  no privilege, no `hostPath` and no other DaemonSet.
 - **Only the temperatures, the fan speeds and the names of the sensors are
   kept**, which is about a hundred series per node.
 - **The fan speeds of the blades are not collected.** Dell servers give them to
