@@ -91,3 +91,21 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+---
+# Same as on the public Gateway: a client must not choose the address that
+# authentik counts its failed logins against.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: homelab
+  namespace: envoy-gateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - X-Forwarded-For
+        - X-Forwarded-Host
