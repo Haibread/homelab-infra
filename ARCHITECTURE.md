@@ -266,6 +266,9 @@ packages and cores, and the drives whose temperature the kernel can read.
   again from the start.
 - **Each ingester has a volume** for the logs not in the object store yet, so
   they survive a power cut.
+- **The compactor keeps its list of expired chunks in the object store**, for the
+  two hours before it deletes them. It has no volume, and chunks missing from the
+  list would stay in the bucket forever.
 - **Loki runs no ruler**, because Grafana evaluates the alert rules.
 
 ## Access to the monitoring data

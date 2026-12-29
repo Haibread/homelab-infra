@@ -23,6 +23,9 @@ loki:
   compactor:
     retention_enabled: true
     delete_request_store: s3
+    # Expired chunks wait two hours for their deletion. The pod's own disk would
+    # forget them on a restart, and they would stay in the bucket.
+    deletion_marker_object_store_prefix: markers/
 
   storage:
     type: s3
