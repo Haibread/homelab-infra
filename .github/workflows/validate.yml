@@ -194,6 +194,12 @@ jobs:
         run: |
           bash .github/scripts/test-check-public-routes.sh
           bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
+      - name: Check the blueprints of authentik
+        env:
+          RENDER_DIR: ${{ runner.temp }}/rendered
+        run: |
+          bash .github/scripts/test-check-blueprints.sh
+          bash .github/scripts/check-blueprints.sh manifests/authentik/authentik/blueprints.yaml "$RENDER_DIR/authentik.yaml"
 
   renovate-config:
     name: renovate config validator
