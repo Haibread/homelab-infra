@@ -166,6 +166,11 @@ prometheus.relabel "node" {
     target_label = "job"
     replacement = "node-exporter"
   }
+  // Those rules group the processors by this label.
+  rule {
+    source_labels = ["instance"]
+    target_label = "node"
+  }
   // The host name the container sees is the pod's.
   rule {
     source_labels = ["__name__", "instance"]

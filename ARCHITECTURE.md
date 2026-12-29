@@ -160,7 +160,8 @@ pressure, with the node name as `instance`.
 - **It does not see the filesystems nor the network cards of its host.** Those
   come from cAdvisor, under `id="/"`.
 - **They carry `job="node-exporter"`**, the name that the recording rules of
-  kube-prometheus-stack expect.
+  kube-prometheus-stack expect. The rules on the network cards of the nodes stay
+  empty.
 
 ## State of the Kubernetes objects
 

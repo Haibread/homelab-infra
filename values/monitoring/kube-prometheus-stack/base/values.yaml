@@ -53,6 +53,10 @@ kube-state-metrics:
     - statefulsets
     - storageclasses
     - volumeattachments
+  # Every Deployment keeps up to ten old, empty ReplicaSets. Only their owner
+  # serves, to link a pod to its Deployment.
+  metricDenylist:
+    - ^kube_replicaset_(annotations|created|labels|metadata_generation|spec_replicas|status_.+)$
   resources:
     requests:
       cpu: 50m
