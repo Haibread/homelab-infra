@@ -62,6 +62,9 @@ spec:
             value: /if/flow/default-provider-authorization-implicit-consent
         - path:
             type: PathPrefix
+            value: /if/flow/second-factor-authorization
+        - path:
+            type: PathPrefix
             value: /if/flow/default-provider-invalidation-flow
         - path:
             type: PathPrefix
@@ -78,6 +81,9 @@ spec:
         - path:
             type: PathPrefix
             value: /api/v3/flows/executor/default-provider-authorization-implicit-consent
+        - path:
+            type: PathPrefix
+            value: /api/v3/flows/executor/second-factor-authorization
         - path:
             type: PathPrefix
             value: /api/v3/flows/executor/default-provider-invalidation-flow

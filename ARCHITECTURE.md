@@ -331,8 +331,18 @@ flowchart LR
   uses. A user without one enrols it during the login. A passkey that verifies its
   user, by a fingerprint or a code, replaces both the password and the second
   factor. A Google or GitHub login relies on the second factor of that provider
-  instead, except for the members of `infra-admins`: their account opens Grafana
-  and Argo CD, so authentik asks for its own as well.
+  instead.
+- **Grafana and Argo CD ask for a second factor of authentik**, whatever the login
+  was: their clients use the authorization flow `second-factor-authorization`, and
+  the others one that asks nothing. authentik checks the group first, so anyone
+  else is refused without being asked. A member of `infra-admins` who has no second
+  factor adds one there.
+- **A browser is asked for a second factor once every 14 days**, on each of
+  authentik's two names. The password login
+  and `second-factor-authorization` share one stage, whose cookie remembers it: the
+  code typed in one counts for the other. The cookie outlives a logout, so for that
+  time the password alone is enough to log in again from the same browser. It is
+  tied to the user's own device, and does nothing for another account.
 - **Five failed logins from one address block password and passkey logins from it**
   for up to an hour. Google and GitHub stay available. Usernames do not count, or
   anyone could lock an account by failing its logins. The address is checked
@@ -438,6 +448,11 @@ flowchart LR
 - A passkey is bound to the host name it was created on: one enrolled on
   `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
   both.
+- The second factor is not remembered when it has just been added, nor after a
+  passkey login: the next of Grafana, Argo CD or a password login asks for it once.
+- Several Grafana tabs that go back to authentik at the same moment, such as when a
+  browser restores them, share one authorization: some end on the page of another
+  tab, or on `home.basget.io`.
 - Users manage their account from the LAN only.
 - Google and GitHub logins only work on `auth.basget.io`, the one address these
   providers send the browser back to.
