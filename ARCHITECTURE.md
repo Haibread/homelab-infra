@@ -333,6 +333,11 @@ flowchart LR
   400 days: authentik is only needed to log in.
 - **Bookjar checks the group too**, in the token. An authentik application that
   loses its group binding is open to every user, without any warning.
+- **Bookjar gives each authentik user a library**, and recognises them by the `sub` of
+  the token. authentik derives it from the user and from its own installation, so a
+  user created again, or an authentik installed without its database, is someone
+  else to Bookjar. The runbook
+  [gives a library to another account](docs/restore-bookjar.md#give-a-library-to-an-account).
 - **Bookjar reaches authentik by `auth.basget.io`**, whose traffic leaves the
   cluster and comes back through the router: the address in its tokens has to be
   the one it asked. When that path fails, nobody can log in to Bookjar, and open
@@ -352,7 +357,7 @@ flowchart LR
 - The gateway's login covers the public route alone. On the LAN, an application
   is only as protected as it is by itself.
 - Removing someone from the `bookjar-users` group does not close their session.
-  [docs/restore-bookjar.md](docs/restore-bookjar.md#close-every-session) gives
+  [docs/restore-bookjar.md](docs/restore-bookjar.md#close-the-sessions-of-an-account) gives
   the command that does.
 - A client that is not a browser, such as a mobile application calling an API,
   cannot pass the gateway's login.
