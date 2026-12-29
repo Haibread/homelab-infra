@@ -30,7 +30,7 @@ data:
                   instant: true
                   expr: |-
                     count(up == 1)
-                      unless on () (sum(increase(grafana_alerting_notifications_failed_total[15m])) > 5)
+                      unless on () (sum(increase(grafana_alerting_notifications_failed_total[15m])) > 3)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
