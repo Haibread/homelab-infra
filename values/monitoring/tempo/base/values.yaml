@@ -132,3 +132,12 @@ gateway:
     requests:
       cpu: 10m
       memory: 32Mi
+
+metaMonitoring:
+  serviceMonitor:
+    enabled: true
+    metricRelabelings:
+      - action: drop
+        sourceLabels:
+          - __name__
+        regex: go_.*|promhttp_.*|.*_(request|response)_message_bytes_.*|.*_(kv_request|memberlist|ring_(oldest|tokens)).*|thanos_cache_(getmulti|operation_(data_size|skipped|servers)).*|.*_bucket_store_(cached_series|indexheader|series_batch|series_request_stage).*

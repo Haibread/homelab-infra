@@ -43,6 +43,15 @@ metadata:
 spec:
   kafka:
     version: 4.3.2
+    metricsConfig:
+      type: strimziMetricsReporter
+      values:
+        allowList:
+          - kafka_controller_kafkacontroller.*
+          - kafka_log_log_size.*
+          - kafka_network_requestmetrics_errors.*
+          - kafka_server_brokertopicmetrics.*
+          - kafka_server_replicamanager.*
     listeners:
       - name: plain
         port: 9092

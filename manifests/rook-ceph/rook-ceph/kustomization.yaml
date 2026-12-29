@@ -7,6 +7,7 @@ resources:
   - bucket-storage-class.yaml
   - bucket-storage-class-retain.yaml
   - toolbox.yaml
+  - servicemonitors.yaml
   - https://github.com/kubernetes-csi/external-snapshotter/client/config/crd?ref=v8.7.1
   - https://github.com/kubernetes-csi/external-snapshotter/deploy/kubernetes/snapshot-controller?ref=v8.7.1
   - https://github.com/kubernetes-csi/external-snapshotter/deploy/kubernetes/csi-snapshotter?ref=v8.7.1

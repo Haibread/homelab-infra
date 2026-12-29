@@ -2,7 +2,13 @@ replicas: 2
 
 headlessService: true
 
-#serviceMonitor:
+serviceMonitor:
+  enabled: true
+  metricRelabelings:
+    - action: keep
+      sourceLabels:
+        - __name__
+      regex: grafana_(alerting_.*|build_info|datasource_request_.*|http_request_duration_seconds_(count|sum)|stat_.*)|process_(cpu_seconds_total|resident_memory_bytes)|up
 
 resources:
   requests:
