@@ -1,8 +1,8 @@
 app:
   image:
     tag: "0.1.0-rc11"
-  # The GHCR image package is private: `ghcr-pull` is a docker-registry secret
-  # created by hand in the namespace with a token that has `read:packages`.
+  # The GHCR image package is private: `ghcr-pull` holds a token that has
+  # `read:packages`.
   imagePullSecrets:
     - name: ghcr-pull
   annotations:
@@ -16,7 +16,7 @@ app:
         name: oidc-bookjar
       allowedGroup: bookjar-users
   googleBooks:
-    # Created by hand in the namespace. The app runs without it.
+    # From manifests/bookjar/bookjar/. The app runs without it.
     existingSecret:
       name: google-books
 

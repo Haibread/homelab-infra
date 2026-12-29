@@ -1,7 +1,7 @@
 container_runtime: containerd
 
-# Created by hand in the crowdsec namespace. Without it the chart draws new
-# values at every render, and Argo CD never sees the app in sync.
+# From manifests/crowdsec/crowdsec/. Without it the chart draws new values at
+# every render, and Argo CD never sees the app in sync.
 secrets:
   externalSecret:
     name: crowdsec-lapi
