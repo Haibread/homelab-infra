@@ -1,0 +1,29 @@
+# Environment-specific overrides
+defaultPodOptions:
+  securityContext:
+    # Owner of the files on the NAS.
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+
+controllers:
+  plex:
+    containers:
+      app:
+        env:
+          PLEX_ADVERTISE_URL: https://poloplex.basget.io:443
+
+route:
+  app:
+    hostnames:
+      - poloplex.basget.io
+
+persistence:
+  media:
+    type: nfs
+    server: 192.168.0.150
+    path: /mnt/HDD2/Bigphii
+    globalMounts:
+      # The path the library knows its files by: with another one, Plex would add
+      # them again without their history.
+      - path: /home/bigphii/data

@@ -476,6 +476,43 @@ flowchart LR
 The record of this choice is
 [ADR 0005](docs/adr/0005-share-files-with-sftpgo.md).
 
+## Plex
+
+`plex-polohouse` serves the films and series of polohouse, from the same directory
+of the NAS as its Deluge and its SFTPGo.
+
+```mermaid
+flowchart LR
+  client["Plex application"]
+  plextv["plex.tv"]
+  subgraph cluster["cluster"]
+    public["Gateway public"]
+    plex["Plex"]
+  end
+  nas["NAS"]
+
+  plex -->|"publishes its address"| plextv
+  client -->|"account, address of the server"| plextv
+  client -->|"HTTPS, poloplex.basget.io"| public -->|"port 32400"| plex
+  plex -->|"NFS"| nas
+```
+
+- **Its login is the Plex account**, not authentik: the applications of
+  televisions and phones cannot go through the gateway's login page. Plex reads the
+  client address from `X-Forwarded-For`, so it treats nobody coming through the
+  gateway as a local client.
+- **It is reached through the `public` Gateway**, whose address Plex gives to its
+  applications as a custom server access URL. Plex's own remote access is off: it
+  asks the router for a port over UPnP, which does not work from a pod.
+- **The share is mounted on `/home/bigphii/data`**, the path the library knows its
+  files by. Elsewhere, Plex would add them again without their history.
+- **The volume holds the identity of the server**, next to the library and the
+  watch history. Started on an empty one, Plex is another server, which no account
+  owns.
+- **Video is converted on the CPU**: the nodes have no GPU.
+- **New files show up at the next periodic scan.** NFS does not notify Plex of what
+  another client writes.
+
 ## PostgreSQL backups
 
 Every PostgreSQL database runs as a CloudNativePG `Cluster`. Each one ships its
