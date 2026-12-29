@@ -35,9 +35,11 @@ metadata:
   name: grafana-pg
   namespace: monitoring
 spec:
+  # Any database, as the check of a backup creates one next to grafana-pg.
   endpointSelector:
-    matchLabels:
-      cnpg.io/cluster: grafana-pg
+    matchExpressions:
+      - key: cnpg.io/cluster
+        operator: Exists
   ingress:
     - fromEndpoints:
         - matchLabels:

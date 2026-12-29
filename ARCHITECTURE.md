@@ -277,7 +277,7 @@ namespace to the rest of the cluster, except for:
 - the gateways, to Grafana
 - every application, to send traces to Alloy
 - KEDA, to the gateway of Mimir
-- the CloudNativePG operator, to the database of Grafana
+- the CloudNativePG operator, to the databases of the namespace
 - the nodes, to the webhooks of Mimir's rollout operator, which the API servers
   call
 
