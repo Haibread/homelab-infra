@@ -1,4 +1,5 @@
-# Only kube-state-metrics, the monitor of CoreDNS and the recording rules.
+# Only kube-state-metrics, the monitor of CoreDNS, the recording rules and the
+# dashboards that read them.
 # Alloy, Mimir and Grafana do the rest.
 fullnameOverride: kube-prometheus-stack
 
@@ -12,6 +13,8 @@ alertmanager:
   enabled: false
 grafana:
   enabled: false
+  forceDeployDashboards: true
+  defaultDashboardsTimezone: browser
 nodeExporter:
   enabled: false
 kubeApiServer:
