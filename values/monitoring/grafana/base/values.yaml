@@ -1,5 +1,11 @@
 replicas: 2
 
+podDisruptionBudget:
+  maxUnavailable: 1
+  # No replica is ready without the database: that must not block the drain of a
+  # node.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+
 headlessService: true
 
 serviceMonitor:

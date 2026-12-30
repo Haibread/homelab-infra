@@ -11,3 +11,20 @@ dns01RecursiveNameserversOnly: true
 prometheus:
   servicemonitor:
     enabled: true
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 128Mi
+
+webhook:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+
+cainjector:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 256Mi

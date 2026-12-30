@@ -212,6 +212,9 @@ flowchart LR
   itself, without one more address to keep, but has a cache of its own.
 - **CoreDNS needs etcd, hence Ceph.** Until they run, the names of the applications do
   not resolve, and the Internet does.
+- **One member of etcd stops at a time**, when a node is drained as when etcd is
+  updated: its two others keep the quorum. A member counts as back once it reads through
+  the quorum again.
 - **CoreDNS sends the names it does not serve to Blocky**, so a client that uses it
   directly gets the same answers.
 - **Two lists from [HaGeZi](https://github.com/hagezi/dns-blocklists) do the blocking**,

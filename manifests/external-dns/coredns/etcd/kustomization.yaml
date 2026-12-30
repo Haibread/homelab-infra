@@ -3,3 +3,4 @@ resources:
   - certificates.yaml
   - service.yaml
   - statefulset.yaml
+  - poddisruptionbudget.yaml
