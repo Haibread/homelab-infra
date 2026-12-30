@@ -21,6 +21,9 @@ for `newgamer.lan` and public resolvers for the rest.
 The nodes use the router, then a public resolver, and hold the address of the
 Kubernetes API themselves.
 
+The router is the second DNS server of the LAN. It forwards `newgamer.lan` to CoreDNS
+and holds the address of the Kubernetes API.
+
 ## Consequences
 
 - Nothing that the cluster needs to start depends on a DNS server that it runs.
@@ -28,8 +31,11 @@ Kubernetes API themselves.
 - One server gives every answer: advertising, applications and Internet.
 - The configuration is in git, and the loss of a node leaves two replicas.
 - No web interface: allowing a site takes a commit and a sync.
-- When the whole cluster is down, so is the DNS of the LAN.
-- Pods do not resolve `newgamer.lan`, and nothing is blocked for them.
+- When the whole cluster is down, the LAN keeps the Internet and the address of the
+  Kubernetes API.
+- Clients choose between the two servers as they like, so some advertising goes through.
+- The records of the router are set by hand, outside git.
+- Nothing is blocked for the pods.
 
 ## Alternatives considered
 
@@ -37,5 +43,7 @@ Kubernetes API themselves.
   would wait for Ceph, and it has no replication of its own between two instances.
 - **The blocking done by CoreDNS**, which already runs. It needs the lists as a file,
   so something else to download and refresh them, and it waits for etcd.
+- **Blocky as the only server.** Everything is blocked, but the house loses its DNS with
+  the cluster.
 - **Keeping one virtual machine.** A system to patch, outside git, which waits for
   KubeVirt and Ceph.

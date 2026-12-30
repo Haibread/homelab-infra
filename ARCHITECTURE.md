@@ -170,6 +170,8 @@ flowchart LR
   public["public resolvers"]
 
   lan --> blocky
+  lan -->|"second choice"| router
+  router -->|"newgamer.lan"| coredns
   blocky -->|"newgamer.lan"| coredns
   blocky -->|"everything else, HTTPS"| public
   coredns --> etcd
@@ -179,11 +181,14 @@ flowchart LR
 ```
 
 - **The nodes never use a DNS server of the cluster.** They need one to pull the
-  images that the cluster starts from. A pod therefore does not resolve
-  `newgamer.lan`, whose names are for browsers.
+  images that the cluster starts from.
+- **The router is the second DNS server of the LAN**, so the Internet and the name of
+  the Kubernetes API still resolve when the cluster is down. A client may ask it at any
+  time: it forwards `newgamer.lan` to CoreDNS to give the same answers, but it blocks
+  nothing. Its settings are not in this repository.
 - **The nodes know the address of the Kubernetes API by themselves**, from the static
   hosts of [common.yaml](talos/patches/common.yaml), because its name is in
-  `newgamer.lan`. Blocky holds the same three addresses for the LAN.
+  `newgamer.lan`. Blocky and the router hold the same three addresses for the LAN.
 - **Blocky keeps nothing.** Its replicas are identical, its whole configuration is in
   [its values](values/blocky/blocky/base/values.yaml), and it needs neither Ceph nor
   the DNS of the cluster to start. It answers before its lists are downloaded, so
