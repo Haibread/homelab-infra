@@ -12,3 +12,11 @@ cluster:
       name: none
   proxy:
     disabled: true
+  # For their metrics, which ask for a token. Those of etcd do not: each node opens them
+  # on a single address in its own patch, as 0.0.0.0 also covers IPv6.
+  controllerManager:
+    extraArgs:
+      bind-address: 0.0.0.0
+  scheduler:
+    extraArgs:
+      bind-address: 0.0.0.0

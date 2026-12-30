@@ -43,7 +43,13 @@ task talos:talosconfig -- ~/.talos/config
    task talos:apply -- blade-242
    ```
 
-   It refuses a change that needs a reboot.
+   The node does not reboot. A few settings, such as those of etcd, then wait for its
+   [next reboot](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/editing-machine-configuration#changes-which-might-need-a-reboot).
+   Wait for Ceph to be healthy between two nodes:
+
+   ```sh
+   talosctl --nodes <address> reboot --drain
+   ```
 
 ## Upgrade
 
