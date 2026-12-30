@@ -1,4 +1,5 @@
 app:
+  otlpEndpoint: http://alloy.monitoring.svc.cluster.local:4318
   # The pod CIDR, because the gateway's pods have no fixed address. The network
   # policy below keeps every other pod from reaching the app, so none can forge the
   # X-Forwarded-For that tells who logs in.
