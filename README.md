@@ -12,7 +12,7 @@ the `main` branch of this repository and reconciles the cluster from it.
 **Four blades, 112 cores, 512 GB of memory and 10.7 TB of flash in Ceph.**
 
 <p align="center">
-  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, a storage sled for each, and two I/O modules, one for the active links and one for the standby ones.">
+  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones.">
 </p>
 
 Three blades are control-plane nodes, the fourth is a worker, and all of them run
@@ -27,14 +27,15 @@ applications and Ceph.
 | Ceph, SSD     | 4 × SanDisk 480 GB in a PowerEdge FD332 sled (2 in `blade-243`)    |
 | Network       | 2 × 10 GbE, one active, one standby, each on its own I/O module    |
 
-| Around them    | Model                                        |
-| -------------- | -------------------------------------------- |
-| Chassis        | 2 × Dell PowerEdge FX2s                      |
-| Router         | UniFi Dream Machine SE                       |
-| 10 GbE switch  | Cisco SX350X-24F                             |
-| Other switches | UniFi USW Pro 24, USW Lite 8 PoE             |
-| Wi-Fi          | 2 × UniFi U6 Lite                            |
-| NAS            | a Dell server with TrueNAS, and an HPE one   |
+| Around them    | Model                                                         |
+| -------------- | ------------------------------------------------------------- |
+| Chassis        | 2 × Dell PowerEdge FX2s, with four FD332 storage sleds in all |
+| Router         | UniFi Dream Machine SE                                        |
+| 10 GbE switch  | Cisco SX350X-24F                                              |
+| Other switches | UniFi USW Pro 24, USW Lite 8 PoE                              |
+| Wi-Fi          | 2 × UniFi U6 Lite                                             |
+| First NAS      | Dell server, TrueNAS SCALE, about 110 TiB                     |
+| Second NAS     | HP ProLiant DL380e Gen8, TrueNAS CORE, over 65 TiB            |
 
 Block volumes keep three copies of their data, each on a different blade. Films,
 series and other large files stay on the two NAS, mounted over NFS, and

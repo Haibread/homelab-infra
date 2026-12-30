@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 940" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 910" role="img" aria-labelledby="title desc">
   <title id="title">Hardware of the homelab</title>
-  <desc id="desc">The router leads to a Cisco 10 GbE switch, which connects two NAS and two Dell FX2s chassis. Each chassis holds two blades, a storage sled for each and two I/O modules.</desc>
+  <desc id="desc">The router leads to a Cisco 10 GbE switch, which connects two NAS and two Dell FX2s chassis. Each chassis holds two blades with their disks and two I/O modules.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #9da7b3; font-size: 15px; }
     .name { fill: #f0f6fc; font-size: 17px; font-weight: 600; }
@@ -11,6 +11,8 @@
     .free { fill: #0d1117; stroke: #30363d; }
     .ceph { fill: #58a6ff; }
     .system { fill: #bc8cff; }
+    .unused { fill: none; stroke: #8b949e; stroke-dasharray: 4 3; }
+    .disk { fill: #0d1117; font-size: 14px; font-weight: 600; }
     .used { fill: #3fb950; }
     .standby-port { fill: #d29922; }
     .link { fill: none; stroke: #8b949e; stroke-width: 2; }
@@ -19,7 +21,7 @@
     .traffic { fill: none; stroke: #8b949e; stroke-width: 2; stroke-dasharray: 2 5; }
   </style>
 
-  <rect class="card" x="1" y="1" width="998" height="938" rx="16"/>
+  <rect class="card" x="1" y="1" width="998" height="908" rx="16"/>
 
   <!-- cables, under the boxes -->
   <path class="link" d="M500 74V112"/>
@@ -62,12 +64,12 @@
   <text class="sub" x="855.0" y="68" text-anchor="middle">backups, every night</text>
   <text class="cable" x="512" y="230" text-anchor="start">10 GbE</text>
   <rect class="box" x="40" y="262" width="180" height="88" rx="8"/>
-  <text class="name" x="130.0" y="294" text-anchor="middle">NAS</text>
-  <text class="sub" x="130.0" y="312" text-anchor="middle">Dell, TrueNAS</text>
+  <text class="name" x="130.0" y="294" text-anchor="middle">TrueNAS SCALE</text>
+  <text class="sub" x="130.0" y="312" text-anchor="middle">Dell server</text>
   <text class="sub" x="130.0" y="330" text-anchor="middle">about 110 TiB</text>
   <rect class="box" x="780" y="262" width="180" height="88" rx="8"/>
-  <text class="name" x="870.0" y="294" text-anchor="middle">NAS</text>
-  <text class="sub" x="870.0" y="312" text-anchor="middle">HPE</text>
+  <text class="name" x="870.0" y="294" text-anchor="middle">TrueNAS CORE</text>
+  <text class="sub" x="870.0" y="312" text-anchor="middle">HP DL380e Gen8</text>
   <text class="sub" x="870.0" y="330" text-anchor="middle">over 65 TiB</text>
 
   <!-- Cisco switch: odd ports above, even ones below -->
@@ -104,146 +106,102 @@
   <text class="cable" x="500" y="508" text-anchor="middle">2 × 10 GbE</text>
 
   <!-- chassis with blade-241 and blade-244 -->
-  <rect class="chassis" x="40" y="428" width="410" height="436" rx="12"/>
+  <rect class="chassis" x="40" y="428" width="410" height="410" rx="12"/>
   <rect class="box" x="54" y="446" width="186" height="52" rx="8"/>
   <text class="name" x="147" y="468" text-anchor="middle">I/O module</text>
   <text class="sub" x="147" y="488" text-anchor="middle">active links</text>
-  <rect class="box" x="54" y="510" width="186" height="116" rx="8"/>
-  <text class="name" x="147" y="536" text-anchor="middle">blade-241</text>
-  <text class="sub" x="147" y="556" text-anchor="middle">control plane</text>
-  <text class="sub" x="147" y="576" text-anchor="middle">FC630, 28 cores</text>
-  <text class="sub" x="147" y="594" text-anchor="middle">128 GB of memory</text>
-  <rect class="system" x="86" y="606" width="122" height="9" rx="2"/>
-  <rect class="box" x="54" y="638" width="186" height="106" rx="8"/>
-  <text class="sub" x="147" y="660" text-anchor="middle">FD332 storage sled</text>
-  <rect class="ceph" x="63.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="73.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="84.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="94.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="105.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="115.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="126.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="136.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="147.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="157.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="168.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="178.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="189.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="199.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="210.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="220.5" y="670" width="8" height="44" rx="2"/>
-  <text class="sub" x="147" y="734" text-anchor="middle">4 × 480 GB SSD</text>
-  <rect class="box" x="54" y="756" width="186" height="50" rx="8"/>
-  <text class="sub" x="147" y="777" text-anchor="middle">PCIe slot, 1 TB NVMe</text>
-  <rect class="ceph" x="86" y="787" width="122" height="9" rx="2"/>
+  <rect class="box" x="54" y="510" width="186" height="270" rx="8"/>
+  <text class="name" x="147" y="538" text-anchor="middle">blade-241</text>
+  <text class="sub" x="147" y="559" text-anchor="middle">control plane</text>
+  <text class="sub" x="147" y="582" text-anchor="middle">PowerEdge FC630</text>
+  <text class="sub" x="147" y="602" text-anchor="middle">28 cores, 128 GB</text>
+  <rect class="ceph" x="66" y="620" width="162" height="30" rx="4"/>
+  <text class="disk" x="147.0" y="640.0" text-anchor="middle">NVMe 1 TB</text>
+  <rect class="ceph" x="66" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="105.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="149" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="188.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="66" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="105.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="149" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="188.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="system" x="66" y="736" width="162" height="30" rx="4"/>
+  <text class="disk" x="147.0" y="756.0" text-anchor="middle">480 GB</text>
   <rect class="box" x="250" y="446" width="186" height="52" rx="8"/>
   <text class="name" x="343" y="468" text-anchor="middle">I/O module</text>
   <text class="sub" x="343" y="488" text-anchor="middle">standby links</text>
-  <rect class="box" x="250" y="510" width="186" height="116" rx="8"/>
-  <text class="name" x="343" y="536" text-anchor="middle">blade-244</text>
-  <text class="sub" x="343" y="556" text-anchor="middle">control plane</text>
-  <text class="sub" x="343" y="576" text-anchor="middle">FC630, 28 cores</text>
-  <text class="sub" x="343" y="594" text-anchor="middle">128 GB of memory</text>
-  <rect class="system" x="282" y="606" width="122" height="9" rx="2"/>
-  <rect class="box" x="250" y="638" width="186" height="106" rx="8"/>
-  <text class="sub" x="343" y="660" text-anchor="middle">FD332 storage sled</text>
-  <rect class="ceph" x="259.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="269.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="280.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="290.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="301.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="311.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="322.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="332.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="343.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="353.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="364.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="374.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="385.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="395.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="406.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="416.5" y="670" width="8" height="44" rx="2"/>
-  <text class="sub" x="343" y="734" text-anchor="middle">4 × 480 GB SSD</text>
-  <rect class="box" x="250" y="756" width="186" height="50" rx="8"/>
-  <text class="sub" x="343" y="777" text-anchor="middle">PCIe slot, 1 TB NVMe</text>
-  <rect class="ceph" x="282" y="787" width="122" height="9" rx="2"/>
-  <text class="name" x="245" y="842" text-anchor="middle">Dell PowerEdge FX2s</text>
+  <rect class="box" x="250" y="510" width="186" height="270" rx="8"/>
+  <text class="name" x="343" y="538" text-anchor="middle">blade-244</text>
+  <text class="sub" x="343" y="559" text-anchor="middle">control plane</text>
+  <text class="sub" x="343" y="582" text-anchor="middle">PowerEdge FC630</text>
+  <text class="sub" x="343" y="602" text-anchor="middle">28 cores, 128 GB</text>
+  <rect class="ceph" x="262" y="620" width="162" height="30" rx="4"/>
+  <text class="disk" x="343.0" y="640.0" text-anchor="middle">NVMe 1 TB</text>
+  <rect class="ceph" x="262" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="301.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="345" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="384.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="262" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="301.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="345" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="384.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="system" x="262" y="736" width="162" height="30" rx="4"/>
+  <text class="disk" x="343.0" y="756.0" text-anchor="middle">480 GB</text>
+  <text class="name" x="245" y="815" text-anchor="middle">Dell PowerEdge FX2s</text>
 
   <!-- chassis with blade-243 and blade-242 -->
-  <rect class="chassis" x="550" y="428" width="410" height="436" rx="12"/>
+  <rect class="chassis" x="550" y="428" width="410" height="410" rx="12"/>
   <rect class="box" x="564" y="446" width="186" height="52" rx="8"/>
   <text class="name" x="657" y="468" text-anchor="middle">I/O module</text>
   <text class="sub" x="657" y="488" text-anchor="middle">standby links</text>
-  <rect class="box" x="564" y="510" width="186" height="116" rx="8"/>
-  <text class="name" x="657" y="536" text-anchor="middle">blade-243</text>
-  <text class="sub" x="657" y="556" text-anchor="middle">control plane</text>
-  <text class="sub" x="657" y="576" text-anchor="middle">FC630, 28 cores</text>
-  <text class="sub" x="657" y="594" text-anchor="middle">128 GB of memory</text>
-  <rect class="free" x="596" y="606" width="122" height="9" rx="2"/>
-  <rect class="box" x="564" y="638" width="186" height="106" rx="8"/>
-  <text class="sub" x="657" y="660" text-anchor="middle">FD332 storage sled</text>
-  <rect class="system" x="573.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="583.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="594.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="604.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="615.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="625.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="636.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="646.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="657.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="667.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="678.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="688.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="699.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="709.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="720.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="730.5" y="670" width="8" height="44" rx="2"/>
-  <text class="sub" x="657" y="734" text-anchor="middle">3 × 480 GB SSD</text>
-  <rect class="box" x="564" y="756" width="186" height="50" rx="8"/>
-  <text class="sub" x="657" y="777" text-anchor="middle">PCIe slot, 1 TB NVMe</text>
-  <rect class="ceph" x="596" y="787" width="122" height="9" rx="2"/>
+  <rect class="box" x="564" y="510" width="186" height="270" rx="8"/>
+  <text class="name" x="657" y="538" text-anchor="middle">blade-243</text>
+  <text class="sub" x="657" y="559" text-anchor="middle">control plane</text>
+  <text class="sub" x="657" y="582" text-anchor="middle">PowerEdge FC630</text>
+  <text class="sub" x="657" y="602" text-anchor="middle">28 cores, 128 GB</text>
+  <rect class="ceph" x="576" y="620" width="162" height="30" rx="4"/>
+  <text class="disk" x="657.0" y="640.0" text-anchor="middle">NVMe 1 TB</text>
+  <rect class="ceph" x="576" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="615.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="659" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="698.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="unused" x="576" y="692" width="79" height="30" rx="4"/>
+  <text class="sub" x="615.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="system" x="576" y="736" width="162" height="30" rx="4"/>
+  <text class="disk" x="657.0" y="756.0" text-anchor="middle">480 GB</text>
   <rect class="box" x="760" y="446" width="186" height="52" rx="8"/>
   <text class="name" x="853" y="468" text-anchor="middle">I/O module</text>
   <text class="sub" x="853" y="488" text-anchor="middle">active links</text>
-  <rect class="box" x="760" y="510" width="186" height="116" rx="8"/>
-  <text class="name" x="853" y="536" text-anchor="middle">blade-242</text>
-  <text class="sub" x="853" y="556" text-anchor="middle">worker</text>
-  <text class="sub" x="853" y="576" text-anchor="middle">FC630, 28 cores</text>
-  <text class="sub" x="853" y="594" text-anchor="middle">128 GB of memory</text>
-  <rect class="system" x="792" y="606" width="122" height="9" rx="2"/>
-  <rect class="box" x="760" y="638" width="186" height="106" rx="8"/>
-  <text class="sub" x="853" y="660" text-anchor="middle">FD332 storage sled</text>
-  <rect class="ceph" x="769.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="779.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="790.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="ceph" x="800.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="811.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="821.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="832.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="842.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="853.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="863.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="874.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="884.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="895.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="905.5" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="916.0" y="670" width="8" height="44" rx="2"/>
-  <rect class="free" x="926.5" y="670" width="8" height="44" rx="2"/>
-  <text class="sub" x="853" y="734" text-anchor="middle">4 × 480 GB SSD</text>
-  <rect class="box" x="760" y="756" width="186" height="50" rx="8"/>
-  <text class="sub" x="853" y="777" text-anchor="middle">PCIe slot, 1 TB NVMe</text>
-  <rect class="ceph" x="792" y="787" width="122" height="9" rx="2"/>
-  <text class="name" x="755" y="842" text-anchor="middle">Dell PowerEdge FX2s</text>
+  <rect class="box" x="760" y="510" width="186" height="270" rx="8"/>
+  <text class="name" x="853" y="538" text-anchor="middle">blade-242</text>
+  <text class="sub" x="853" y="559" text-anchor="middle">worker</text>
+  <text class="sub" x="853" y="582" text-anchor="middle">PowerEdge FC630</text>
+  <text class="sub" x="853" y="602" text-anchor="middle">28 cores, 128 GB</text>
+  <rect class="ceph" x="772" y="620" width="162" height="30" rx="4"/>
+  <text class="disk" x="853.0" y="640.0" text-anchor="middle">NVMe 1 TB</text>
+  <rect class="ceph" x="772" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="811.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="855" y="656" width="79" height="30" rx="4"/>
+  <text class="disk" x="894.5" y="676.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="772" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="811.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="ceph" x="855" y="692" width="79" height="30" rx="4"/>
+  <text class="disk" x="894.5" y="712.0" text-anchor="middle">480 GB</text>
+  <rect class="system" x="772" y="736" width="162" height="30" rx="4"/>
+  <text class="disk" x="853.0" y="756.0" text-anchor="middle">480 GB</text>
+  <text class="name" x="755" y="815" text-anchor="middle">Dell PowerEdge FX2s</text>
 
   <!-- legend -->
-  <rect class="ceph" x="60" y="895" width="16" height="14" rx="2"/>
-  <text class="sub" x="84" y="906" text-anchor="start">Ceph disk</text>
-  <rect class="system" x="190" y="895" width="16" height="14" rx="2"/>
-  <text class="sub" x="214" y="906" text-anchor="start">system disk</text>
-  <path class="active" d="M340 902H384"/>
-  <text class="sub" x="394" y="906" text-anchor="start">active link</text>
-  <path class="standby" d="M510 902H554"/>
-  <text class="sub" x="564" y="906" text-anchor="start">standby link</text>
-  <path class="traffic" d="M690 902H734"/>
-  <text class="sub" x="744" y="906" text-anchor="start">traffic over the Internet</text>
+  <rect class="ceph" x="50" y="868" width="20" height="15" rx="3"/>
+  <text class="sub" x="78" y="880" text-anchor="start">Ceph</text>
+  <rect class="system" x="136" y="868" width="20" height="15" rx="3"/>
+  <text class="sub" x="164" y="880" text-anchor="start">system</text>
+  <rect class="unused" x="238" y="868" width="20" height="15" rx="3"/>
+  <text class="sub" x="266" y="880" text-anchor="start">unused disk</text>
+  <path class="active" d="M382 876H422"/>
+  <text class="sub" x="432" y="880" text-anchor="start">active link</text>
+  <path class="standby" d="M534 876H574"/>
+  <text class="sub" x="584" y="880" text-anchor="start">standby link</text>
+  <path class="traffic" d="M698 876H738"/>
+  <text class="sub" x="748" y="880" text-anchor="start">traffic over the Internet</text>
 </svg>
