@@ -351,9 +351,8 @@ which reads the same entry.
 
 ### After a change
 
-authentik takes a new value when its worker restarts, and SFTPGo and Bookjar when
-they do:
-
-```sh
-kubectl rollout restart deployment authentik-server authentik-worker -n authentik
-```
+Reloader restarts the pods of authentik that read the value, and the worker then
+applies it. It also restarts SFTPGo and Bookjar. For a client secret that authentik
+shares with one of them, logins to that application fail until both hold the new
+value, so [sync both `ExternalSecret`s](external-secrets.md#change-a-value) without
+waiting for the hour.

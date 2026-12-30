@@ -78,6 +78,10 @@ organization. `<project-id>` is the `projectId` of
    It takes over a Secret of the same name made by hand. One whose type is not
    `Opaque` says so in `target.template.type`, like
    [the one that pulls the image of WodTrack](../manifests/wodtrack/wodtrack/externalsecret-ghcr-pull.yaml).
+4. If the application only reads the Secret when it starts, put the annotation
+   `reloader.stakater.com/auto: "true"` on its workload, so that Reloader restarts it
+   when the value changes. This also covers its ConfigMaps;
+   `secret.reloader.stakater.com/auto` leaves them out.
 
 ## Change a value
 
@@ -90,7 +94,17 @@ organization. `<project-id>` is the `projectId` of
    kubectl annotate externalsecret <name> -n <namespace> force-sync="$(date +%s)" --overwrite
    ```
 
-3. Restart the pods that read it as an environment variable.
+   When several namespaces read the entry, such as authentik and an application that
+   logs in with it, do it in each of them, one right after the other: they otherwise
+   sync up to an hour apart, and hold different values until then.
+
+3. Reloader restarts the workloads that carry its annotation. Restart by hand
+   those that read the Secret as an environment variable without it:
+
+   ```sh
+   kubectl rollout restart deployment <name> -n <namespace>
+   ```
+
 4. Delete the previous version, which is billed as long as it exists:
 
    ```sh
