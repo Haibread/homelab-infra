@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/cnpg-system/cloudnative-pg/base/values.yaml
-      - $values/values/cnpg-system/cloudnative-pg/homelab/values.yaml
   # The operator's chart bundles an older release of this dashboard, which does
   # not know the backups of the Barman Cloud plugin and reports them as missing.
   - repoURL: ghcr.io/cloudnative-pg/grafana-dashboards
@@ -24,9 +23,6 @@ spec:
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
-  #- repoURL: https://github.com/Haibread/homelab-infra.git
-  #  targetRevision: "main"
-  #  path: manifests/cnpg-system/cloudnative-pg
   destination:
     name: in-cluster
     namespace: cnpg-system
@@ -34,9 +30,6 @@ spec:
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: restricted
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true

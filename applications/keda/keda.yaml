@@ -22,9 +22,6 @@ spec:
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: restricted
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true

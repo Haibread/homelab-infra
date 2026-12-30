@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/media-management/sonarr/base/values.yaml
-      - $values/values/media-management/sonarr/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values

@@ -3,8 +3,8 @@
 [![validate](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml)
 
 My homelab, described in git: a Kubernetes cluster on four blade servers, two NAS and
-the network between them. ArgoCD watches the `main` branch of this repository and
-reconciles the cluster from it.
+the network between them. ArgoCD watches the `main` branch of this repository, and
+applies a change when it is asked to sync.
 
 There is no application code here, only ArgoCD `Application` manifests, Helm values
 and Kustomize overlays.
@@ -52,7 +52,7 @@ every night.
 | ----------- | ------------------------------------------------------------------- |
 | CPU         | 2 × Intel Xeon E5-2680 v4, 28 cores and 56 threads                  |
 | Memory      | 4 × 32 GB of DDR4, 20 slots free                                    |
-| System disk | 480 GB SATA SSD                                                     |
+| System disk | 480 GB SATA SSD (SAS in `blade-243`)                                |
 | Ceph, NVMe  | Corsair Force MP600, 1 TB                                           |
 | Ceph, SSD   | 4 × SanDisk 480 GB in a PowerEdge FD332 sled (2 in `blade-243`)     |
 | Network     | 2 × 10 GbE, one active, one standby, each on its own FN 410S module |
@@ -70,7 +70,7 @@ every night.
 | Path            | Contents                                                     |
 | --------------- | ------------------------------------------------------------ |
 | `applications/` | ArgoCD `Application` manifests, one per app, or an `ApplicationSet` for several instances of one. `aoa.yaml` is the app-of-apps that discovers all the others. |
-| `values/`       | Helm values, split into `base/` and `homelab/` per app.       |
+| `values/`       | Helm values per app: `base/`, and `homelab/` for overrides.   |
 | `manifests/`    | Kustomize overlays and raw resources applied on top of the Helm releases. |
 | `talos/`        | Configuration of the Talos nodes, as patches: see [docs/talos.md](docs/talos.md). |
 | `docs/`         | Rebuild and restore procedures, management of the secrets, and architecture decision records in `docs/adr/`. |

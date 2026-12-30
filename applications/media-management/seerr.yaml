@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/media-management/seerr/base/values.yaml
-      - $values/values/media-management/seerr/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
@@ -26,9 +25,6 @@ spec:
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: baseline
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true

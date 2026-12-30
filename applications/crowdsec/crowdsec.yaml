@@ -7,8 +7,7 @@ spec:
   project: default
   revisionHistoryLimit: 0
   sources:
-  # Upstream publishes no OCI chart.
-  - repoURL: https://crowdsecurity.github.io/helm-charts
+  - repoURL: ghcr.io/crowdsecurity/helm-charts
     targetRevision: "0.24.3"
     chart: crowdsec
     helm:

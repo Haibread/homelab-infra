@@ -37,9 +37,6 @@ kind: Kafka
 metadata:
   name: kafka
   namespace: kafka
-  annotations:
-    strimzi.io/node-pools: enabled
-    strimzi.io/kraft: enabled
 spec:
   kafka:
     version: 4.3.2

@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/rook-ceph/ceph-csi-drivers/base/values.yaml
-      - $values/values/rook-ceph/ceph-csi-drivers/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
@@ -20,9 +19,6 @@ spec:
     name: in-cluster
     namespace: rook-ceph
   syncPolicy:
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true
