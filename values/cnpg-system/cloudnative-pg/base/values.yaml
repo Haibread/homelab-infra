@@ -8,4 +8,10 @@ resources:
     cpu: 100m
     memory: 200Mi
 
-#monitoring: # -> to add later
+monitoring:
+  podMonitorEnabled: true
+  podMonitorMetricRelabelings:
+    - action: keep
+      sourceLabels:
+        - __name__
+      regex: controller_runtime_(reconcile|webhook_requests)_total

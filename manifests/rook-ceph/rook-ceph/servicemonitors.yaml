@@ -10,6 +10,14 @@ spec:
   endpoints:
     - port: http-metrics
       honorLabels: true
+      # These series describe the cluster, not the manager that serves them. With
+      # its address or its name, each failover would duplicate them, and the
+      # queries that join them would fail.
+      relabelings:
+        - targetLabel: instance
+          replacement: ceph_cluster
+        - action: labeldrop
+          regex: pod
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

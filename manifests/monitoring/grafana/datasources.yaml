@@ -45,6 +45,9 @@ data:
       access: proxy
       jsonData:
         httpHeaderName1: X-Scope-OrgID
+        # Alloy scrapes every minute. Grafana assumes 15 seconds by default, which
+        # leaves $__rate_interval too short to hold two samples.
+        timeInterval: 1m
         # Enable exemplar traces -> Tempo jumping from a Prometheus metric
         # to the trace that produced the exemplar.
         exemplarTraceIdDestinations:
