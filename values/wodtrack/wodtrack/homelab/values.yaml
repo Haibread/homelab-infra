@@ -12,6 +12,7 @@ app:
     # every caller in one shared bucket.
     trustedProxies:
       - 10.0.10.0/24
+  otlpEndpoint: http://alloy.monitoring.svc.cluster.local:4318
 
 route:
   hostnames:
