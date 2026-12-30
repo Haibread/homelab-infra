@@ -9,10 +9,11 @@ the `main` branch of this repository and reconciles the cluster from it.
 
 ## Hardware
 
-**Four blades, 112 cores, 512 GB of memory and 10.7 TB of flash in Ceph.**
+**Four blades, 112 cores, 512 GB of memory, 10.7 TB of flash in Ceph, and 280 TB of
+raw disks on two NAS.**
 
 <p align="center">
-  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones.">
+  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
 </p>
 
 Three blades are control-plane nodes, the fourth is a worker, and all of them run
@@ -27,6 +28,14 @@ applications and Ceph.
 | Ceph, SSD     | 4 × SanDisk 480 GB in a PowerEdge FD332 sled (2 in `blade-243`)    |
 | Network       | 2 × 10 GbE, one active, one standby, each on its own I/O module    |
 
+| NAS     | Dell PowerEdge R630                   | HP ProLiant DL380e Gen8         |
+| ------- | ------------------------------------- | ------------------------------- |
+| System  | TrueNAS SCALE                         | TrueNAS CORE                    |
+| CPU     | 2 × Intel Xeon E5-2673 v3, 24 cores   | Intel Xeon E5-2430L v2, 6 cores |
+| Memory  | 256 GB of DDR4                        | 96 GB of DDR3                   |
+| Disks   | 12 × 14 TB in a SAS shelf, 8 × 900 GB | 4 × 14 TB, 4 × 10 TB, 4 × 2 TB  |
+| Network | 10 GbE                                | 10 GbE                          |
+
 | Around them    | Model                                                         |
 | -------------- | ------------------------------------------------------------- |
 | Chassis        | 2 × Dell PowerEdge FX2s, with four FD332 storage sleds in all |
@@ -34,8 +43,6 @@ applications and Ceph.
 | 10 GbE switch  | Cisco SX350X-24F                                              |
 | Other switches | UniFi USW Pro 24, USW Lite 8 PoE                              |
 | Wi-Fi          | 2 × UniFi U6 Lite                                             |
-| First NAS      | Dell server, TrueNAS SCALE, about 110 TiB                     |
-| Second NAS     | HP ProLiant DL380e Gen8, TrueNAS CORE, over 65 TiB            |
 
 Block volumes keep three copies of their data, each on a different blade. Films,
 series and other large files stay on the two NAS, mounted over NFS, and
