@@ -3,9 +3,9 @@
 [![validate](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml)
 
 GitOps configuration for my homelab Kubernetes cluster: Talos Linux, Cilium, Rook
-Ceph and ArgoCD, on four blade servers. There is no application code here — only
-ArgoCD `Application` manifests, Helm values and Kustomize overlays. ArgoCD watches
-the `main` branch of this repository and reconciles the cluster from it.
+Ceph and ArgoCD. There is no application code here — only ArgoCD `Application`
+manifests, Helm values and Kustomize overlays. ArgoCD watches the `main` branch of
+this repository and reconciles the cluster from it.
 
 ## Hardware
 
@@ -13,7 +13,7 @@ the `main` branch of this repository and reconciles the cluster from it.
 raw disks on two NAS.**
 
 <p align="center">
-  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS, a server for Plex and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
+  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS, a second server and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
 </p>
 
 Three blades are control-plane nodes, the fourth is a worker, and all of them run
@@ -39,7 +39,7 @@ applications and Ceph.
 | Around them    | Model                                                                              |
 | -------------- | ---------------------------------------------------------------------------------- |
 | Chassis        | 2 × Dell PowerEdge FX2s, each with two FN 410S modules and two FD332 storage sleds |
-| Plex server    | HPE ProLiant, VMware ESXi                                                          |
+| Other server   | HPE ProLiant, VMware ESXi: a second Plex, outside the cluster                      |
 | Router         | UniFi Dream Machine SE                                                             |
 | 10 GbE switch  | Cisco SX350X-24F                                                                   |
 | Other switches | UniFi USW Pro 24, USW Lite 8 PoE                                                   |
