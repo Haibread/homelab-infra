@@ -153,7 +153,7 @@ The record of this choice is
 
 ## Internal DNS
 
-Blocky is the DNS server of the LAN. It blocks advertising, asks CoreDNS for
+Blocky is the DNS server of the LAN. It blocks advertising and malicious sites, asks CoreDNS for
 `newgamer.lan` and public resolvers for the rest, over HTTPS.
 
 ```mermaid
@@ -197,6 +197,10 @@ flowchart LR
   not resolve, and the Internet does.
 - **CoreDNS sends the names it does not serve to Blocky**, so a client that uses it
   directly gets the same answers.
+- **Two lists from [HaGeZi](https://github.com/hagezi/dns-blocklists) do the blocking**,
+  one for advertising and tracking, one for threats. They block whole domains, where
+  a hosts file misses every subdomain it does not name. The next stricter level blocks
+  error trackers such as Sentry for little more advertising.
 - **The queries are not logged**, and the metrics do not name the clients.
 
 external-dns writes the `newgamer.lan` records into a three-node etcd, which only

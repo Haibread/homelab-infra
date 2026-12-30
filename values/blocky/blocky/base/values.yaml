@@ -85,6 +85,12 @@ configMaps:
         customDNS:
           mapping:
             k8s-homelab.newgamer.lan: 172.16.111.241,172.16.111.243,172.16.111.244
+            dockervm.homelab.lan: 192.168.0.5
+            freenas.homelab.lan: 192.168.0.150
+            minio.homelab.lan: 192.168.0.95
+            plexmediaserver.homelab.lan: 192.168.0.7
+            t5620.homelab.lan: 192.168.0.40
+            zerotiervpn.homelab.lan: 192.168.0.55
         conditional:
           mapping:
             newgamer.lan: 172.16.111.20
@@ -94,10 +100,13 @@ configMaps:
           blockTTL: 5m
           denylists:
             ads:
-              - https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+              - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/multi.txt
+            threats:
+              - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium.txt
           clientGroupsBlock:
             default:
               - ads
+              - threats
           loading:
             # Answers before the lists are there, unfiltered.
             strategy: fast
