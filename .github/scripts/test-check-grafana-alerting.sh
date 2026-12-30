@@ -107,6 +107,7 @@ data_sources valid
   group rules
   rule prometheus-rule
   rule loki-rule loki 'sum(count_over_time({a="b"} |= "c" [5m]))'
+  # shellcheck disable=SC2016  # the `$` belong to the templates of Grafana
   rule every-field mimir up gt 'keepFiringFor: 5m
         missing_series_evals_to_resolve: 3
         isPaused: false
@@ -125,6 +126,7 @@ data_sources loaded
   rule unknown-source mimr
   rule bad-promql mimir 'sum(up'
   rule bad-logql loki 'count_over_time({a="b"}[5m)'
+  # shellcheck disable=SC2016  # same
   rule bad-summary mimir up gt 'annotations: {summary: "{{ if $labels.a }}", description: "{{ $values.query.Value }}"}'
   rule twice
 } | config_map loaded rules grafana_alert rules.yaml

@@ -15,11 +15,7 @@ manifests="${1:-manifests}"
 
 WORKDIR="$(mktemp -d)"
 container=""
-cleanup() {
-  [[ -z "$container" ]] || docker rm -f "$container" > /dev/null
-  rm -rf "$WORKDIR"
-}
-trap cleanup EXIT
+trap '[[ -z "$container" ]] || docker rm -f "$container" > /dev/null; rm -rf "$WORKDIR"' EXIT
 failed=0
 
 # report FILE MESSAGE

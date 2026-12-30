@@ -7,7 +7,7 @@
 # Also fail when the authentik client of a login does not list the callback of a
 # route: authentik would refuse the login.
 #
-# Usage: check-public-routes.sh DIR...  (raw manifests and rendered charts)
+# Usage: check-public-routes.sh DIR...  (built manifests and rendered charts)
 set -euo pipefail
 
 mapfile -t files < <(find "$@" -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) | sort)
