@@ -23,6 +23,11 @@ data:
             matcherRegex: "trace_id=(\\w+)"
             name: TraceID
             url: "$${__value.raw}"
+          # The same, for the applications that log JSON.
+          - datasourceUid: tempo
+            matcherRegex: '"trace_id":"(\w+)"'
+            name: TraceID (JSON)
+            url: "$${__value.raw}"
           # The access logs of the gateways hold no trace ID, but their spans hold
           # the ID of the request.
           - datasourceUid: tempo
