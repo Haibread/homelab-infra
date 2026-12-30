@@ -265,10 +265,10 @@ discovery.relabel "filtered_pod_logs" {
   }
 }
 loki.process "logs_service" {
-  // Loki logs every query of its canary, several times each: a quarter of all
-  // the logs. Only the queries that fail stay.
+  // The gateway of Loki logs every query of its canary. Only the queries that
+  // fail stay.
   stage.match {
-    selector = "{namespace=\"monitoring\", container=~\"nginx|querier|query-frontend\"} |= \"self-monitoring\" !~ \"level=(warn|error)|status=[45]|\\\\]  [45][0-9]{2} \""
+    selector = "{namespace=\"monitoring\", container=\"nginx\"} |= \"self-monitoring\" !~ \"level=(warn|error)|status=[45]|\\\\]  [45][0-9]{2} \""
     action = "drop"
     drop_counter_reason = "loki_canary_queries"
   }
