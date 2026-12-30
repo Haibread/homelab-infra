@@ -1,7 +1,7 @@
 machine:
   install:
     # The schematic holds the bnx2-bnx2x extension, the firmware of the network cards.
-    image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.13.14
+    image: factory.talos.dev/metal-installer/fd096f676a0df013f9631767d26696f8cb5ba7b7d3921cd8781a061a7ce9016d:v1.14.9
     wipe: true
   nodeLabels:
     bgp-policy: active
