@@ -17,6 +17,9 @@ defaultPodOptions:
 
 controllers:
   deluge:
+    annotations:
+      # Not `auto`: the chart already restarts the pod when the scripts change.
+      secret.reloader.stakater.com/auto: "true"
     # Two pods must never seed the same torrents, and the volumes are
     # ReadWriteOnce.
     strategy: Recreate
@@ -50,6 +53,10 @@ controllers:
           # Let the kubelet restart the container: by default a fatal error
           # leaves it idle.
           EXIT_ON_FATAL: "1"
+          # Without it, once a renewal of the port fails, no peer can connect until the
+          # next restart. The tunnel belongs to the pod: it stays up while the kubelet
+          # waits to restart the container.
+          PORT_FATAL: "1"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -78,8 +85,9 @@ controllers:
       app:
         image:
           repository: docker.io/binhex/arch-deluge
-          # libtorrent 1.2: up to 2.0.15, the 2.0 branch can spin a core
-          # forever in its tracker timer (arvidn/libtorrent#9209).
+          # libtorrent 1.2 can also spin a core on a torrent with hundreds of trackers,
+          # even after a restart. Pausing the torrent stops it. It looks like
+          # arvidn/libtorrent#9209, which is fixed in 2.0.16 but not in 1.2.
           tag: 2.2.0-9-01-libtorrentv1
         env:
           PUID: "1000"

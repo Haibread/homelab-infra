@@ -358,7 +358,8 @@ flowchart LR
   above `baseline`. It holds nothing else for that reason. Only `vpn` gets the
   capability.
 - **PIA picks the incoming port.** `port-sync` copies it into Deluge whenever it
-  changes.
+  changes. When PIA stops renewing it, `vpn` restarts to get another one: as long
+  as that fails, the tunnel is cut for a few seconds at each attempt.
 - **`polohouse` is used by other people**, so it does not share the login of the
   other instances. The `SecurityPolicy` for the `polohouse-users` group is in its
   own values. It runs with the UID that owns their files.
