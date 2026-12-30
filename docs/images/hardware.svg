@@ -1,299 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1232" role="img" aria-labelledby="title desc">
-  <title id="title">Hardware of the homelab</title>
-  <desc id="desc">The router leads to a Cisco 10 GbE switch, which connects two NAS, a server for Plex and two Dell FX2s chassis. Each chassis holds two blades with their disks and two I/O modules.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img" aria-labelledby="title desc">
+  <title id="title">Overview of the homelab</title>
+  <desc id="desc">The Internet reaches a router, then a 10 GbE switch, which connects the Kubernetes cluster of four blades, two NAS and a second server.</desc>
   <style>
-    text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #9da7b3; font-size: 15px; }
-    .name { fill: #f0f6fc; font-size: 17px; font-weight: 600; }
-    .small { font-size: 12px; }
-    .cable { fill: #f0f6fc; font-size: 15px; font-weight: 600; }
+    text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #9da7b3; font-size: 18px; text-anchor: middle; }
+    .name { fill: #f0f6fc; font-size: 21px; font-weight: 600; }
+    .value { fill: #58a6ff; font-size: 18px; font-weight: 600; }
+    .nas { fill: #39c5cf; font-size: 18px; font-weight: 600; }
     .card { fill: #0d1117; stroke: #30363d; }
     .box { fill: #161b22; stroke: #484f58; }
-    .chassis { fill: #11161d; stroke: #6e7681; stroke-width: 2; }
-    .free { fill: #0d1117; stroke: #30363d; }
-    .ceph { fill: #58a6ff; }
-    .nas { fill: #39c5cf; }
-    .system { fill: #bc8cff; }
-    .unused { fill: none; stroke: #8b949e; stroke-dasharray: 4 3; }
-    .disk { fill: #0d1117; font-size: 14px; font-weight: 600; }
-    .used { fill: #3fb950; }
-    .standby-port { fill: none; stroke: #d29922; stroke-width: 2; stroke-dasharray: 4 2; }
-    .sub { font-weight: 400; }
-    .link { fill: none; stroke: #8b949e; stroke-width: 2; }
-    .active { fill: none; stroke: #3fb950; stroke-width: 3; }
-    .standby { fill: none; stroke: #d29922; stroke-width: 3; stroke-dasharray: 8 4; }
-    .traffic { fill: none; stroke: #8b949e; stroke-width: 2; stroke-dasharray: 2 5; }
+    .group { fill: #11161d; stroke: #6e7681; stroke-width: 2; }
+    .link { fill: none; stroke: #3fb950; stroke-width: 3; }
+    .wan { fill: none; stroke: #8b949e; stroke-width: 3; }
   </style>
 
-  <rect class="card" x="1" y="1" width="998" height="1230" rx="16"/>
+  <rect class="card" x="1" y="1" width="918" height="638" rx="16"/>
 
-  <!-- cables, under the boxes -->
-  <path class="link" d="M500 74V112"/>
-  <path class="link" d="M330 152H250"/>
-  <path class="link" d="M145 112V88"/>
-  <path class="link" d="M250 58H280"/>
-  <path class="link" d="M670 152H750"/>
-  <path class="traffic" d="M570 48H750"/>
-  <path class="link" d="M500 192V256"/>
-  <path class="active" d="M250 306H20V1000H40"/>
-  <path class="active" d="M750 340H980V1000H960"/>
-  <path class="active" d="M750 272H780"/>
-  <path class="active" d="M750 284H780"/>
-  <path class="active" d="M282 356V392H140V446"/>
-  <path class="active" d="M292 356V402H150V446"/>
-  <path class="standby" d="M322 356V412H340V446"/>
-  <path class="standby" d="M332 356V402H350V446"/>
-  <path class="active" d="M362 356V392H850V446"/>
-  <path class="active" d="M372 356V382H860V446"/>
-  <path class="standby" d="M430 464H570"/>
-  <path class="standby" d="M430 480H570"/>
+  <!-- links, under the boxes -->
+  <path class="wan" d="M180 70H240"/>
+  <path class="link" d="M520 70H590"/>
+  <path class="link" d="M730 110V160"/>
+  <path class="link" d="M870 70H894V492H165V520M460 492V520M755 492V520"/>
 
   <!-- network -->
-  <rect class="box" x="430" y="24" width="140" height="50" rx="25"/>
-  <text class="name" x="500" y="55" text-anchor="middle">Internet</text>
-  <rect class="box" x="330" y="112" width="340" height="80" rx="8"/>
-  <text class="name" x="500" y="148" text-anchor="middle">UniFi Dream Machine SE</text>
-  <text class="sub" x="500" y="166" text-anchor="middle">router, BGP with the cluster</text>
-  <rect class="box" x="40" y="112" width="210" height="80" rx="8"/>
-  <text class="name" x="145" y="148" text-anchor="middle">UniFi USW Pro 24</text>
-  <text class="sub" x="145" y="166" text-anchor="middle">house, management ports</text>
-  <rect class="box" x="40" y="28" width="210" height="60" rx="8"/>
-  <text class="name" x="145" y="63" text-anchor="middle">UniFi USW Lite 8 PoE</text>
-  <rect class="box" x="280" y="28" width="120" height="60" rx="8"/>
-  <text class="name" x="340" y="54" text-anchor="middle">U6 Lite</text>
-  <text class="sub" x="340" y="72" text-anchor="middle">Wi-Fi</text>
-  <rect class="box" x="750" y="112" width="210" height="80" rx="8"/>
-  <text class="name" x="855" y="148" text-anchor="middle">UniFi U6 Lite</text>
-  <text class="sub" x="855" y="166" text-anchor="middle">Wi-Fi</text>
-  <rect class="box" x="750" y="24" width="210" height="60" rx="8"/>
-  <text class="name" x="855" y="50" text-anchor="middle">Scaleway bucket</text>
-  <text class="sub" x="855" y="68" text-anchor="middle">backups, every night</text>
-  <text class="cable" x="512" y="230" text-anchor="start">10 GbE</text>
-  <text class="cable" x="135" y="296" text-anchor="middle">10 GbE</text>
-  <text class="cable" x="870" y="361" text-anchor="middle">10 GbE</text>
-  <rect class="box" x="780" y="232" width="180" height="90" rx="8"/>
-  <text class="name" x="870" y="265" text-anchor="middle">HPE ProLiant</text>
-  <text class="sub" x="870" y="283" text-anchor="middle">ESXi, a second Plex</text>
-  <text class="sub" x="870" y="301" text-anchor="middle">2 × 10 GbE</text>
+  <rect class="box" x="30" y="35" width="150" height="70" rx="35"/>
+  <text class="name" x="105" y="77">Internet</text>
+  <rect class="box" x="240" y="30" width="280" height="80" rx="10"/>
+  <text class="name" x="380" y="65">UniFi Dream Machine SE</text>
+  <text x="380" y="91">router</text>
+  <rect class="box" x="590" y="30" width="280" height="80" rx="10"/>
+  <text class="name" x="730" y="65">Cisco SX350X-24F</text>
+  <text x="730" y="91">10 GbE switch</text>
 
-  <!-- Cisco switch: odd ports above, even ones below -->
-  <rect class="box" x="250" y="256" width="500" height="100" rx="8"/>
-  <text class="name" x="270" y="282" text-anchor="start">Cisco SX350X-24F</text>
-  <text class="sub" x="730" y="282" text-anchor="end">24 × 10 GbE</text>
-  <rect class="used" x="272" y="298" width="28" height="18" rx="3"/>
-  <rect class="used" x="272" y="322" width="28" height="18" rx="3"/>
-  <rect class="standby-port" x="310" y="298" width="28" height="18" rx="3"/>
-  <rect class="standby-port" x="310" y="322" width="28" height="18" rx="3"/>
-  <rect class="used" x="348" y="298" width="28" height="18" rx="3"/>
-  <rect class="used" x="348" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="386" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="386" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="424" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="424" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="462" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="462" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="500" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="500" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="538" y="298" width="28" height="18" rx="3"/>
-  <rect class="used" x="538" y="322" width="28" height="18" rx="3"/>
-  <rect class="used" x="576" y="298" width="28" height="18" rx="3"/>
-  <rect class="used" x="576" y="322" width="28" height="18" rx="3"/>
-  <rect class="used" x="614" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="614" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="652" y="298" width="28" height="18" rx="3"/>
-  <rect class="free" x="652" y="322" width="28" height="18" rx="3"/>
-  <rect class="free" x="690" y="298" width="28" height="18" rx="3"/>
-  <rect class="used" x="690" y="322" width="28" height="18" rx="3"/>
-  <text class="cable" x="210" y="384" text-anchor="middle">2 × 10 GbE</text>
-  <text class="cable" x="640" y="376" text-anchor="middle">2 × 10 GbE</text>
-  <text class="cable" x="362" y="418" text-anchor="start">2 × 10 GbE</text>
-  <text class="cable" x="500" y="508" text-anchor="middle">2 × 10 GbE</text>
+  <!-- cluster -->
+  <rect class="group" x="30" y="160" width="840" height="305" rx="14"/>
+  <text class="name" x="450" y="194">Kubernetes cluster</text>
+  <text x="450" y="219">Talos Linux and Ceph, on Dell PowerEdge FC630 blades</text>
 
-  <!-- chassis with blade-241 and blade-244 -->
-  <rect class="chassis" x="40" y="428" width="410" height="410" rx="12"/>
-  <rect class="box" x="54" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="147" y="468" text-anchor="middle">FN 410S module</text>
-  <text class="sub" x="147" y="488" text-anchor="middle">A1, active, both blades</text>
-  <rect class="box" x="54" y="510" width="186" height="270" rx="8"/>
-  <text class="name" x="147" y="538" text-anchor="middle">blade-241</text>
-  <text class="sub" x="147" y="559" text-anchor="middle">control plane</text>
-  <text class="sub" x="147" y="582" text-anchor="middle">PowerEdge FC630</text>
-  <text class="sub" x="147" y="602" text-anchor="middle">28 cores, 128 GB</text>
-  <rect class="ceph" x="66" y="620" width="162" height="30" rx="4"/>
-  <text class="disk" x="147" y="640" text-anchor="middle">NVMe 1 TB</text>
-  <rect class="ceph" x="66" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="105.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="149" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="188.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="66" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="105.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="149" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="188.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="system" x="66" y="736" width="162" height="30" rx="4"/>
-  <text class="disk" x="147" y="756" text-anchor="middle">480 GB</text>
-  <rect class="box" x="250" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="343" y="468" text-anchor="middle">FN 410S module</text>
-  <text class="sub" x="343" y="488" text-anchor="middle">A2, standby, both blades</text>
-  <rect class="box" x="250" y="510" width="186" height="270" rx="8"/>
-  <text class="name" x="343" y="538" text-anchor="middle">blade-244</text>
-  <text class="sub" x="343" y="559" text-anchor="middle">control plane</text>
-  <text class="sub" x="343" y="582" text-anchor="middle">PowerEdge FC630</text>
-  <text class="sub" x="343" y="602" text-anchor="middle">28 cores, 128 GB</text>
-  <rect class="ceph" x="262" y="620" width="162" height="30" rx="4"/>
-  <text class="disk" x="343" y="640" text-anchor="middle">NVMe 1 TB</text>
-  <rect class="ceph" x="262" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="301.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="345" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="384.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="262" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="301.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="345" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="384.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="system" x="262" y="736" width="162" height="30" rx="4"/>
-  <text class="disk" x="343" y="756" text-anchor="middle">480 GB</text>
-  <text class="name" x="245" y="815" text-anchor="middle">Dell PowerEdge FX2s</text>
+  <!-- chassis of blade-241 and blade-244 -->
+  <rect class="box" x="48" y="236" width="394" height="214" rx="10"/>
+  <rect class="card" x="60" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="150.5" y="277">blade-241</text>
+  <text x="150.5" y="301">control plane</text>
+  <text x="150.5" y="336">28 cores</text>
+  <text x="150.5" y="362">128 GB</text>
+  <text class="value" x="150.5" y="391">2.9 TB of flash</text>
+  <rect class="card" x="249" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="339.5" y="277">blade-244</text>
+  <text x="339.5" y="301">control plane</text>
+  <text x="339.5" y="336">28 cores</text>
+  <text x="339.5" y="362">128 GB</text>
+  <text class="value" x="339.5" y="391">2.9 TB of flash</text>
+  <text x="245" y="436">PowerEdge FX2s chassis</text>
 
-  <!-- chassis with blade-243 and blade-242 -->
-  <rect class="chassis" x="550" y="428" width="410" height="410" rx="12"/>
-  <rect class="box" x="564" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="657" y="468" text-anchor="middle">FN 410S module</text>
-  <text class="sub" x="657" y="488" text-anchor="middle">A2, standby, both blades</text>
-  <rect class="box" x="564" y="510" width="186" height="270" rx="8"/>
-  <text class="name" x="657" y="538" text-anchor="middle">blade-243</text>
-  <text class="sub" x="657" y="559" text-anchor="middle">control plane</text>
-  <text class="sub" x="657" y="582" text-anchor="middle">PowerEdge FC630</text>
-  <text class="sub" x="657" y="602" text-anchor="middle">28 cores, 128 GB</text>
-  <rect class="ceph" x="576" y="620" width="162" height="30" rx="4"/>
-  <text class="disk" x="657" y="640" text-anchor="middle">NVMe 1 TB</text>
-  <rect class="ceph" x="576" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="615.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="659" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="698.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="unused" x="576" y="692" width="79" height="30" rx="4"/>
-  <text class="sub" x="615.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="system" x="576" y="736" width="162" height="30" rx="4"/>
-  <text class="disk" x="657" y="756" text-anchor="middle">480 GB</text>
-  <rect class="box" x="760" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="853" y="468" text-anchor="middle">FN 410S module</text>
-  <text class="sub" x="853" y="488" text-anchor="middle">A1, active, both blades</text>
-  <rect class="box" x="760" y="510" width="186" height="270" rx="8"/>
-  <text class="name" x="853" y="538" text-anchor="middle">blade-242</text>
-  <text class="sub" x="853" y="559" text-anchor="middle">worker</text>
-  <text class="sub" x="853" y="582" text-anchor="middle">PowerEdge FC630</text>
-  <text class="sub" x="853" y="602" text-anchor="middle">28 cores, 128 GB</text>
-  <rect class="ceph" x="772" y="620" width="162" height="30" rx="4"/>
-  <text class="disk" x="853" y="640" text-anchor="middle">NVMe 1 TB</text>
-  <rect class="ceph" x="772" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="811.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="855" y="656" width="79" height="30" rx="4"/>
-  <text class="disk" x="894.5" y="676" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="772" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="811.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="ceph" x="855" y="692" width="79" height="30" rx="4"/>
-  <text class="disk" x="894.5" y="712" text-anchor="middle">480 GB</text>
-  <rect class="system" x="772" y="736" width="162" height="30" rx="4"/>
-  <text class="disk" x="853" y="756" text-anchor="middle">480 GB</text>
-  <text class="name" x="755" y="815" text-anchor="middle">Dell PowerEdge FX2s</text>
+  <!-- chassis of blade-243 and blade-242 -->
+  <rect class="box" x="458" y="236" width="394" height="214" rx="10"/>
+  <rect class="card" x="470" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="560.5" y="277">blade-243</text>
+  <text x="560.5" y="301">control plane</text>
+  <text x="560.5" y="336">28 cores</text>
+  <text x="560.5" y="362">128 GB</text>
+  <text class="value" x="560.5" y="391">2 TB of flash</text>
+  <rect class="card" x="659" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="749.5" y="277">blade-242</text>
+  <text x="749.5" y="301">worker</text>
+  <text x="749.5" y="336">28 cores</text>
+  <text x="749.5" y="362">128 GB</text>
+  <text class="value" x="749.5" y="391">2.9 TB of flash</text>
+  <text x="655" y="436">PowerEdge FX2s chassis</text>
 
-  <!-- NAS: Dell PowerEdge R630 -->
-  <rect class="chassis" x="40" y="856" width="410" height="310" rx="12"/>
-  <text class="name" x="245" y="886" text-anchor="middle">NAS: Dell PowerEdge R630</text>
-  <text class="sub" x="245" y="908" text-anchor="middle">TrueNAS SCALE, 24 cores, 256 GB of memory</text>
-  <text class="small" x="54" y="935" text-anchor="start">SAS shelf, RAID-Z1</text>
-  <rect class="nas" x="54" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="99.9" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="150.8" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="196.7" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="247.5" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="293.4" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="344.2" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="390.1" y="958" text-anchor="middle">14 TB</text>
-  <text class="small" x="54" y="981" text-anchor="start">SAS shelf, RAID-Z1</text>
-  <rect class="nas" x="54" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="99.9" y="1004" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="150.8" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="196.7" y="1004" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="247.5" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="293.4" y="1004" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="344.2" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="390.1" y="1004" text-anchor="middle">14 TB</text>
-  <text class="small" x="54" y="1027" text-anchor="start">SAS shelf, RAID-Z1</text>
-  <rect class="nas" x="54" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="99.9" y="1050" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="150.8" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="196.7" y="1050" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="247.5" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="293.4" y="1050" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="344.2" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="390.1" y="1050" text-anchor="middle">14 TB</text>
-  <text class="small" x="54" y="1073" text-anchor="start">SAS 10k, RAID-Z2</text>
-  <rect class="nas" x="54" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="83.8" y="1096" text-anchor="middle">900 GB</text>
-  <rect class="nas" x="118.5" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="148.2" y="1096" text-anchor="middle">900 GB</text>
-  <rect class="nas" x="183" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="212.8" y="1096" text-anchor="middle">900 GB</text>
-  <rect class="nas" x="247.5" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="277.2" y="1096" text-anchor="middle">900 GB</text>
-  <rect class="nas" x="312" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="341.8" y="1096" text-anchor="middle">900 GB</text>
-  <rect class="nas" x="376.5" y="1078" width="59.5" height="26" rx="4"/>
-  <text class="disk" x="406.2" y="1096" text-anchor="middle">900 GB</text>
-  <text class="small" x="54" y="1119" text-anchor="start">mirror</text>
-  <rect class="system" x="54" y="1124" width="188.5" height="26" rx="4"/>
-  <text class="disk" x="148.2" y="1142" text-anchor="middle">900 GB</text>
-  <rect class="system" x="247.5" y="1124" width="188.5" height="26" rx="4"/>
-  <text class="disk" x="341.8" y="1142" text-anchor="middle">900 GB</text>
-
-  <!-- NAS: HP ProLiant DL380e Gen8 -->
-  <rect class="chassis" x="550" y="856" width="410" height="310" rx="12"/>
-  <text class="name" x="755" y="886" text-anchor="middle">NAS: HP ProLiant DL380e Gen8</text>
-  <text class="sub" x="755" y="908" text-anchor="middle">TrueNAS CORE, 6 cores, 96 GB of memory</text>
-  <text class="small" x="564" y="935" text-anchor="start">SATA, RAID-Z1</text>
-  <rect class="nas" x="564" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="609.9" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="660.8" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="706.7" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="757.5" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="803.4" y="958" text-anchor="middle">14 TB</text>
-  <rect class="nas" x="854.2" y="940" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="900.1" y="958" text-anchor="middle">14 TB</text>
-  <text class="small" x="564" y="981" text-anchor="start">SATA, RAID-Z1</text>
-  <rect class="nas" x="564" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="609.9" y="1004" text-anchor="middle">10 TB</text>
-  <rect class="nas" x="660.8" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="706.7" y="1004" text-anchor="middle">10 TB</text>
-  <rect class="nas" x="757.5" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="803.4" y="1004" text-anchor="middle">10 TB</text>
-  <rect class="nas" x="854.2" y="986" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="900.1" y="1004" text-anchor="middle">10 TB</text>
-  <text class="small" x="564" y="1027" text-anchor="start">SAS, RAID-Z1</text>
-  <rect class="nas" x="564" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="609.9" y="1050" text-anchor="middle">2 TB</text>
-  <rect class="nas" x="660.8" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="706.7" y="1050" text-anchor="middle">2 TB</text>
-  <rect class="nas" x="757.5" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="803.4" y="1050" text-anchor="middle">2 TB</text>
-  <rect class="nas" x="854.2" y="1032" width="91.8" height="26" rx="4"/>
-  <text class="disk" x="900.1" y="1050" text-anchor="middle">2 TB</text>
-  <text class="small" x="564" y="1073" text-anchor="start">mirror</text>
-  <rect class="system" x="564" y="1078" width="188.5" height="26" rx="4"/>
-  <text class="disk" x="658.2" y="1096" text-anchor="middle">USB key</text>
-  <rect class="system" x="757.5" y="1078" width="188.5" height="26" rx="4"/>
-  <text class="disk" x="851.8" y="1096" text-anchor="middle">USB key</text>
-
-  <!-- legend -->
-  <rect class="ceph" x="46" y="1190" width="20" height="15" rx="3"/>
-  <text class="sub" x="73" y="1202" text-anchor="start">Ceph</text>
-  <rect class="nas" x="124" y="1190" width="20" height="15" rx="3"/>
-  <text class="sub" x="151" y="1202" text-anchor="start">NAS</text>
-  <rect class="system" x="200" y="1190" width="20" height="15" rx="3"/>
-  <text class="sub" x="227" y="1202" text-anchor="start">system</text>
-  <rect class="unused" x="294" y="1190" width="20" height="15" rx="3"/>
-  <text class="sub" x="321" y="1202" text-anchor="start">unused disk</text>
-  <path class="active" d="M424 1198H460"/>
-  <text class="sub" x="468" y="1202" text-anchor="start">active link</text>
-  <path class="standby" d="M568 1198H604"/>
-  <text class="sub" x="612" y="1202" text-anchor="start">standby link</text>
-  <path class="traffic" d="M724 1198H760"/>
-  <text class="sub" x="768" y="1202" text-anchor="start">traffic over the Internet</text>
+  <!-- outside the cluster -->
+  <rect class="box" x="30" y="520" width="270" height="96" rx="10"/>
+  <text class="name" x="165" y="549">NAS</text>
+  <text x="165" y="574">Dell PowerEdge R630</text>
+  <text class="nas" x="165" y="601">175 TB of disks</text>
+  <rect class="box" x="325" y="520" width="270" height="96" rx="10"/>
+  <text class="name" x="460" y="549">NAS</text>
+  <text x="460" y="574">HP ProLiant DL380e</text>
+  <text class="nas" x="460" y="601">104 TB of disks</text>
+  <rect class="box" x="620" y="520" width="250" height="96" rx="10"/>
+  <text class="name" x="745" y="549">Second server</text>
+  <text x="745" y="574">HPE ProLiant</text>
+  <text x="745" y="601">another Plex</text>
 </svg>

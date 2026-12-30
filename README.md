@@ -32,7 +32,7 @@ together, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
 on the NAS.**
 
 <p align="center">
-  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS, a second server and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
+  <img src="docs/images/hardware.svg" width="820" alt="Overview of the homelab: the Internet reaches a UniFi Dream Machine SE, then a Cisco 10 GbE switch, which connects the Kubernetes cluster, two NAS and a second server. The cluster has four blades of 28 cores and 128 GB of memory, in two Dell PowerEdge FX2s chassis.">
 </p>
 
 Three blades are control-plane nodes, the fourth is a worker, and all of them run
@@ -42,7 +42,11 @@ different blade. Films, series and other large files stay on the NAS, mounted ov
 every night.
 
 <details>
-<summary><b>The machines in detail</b></summary>
+<summary><b>Every disk, every cable</b></summary>
+
+<p align="center">
+  <img src="docs/images/hardware-detail.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS, a second server and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
+</p>
 
 | Each blade  | Dell PowerEdge FC630                                                |
 | ----------- | ------------------------------------------------------------------- |
