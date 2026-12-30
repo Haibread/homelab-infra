@@ -35,6 +35,7 @@ pull request:
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
 | `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files and the API versions that charts look for in the cluster, and the output validates. Its value files and `path` directories exist. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
 | `alloy validate`                    | The deployed version of Alloy accepts its configuration. |
+| `grafana alerting`                  | Grafana loads every alerting file of the ConfigMaps labelled `grafana_alert`, can run every rule, and renders the message templates. A field that it ignores is an error, and so are PromQL and LogQL that do not parse. |
 | `talos validate`                    | The patches give a valid configuration for every node, and `talosctl` has the version of the nodes. |
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
@@ -52,6 +53,10 @@ Install [mise](https://mise.jdx.dev/getting-started.html), then:
 mise trust && mise install
 mise exec -- task setup lint
 ```
+
+With Docker running, `mise exec -- task grafana:validate` loads the alerting files
+in a throwaway Grafana, with the versions of Grafana, Mimir and Loki that the
+cluster runs.
 
 The heavier rendering checks need `helm`, `yq`, `jq` and `kubeconform` on `PATH`
 (pinned versions live in the `env:` block of

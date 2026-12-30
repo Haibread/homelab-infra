@@ -22,6 +22,16 @@ tasks:
     cmds:
       - pre-commit run --all-files
 
+  grafana:validate:
+    desc: Check that Grafana loads and can run the alerting files, in a throwaway one
+    cmds:
+      - bash .github/scripts/check-grafana-alerting.sh
+
+  grafana:test:
+    desc: Check that grafana:validate fails on what Grafana refuses, ignores or cannot run
+    cmds:
+      - bash .github/scripts/test-check-grafana-alerting.sh
+
   talos:validate:
     desc: Check the Talos patches, without the secrets nor the nodes
     cmds:
