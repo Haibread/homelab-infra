@@ -41,14 +41,15 @@ spec:
   upgradeOSDRequiresHealthyPGs: false
   security:
     cephx:
+      # The monitors refuse any other key type. A client that only knows aes, such as a
+      # node older than Talos 1.13.10, has no access to Ceph.
+      allowedCiphers:
+        - aes256k
       daemon:
-        # Ceph Tentacle reports aes cephx daemon keys as AUTH_INSECURE_SERVICE_KEY_TYPE,
-        # which is ERR-level and keeps the whole cluster in HEALTH_ERR -- that in turn
-        # blocks any Rook or Ceph version upgrade. Rotating the daemon keys to aes256k
-        # clears it. Bump keyGeneration again to force a future rotation.
+        # No keyType: Rook picks aes256k by itself, and setting it makes the monitors
+        # accept aes again (AUTH_EMERGENCY_CIPHERS_SET). Raise keyGeneration to rotate.
         keyRotationPolicy: KeyGeneration
         keyGeneration: 2
-        keyType: aes256k
       csi:
         # The nodes mount volumes with these keys, and need Talos 1.13.10 or later for
         # aes256k (backported from Linux 7.0): with an older one, no volume mounts.
