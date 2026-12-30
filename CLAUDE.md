@@ -75,7 +75,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **External Secrets Operator** (`external-secrets/`) creates Secrets from Scaleway Secret Manager, through the `scaleway` `ClusterSecretStore` — see `ARCHITECTURE.md`. To add one, follow `docs/external-secrets.md`.
 
 ### Observability Stack
-Grafana, Loki (logs), Mimir (long-term metrics), Alloy (agent). Prometheus itself is not deployed: `prometheus-crds` brings the CRDs, `kube-prometheus-stack` only kube-state-metrics and recording rules, and Alloy scrapes everything and ships it to Mimir — see `ARCHITECTURE.md`.
+Grafana, Loki (logs), Mimir (long-term metrics), Alloy (agent). Prometheus itself is not deployed: `prometheus-crds` brings the CRDs, `kube-prometheus-stack` only kube-state-metrics, the monitors of the control plane and recording rules, and Alloy scrapes everything and ships it to Mimir — see `ARCHITECTURE.md`.
 
 ### Autoscaling
 - **KEDA** (`keda/`) serves `external.metrics.k8s.io` for `ScaledObject`s; Prometheus triggers query Mimir at `http://mimir-gateway.monitoring/prometheus` with `X-Scope-OrgID: platform-admin`

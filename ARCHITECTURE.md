@@ -272,8 +272,23 @@ Grafana and node_exporter turned off.
   Its alert rules are off, since that ruler notifies nobody.
 - **kube-state-metrics cannot list Secrets nor ConfigMaps**, so its account does
   not read the Secrets of the whole cluster.
-- **The API servers are not scraped.** Each exposes about 139,000 series, which
-  Alloy would read every minute to keep a handful.
+
+## Metrics of the control plane
+
+Alloy scrapes the API servers through a `ServiceMonitor` of the `kube-prometheus-stack`
+chart.
+
+- **Alloy uses its own service account**, given by the `control-plane` scrape class in
+  [config.alloy](manifests/monitoring/alloy/config.alloy). A monitor can only take a
+  token from a Secret, which Alloy cannot read and whose token would never expire. A
+  monitor that names this class receives that token, so only those of the control plane
+  do.
+- **Mimir gets about a hundredth of what an API server exposes**: over 100,000 series,
+  most of them histograms. Reading them all costs Alloy up to 100 MB of memory per API
+  server. The dashboard of the chart about the API server only shows its work queues
+  and its resources, as the rest needs those histograms.
+- **The logs complete the metrics.** A controller that fails in a loop keeps running and
+  answering, so an alert counts the errors that the control plane logs.
 
 ## Metrics of the components
 
@@ -403,8 +418,8 @@ but not save them.
   links to every dashboard tagged `homelab`.
 - **The Kubernetes dashboards come from the `kube-prometheus-stack` chart**, with
   the recording rules they read. The one about Prometheus stays empty, and those
-  about Grafana and the network have gaps, as Alloy does not collect all the
-  metrics they expect.
+  about Grafana, the API server and the network have gaps, as Alloy does not collect
+  all the metrics they expect.
 - **The dashboard of a component comes from its own project**: from its chart when
   the chart offers one, otherwise as an unchanged copy next to the home page,
   whose header gives the source and the licence. A panel about a feature the
