@@ -76,3 +76,13 @@ spec:
         requests:
           cpu: 50m
           memory: 512Mi
+    template:
+      topicOperatorContainer:
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          seccompProfile:
+            type: RuntimeDefault
