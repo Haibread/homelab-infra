@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1232" role="img" aria-labelledby="title desc">
   <title id="title">Hardware of the homelab</title>
-  <desc id="desc">The router leads to a Cisco 10 GbE switch, which connects two NAS and two Dell FX2s chassis. Each chassis holds two blades with their disks and two I/O modules.</desc>
+  <desc id="desc">The router leads to a Cisco 10 GbE switch, which connects two NAS, a server for Plex and two Dell FX2s chassis. Each chassis holds two blades with their disks and two I/O modules.</desc>
   <style>
     text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #9da7b3; font-size: 15px; }
     .name { fill: #f0f6fc; font-size: 17px; font-weight: 600; }
@@ -9,7 +9,7 @@
     .card { fill: #0d1117; stroke: #30363d; }
     .box { fill: #161b22; stroke: #484f58; }
     .chassis { fill: #11161d; stroke: #6e7681; stroke-width: 2; }
-    .other-port { fill: #30363d; stroke: #484f58; }
+    .free { fill: #0d1117; stroke: #30363d; }
     .ceph { fill: #58a6ff; }
     .nas { fill: #39c5cf; }
     .system { fill: #bc8cff; }
@@ -34,7 +34,9 @@
   <path class="traffic" d="M570 48H750"/>
   <path class="link" d="M500 192V256"/>
   <path class="active" d="M250 306H20V1000H40"/>
-  <path class="active" d="M750 306H980V1000H960"/>
+  <path class="active" d="M750 340H980V1000H960"/>
+  <path class="active" d="M750 272H780"/>
+  <path class="active" d="M750 284H780"/>
   <path class="active" d="M282 356V392H140V446"/>
   <path class="active" d="M292 356V402H150V446"/>
   <path class="standby" d="M322 356V412H340V446"/>
@@ -66,36 +68,40 @@
   <text class="sub" x="855.0" y="68" text-anchor="middle">backups, every night</text>
   <text class="cable" x="512" y="230" text-anchor="start">10 GbE</text>
   <text class="cable" x="135" y="296" text-anchor="middle">10 GbE</text>
-  <text class="cable" x="865" y="296" text-anchor="middle">10 GbE</text>
+  <text class="cable" x="870" y="361" text-anchor="middle">10 GbE</text>
+  <rect class="box" x="780" y="232" width="180" height="90" rx="8"/>
+  <text class="name" x="870.0" y="265" text-anchor="middle">HPE ProLiant</text>
+  <text class="sub" x="870.0" y="283" text-anchor="middle">ESXi, Plex</text>
+  <text class="sub" x="870.0" y="301" text-anchor="middle">2 × 10 GbE</text>
 
   <!-- Cisco switch: odd ports above, even ones below -->
   <rect class="box" x="250" y="256" width="500" height="100" rx="8"/>
   <text class="name" x="270" y="282" text-anchor="start">Cisco SX350X-24F</text>
-  <text class="sub" x="730" y="282" text-anchor="end">24 × 10 GbE, ports 1 to 6 to the chassis</text>
+  <text class="sub" x="730" y="282" text-anchor="end">24 × 10 GbE</text>
   <rect class="used" x="272" y="298" width="28" height="18" rx="3"/>
   <rect class="used" x="272" y="322" width="28" height="18" rx="3"/>
   <rect class="standby-port" x="310" y="298" width="28" height="18" rx="3"/>
   <rect class="standby-port" x="310" y="322" width="28" height="18" rx="3"/>
   <rect class="used" x="348" y="298" width="28" height="18" rx="3"/>
   <rect class="used" x="348" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="386" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="386" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="424" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="424" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="462" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="462" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="500" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="500" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="538" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="538" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="576" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="576" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="614" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="614" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="652" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="652" y="322" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="690" y="298" width="28" height="18" rx="3"/>
-  <rect class="other-port" x="690" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="386" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="386" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="424" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="424" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="462" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="462" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="500" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="500" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="538" y="298" width="28" height="18" rx="3"/>
+  <rect class="used" x="538" y="322" width="28" height="18" rx="3"/>
+  <rect class="used" x="576" y="298" width="28" height="18" rx="3"/>
+  <rect class="used" x="576" y="322" width="28" height="18" rx="3"/>
+  <rect class="used" x="614" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="614" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="652" y="298" width="28" height="18" rx="3"/>
+  <rect class="free" x="652" y="322" width="28" height="18" rx="3"/>
+  <rect class="free" x="690" y="298" width="28" height="18" rx="3"/>
+  <rect class="used" x="690" y="322" width="28" height="18" rx="3"/>
   <text class="cable" x="210" y="384" text-anchor="middle">2 × 10 GbE</text>
   <text class="cable" x="640" y="376" text-anchor="middle">2 × 10 GbE</text>
   <text class="cable" x="362" y="418" text-anchor="start">2 × 10 GbE</text>
@@ -104,7 +110,7 @@
   <!-- chassis with blade-241 and blade-244 -->
   <rect class="chassis" x="40" y="428" width="410" height="410" rx="12"/>
   <rect class="box" x="54" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="147" y="468" text-anchor="middle">I/O module</text>
+  <text class="name" x="147" y="468" text-anchor="middle">FN 410S module</text>
   <text class="sub" x="147" y="488" text-anchor="middle">active links</text>
   <rect class="box" x="54" y="510" width="186" height="270" rx="8"/>
   <text class="name" x="147" y="538" text-anchor="middle">blade-241</text>
@@ -124,7 +130,7 @@
   <rect class="system" x="66" y="736" width="162" height="30" rx="4"/>
   <text class="disk" x="147.0" y="756.0" text-anchor="middle">480 GB</text>
   <rect class="box" x="250" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="343" y="468" text-anchor="middle">I/O module</text>
+  <text class="name" x="343" y="468" text-anchor="middle">FN 410S module</text>
   <text class="sub" x="343" y="488" text-anchor="middle">standby links</text>
   <rect class="box" x="250" y="510" width="186" height="270" rx="8"/>
   <text class="name" x="343" y="538" text-anchor="middle">blade-244</text>
@@ -148,7 +154,7 @@
   <!-- chassis with blade-243 and blade-242 -->
   <rect class="chassis" x="550" y="428" width="410" height="410" rx="12"/>
   <rect class="box" x="564" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="657" y="468" text-anchor="middle">I/O module</text>
+  <text class="name" x="657" y="468" text-anchor="middle">FN 410S module</text>
   <text class="sub" x="657" y="488" text-anchor="middle">standby links</text>
   <rect class="box" x="564" y="510" width="186" height="270" rx="8"/>
   <text class="name" x="657" y="538" text-anchor="middle">blade-243</text>
@@ -166,7 +172,7 @@
   <rect class="system" x="576" y="736" width="162" height="30" rx="4"/>
   <text class="disk" x="657.0" y="756.0" text-anchor="middle">480 GB</text>
   <rect class="box" x="760" y="446" width="186" height="52" rx="8"/>
-  <text class="name" x="853" y="468" text-anchor="middle">I/O module</text>
+  <text class="name" x="853" y="468" text-anchor="middle">FN 410S module</text>
   <text class="sub" x="853" y="488" text-anchor="middle">active links</text>
   <rect class="box" x="760" y="510" width="186" height="270" rx="8"/>
   <text class="name" x="853" y="538" text-anchor="middle">blade-242</text>
