@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" role="img" aria-labelledby="title desc">
+  <title id="title">Overview of the homelab</title>
+  <desc id="desc">The Internet reaches a router, then a 10 GbE switch, which connects the Kubernetes cluster of four blades, two NAS and a second server.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #9da7b3; font-size: 18px; text-anchor: middle; }
+    .name { fill: #f0f6fc; font-size: 21px; font-weight: 600; }
+    .value { fill: #58a6ff; font-size: 18px; font-weight: 600; }
+    .nas { fill: #39c5cf; font-size: 18px; font-weight: 600; }
+    .card { fill: #0d1117; stroke: #30363d; }
+    .box { fill: #161b22; stroke: #484f58; }
+    .group { fill: #11161d; stroke: #6e7681; stroke-width: 2; }
+    .link { fill: none; stroke: #3fb950; stroke-width: 3; }
+    .wan { fill: none; stroke: #8b949e; stroke-width: 3; }
+  </style>
+
+  <rect class="card" x="1" y="1" width="918" height="638" rx="16"/>
+
+  <!-- links, under the boxes -->
+  <path class="wan" d="M180 70H240"/>
+  <path class="link" d="M520 70H590"/>
+  <path class="link" d="M730 110V160"/>
+  <path class="link" d="M870 70H894V492H165V520M460 492V520M755 492V520"/>
+
+  <!-- network -->
+  <rect class="box" x="30" y="35" width="150" height="70" rx="35"/>
+  <text class="name" x="105" y="77">Internet</text>
+  <rect class="box" x="240" y="30" width="280" height="80" rx="10"/>
+  <text class="name" x="380" y="65">UniFi Dream Machine SE</text>
+  <text x="380" y="91">router</text>
+  <rect class="box" x="590" y="30" width="280" height="80" rx="10"/>
+  <text class="name" x="730" y="65">Cisco SX350X-24F</text>
+  <text x="730" y="91">10 GbE switch</text>
+
+  <!-- cluster -->
+  <rect class="group" x="30" y="160" width="840" height="305" rx="14"/>
+  <text class="name" x="450" y="194">Kubernetes cluster</text>
+  <text x="450" y="219">Talos Linux and Ceph, on Dell PowerEdge FC630 blades</text>
+
+  <!-- chassis of blade-241 and blade-244 -->
+  <rect class="box" x="48" y="236" width="394" height="214" rx="10"/>
+  <rect class="card" x="60" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="150.5" y="277">blade-241</text>
+  <text x="150.5" y="301">control plane</text>
+  <text x="150.5" y="336">28 cores</text>
+  <text x="150.5" y="362">128 GB</text>
+  <text class="value" x="150.5" y="391">2.9 TB of flash</text>
+  <rect class="card" x="249" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="339.5" y="277">blade-244</text>
+  <text x="339.5" y="301">control plane</text>
+  <text x="339.5" y="336">28 cores</text>
+  <text x="339.5" y="362">128 GB</text>
+  <text class="value" x="339.5" y="391">2.9 TB of flash</text>
+  <text x="245" y="436">PowerEdge FX2s chassis</text>
+
+  <!-- chassis of blade-243 and blade-242 -->
+  <rect class="box" x="458" y="236" width="394" height="214" rx="10"/>
+  <rect class="card" x="470" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="560.5" y="277">blade-243</text>
+  <text x="560.5" y="301">control plane</text>
+  <text x="560.5" y="336">28 cores</text>
+  <text x="560.5" y="362">128 GB</text>
+  <text class="value" x="560.5" y="391">2 TB of flash</text>
+  <rect class="card" x="659" y="248" width="181" height="162" rx="8"/>
+  <text class="name" x="749.5" y="277">blade-242</text>
+  <text x="749.5" y="301">worker</text>
+  <text x="749.5" y="336">28 cores</text>
+  <text x="749.5" y="362">128 GB</text>
+  <text class="value" x="749.5" y="391">2.9 TB of flash</text>
+  <text x="655" y="436">PowerEdge FX2s chassis</text>
+
+  <!-- outside the cluster -->
+  <rect class="box" x="30" y="520" width="270" height="96" rx="10"/>
+  <text class="name" x="165" y="549">NAS</text>
+  <text x="165" y="574">Dell PowerEdge R630</text>
+  <text class="nas" x="165" y="601">175 TB of disks</text>
+  <rect class="box" x="325" y="520" width="270" height="96" rx="10"/>
+  <text class="name" x="460" y="549">NAS</text>
+  <text x="460" y="574">HP ProLiant DL380e</text>
+  <text class="nas" x="460" y="601">104 TB of disks</text>
+  <rect class="box" x="620" y="520" width="250" height="96" rx="10"/>
+  <text class="name" x="745" y="549">Second server</text>
+  <text x="745" y="574">HPE ProLiant</text>
+  <text x="745" y="601">another Plex</text>
+</svg>

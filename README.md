@@ -1,9 +1,69 @@
 # homelab-infra
 
-GitOps configuration for my homelab Kubernetes cluster. There is no
-application code here — only ArgoCD `Application` manifests, Helm values and
-Kustomize overlays. ArgoCD watches the `main` branch of this repository and
+[![validate](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml)
+
+My homelab, described in git: a Kubernetes cluster on four blade servers, two NAS and
+the network between them. ArgoCD watches the `main` branch of this repository and
 reconciles the cluster from it.
+
+There is no application code here, only ArgoCD `Application` manifests, Helm values
+and Kustomize overlays.
+
+## What runs on it
+
+| For                    | With                                                              |
+| ---------------------- | ----------------------------------------------------------------- |
+| **Media**              | Jellyfin, Plex, Radarr, Sonarr, Lidarr, Seerr, SFTPGo             |
+| **Games**              | Palworld, Minecraft with Cobblemon                                |
+| **Home-made**          | Bookjar, WodTrack, [godisco](https://github.com/Haibread/godisco) |
+| **Nodes and delivery** | Talos Linux, ArgoCD, Renovate                                     |
+| **Network**            | Cilium with BGP, Envoy Gateway, cert-manager, Blocky, CoreDNS     |
+| **Storage**            | Rook Ceph, CloudNativePG                                          |
+| **Backups**            | VolSync with restic, Barman Cloud, Litestream                     |
+| **Login and security** | authentik, External Secrets, CrowdSec                             |
+| **Observability**      | Grafana, Mimir, Loki, Tempo, Alloy                                |
+
+The full list is the content of [applications/](applications/). How the parts fit
+together, and why, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Hardware
+
+**112 cores, 512 GB of memory and 10.7 TB of flash for the cluster, 280 TB of raw disks
+on the NAS.**
+
+<p align="center">
+  <img src="docs/images/hardware.svg" width="820" alt="Overview of the homelab: the Internet reaches a UniFi Dream Machine SE, then a Cisco 10 GbE switch, which connects the Kubernetes cluster, two NAS and a second server. The cluster has four blades of 28 cores and 128 GB of memory, in two Dell PowerEdge FX2s chassis.">
+</p>
+
+Three blades are control-plane nodes, the fourth is a worker, and all of them run
+applications and Ceph. Block volumes keep three copies of their data, each on a
+different blade. Films, series and other large files stay on the NAS, mounted over NFS.
+[A copy of the databases and volumes](ARCHITECTURE.md#off-site-backups) leaves the house
+every night.
+
+<details>
+<summary><b>Every disk, every cable</b></summary>
+
+<p align="center">
+  <img src="docs/images/hardware-detail.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS, a second server and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, with their disks, and two I/O modules, one for the active links and one for the standby ones. The disks of the blades and of the NAS are drawn one by one.">
+</p>
+
+| Each blade  | Dell PowerEdge FC630                                                |
+| ----------- | ------------------------------------------------------------------- |
+| CPU         | 2 × Intel Xeon E5-2680 v4, 28 cores and 56 threads                  |
+| Memory      | 4 × 32 GB of DDR4, 20 slots free                                    |
+| System disk | 480 GB SATA SSD                                                     |
+| Ceph, NVMe  | Corsair Force MP600, 1 TB                                           |
+| Ceph, SSD   | 4 × SanDisk 480 GB in a PowerEdge FD332 sled (2 in `blade-243`)     |
+| Network     | 2 × 10 GbE, one active, one standby, each on its own FN 410S module |
+
+| NAS    | Dell PowerEdge R630                 | HP ProLiant DL380e Gen8         |
+| ------ | ----------------------------------- | ------------------------------- |
+| System | TrueNAS SCALE                       | TrueNAS CORE                    |
+| CPU    | 2 × Intel Xeon E5-2673 v3, 24 cores | Intel Xeon E5-2430L v2, 6 cores |
+| Memory | 256 GB of DDR4                      | 96 GB of DDR3                   |
+
+</details>
 
 ## Layout
 
@@ -18,14 +78,14 @@ reconciles the cluster from it.
 
 Adding an application is described in [CLAUDE.md](CLAUDE.md).
 
-The reasoning behind the less obvious design choices, such as how the
-PostgreSQL databases are backed up, is in [ARCHITECTURE.md](ARCHITECTURE.md).
-
 ## Validation
 
 Nothing is deployed by CI — the `validate` workflow only checks that what is
 committed would actually render and schema-validate. It runs on every push and
-pull request:
+pull request.
+
+<details>
+<summary><b>What each job checks</b></summary>
 
 | Job                        | What it checks                                                |
 | -------------------------- | ------------------------------------------------------------- |
@@ -40,12 +100,15 @@ pull request:
 | `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 
+</details>
+
 All schema validation runs with `-strict`, so an unknown or misspelled field
 is an error rather than a shrug. So is a kind without a schema, unless
 `KUBECONFORM_SKIP` lists it in
 [.github/workflows/validate.yml](.github/workflows/validate.yml).
 
-### Running the checks locally
+<details>
+<summary><b>Running the checks locally</b></summary>
 
 Install [mise](https://mise.jdx.dev/getting-started.html), then:
 
@@ -69,3 +132,5 @@ bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
 bash .github/scripts/check-home-apps.sh
 bash .github/scripts/check-blueprints.sh manifests/authentik/authentik/blueprints.yaml "$RENDER_DIR/authentik.yaml"
 ```
+
+</details>
