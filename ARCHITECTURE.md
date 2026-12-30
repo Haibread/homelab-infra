@@ -496,6 +496,9 @@ interface cannot edit them.
 - **The network is watched from the Cilium agents**: their BGP sessions with the
   router, and whether they reach the other nodes and their pods. The second alert
   stays quiet while a node is not ready.
+- **Both NAS are watched through their NFS port**, to which Alloy opens a connection
+  every minute. Pods mount the shares directly, so the kubelet reports nothing of
+  them. Their free space is left to the alerts of the NAS themselves.
 - **The errors of the applications come from the access logs of the gateways**, per
   route. The metrics that Envoy keeps per route leave out the first error, and what
   it answers before it reaches the application.

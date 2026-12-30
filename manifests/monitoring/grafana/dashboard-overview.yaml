@@ -204,7 +204,7 @@ data:
           "id": 3,
           "type": "stat",
           "title": "Ceph",
-          "description": "Health checks raised by Ceph, except the AUTH warnings, known until its keys are rotated.",
+          "description": "Health checks raised by Ceph.",
           "datasource": {
             "type": "prometheus",
             "uid": "mimir"
@@ -222,7 +222,7 @@ data:
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "sum(ceph_health_detail{name!~\"AUTH_.*\"}) + 100 * (max(ceph_health_status) > bool 1)",
+              "expr": "sum(ceph_health_detail) + 100 * (max(ceph_health_status) > bool 1)",
               "legendFormat": "",
               "instant": true,
               "range": false

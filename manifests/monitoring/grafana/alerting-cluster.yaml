@@ -361,7 +361,6 @@ data:
             annotations:
               summary: '{{ if $values.usage }}{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ humanizePercentage $values.usage.Value }} full{{ else }}Volume full: no data{{ end }}'
               description: 'A database that cannot write may be damaged. Raise its size in the values or the manifest of the application.'
-          # The AUTH warnings stay until the keys are rotated, see #372.
           - uid: ceph-warning
             title: Ceph needs attention
             condition: threshold
@@ -375,7 +374,7 @@ data:
                   refId: active
                   instant: true
                   expr: |-
-                    max by (name) (ceph_health_detail{name!~"AUTH_.*"})
+                    max by (name) (ceph_health_detail)
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -428,6 +427,39 @@ data:
             annotations:
               summary: 'Ceph is in error, or no longer reports its state'
               description: 'Volumes and buckets may be blocked. "ceph -s" in the toolbox shows what is down.'
+          - uid: nas-unreachable
+            title: NAS unreachable
+            condition: threshold
+            data:
+              - refId: probe
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: probe
+                  instant: true
+                  expr: |-
+                    max by (nas) (probe_success{nas!=""})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: probe
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 5m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $values.probe }}The {{ $labels.nas }} NAS no longer answers over NFS{{ else }}NAS unreachable: no data{{ end }}'
+              description: 'The applications that mount its shares hang or fail, although their pods may stay ready. One that restarts waits for the NAS.'
           - uid: database-backup-age
             title: Database backup too old
             condition: threshold
@@ -504,7 +536,7 @@ data:
         folder: Infrastructure
         interval: 1m
         rules:
-          # rook-ceph is degraded for the same reason as the AUTH warnings of Ceph.
+          # A warning of Ceph degrades rook-ceph, and already has an alert of its own.
           - uid: argocd-degraded
             title: Application degraded
             condition: threshold
