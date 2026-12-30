@@ -160,6 +160,29 @@ singleBinary:
   replicas: 0
 
 monitoring:
+  # Those left out are about parts of Loki that do not run here, or read metrics that
+  # Alloy does not collect.
+  dashboards:
+    enabled: true
+    defaultDashboardsTimezone: browser
+    loki-bloom-build:
+      enabled: false
+    loki-bloom-gateway:
+      enabled: false
+    loki-deletion:
+      enabled: false
+    loki-logs:
+      enabled: false
+    loki-mixin-recording-rules:
+      enabled: false
+    loki-operational:
+      enabled: false
+    loki-reads-resources:
+      enabled: false
+    loki-thanos-object-storage:
+      enabled: false
+    loki-writes-resources:
+      enabled: false
   serviceMonitor:
     enabled: true
     interval: 1m
