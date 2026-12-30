@@ -103,8 +103,7 @@ data:
               query: 'sum by (container) (rate(container_cpu_usage_seconds_total{$$__tags}[$$__rate_interval]))'
             - name: Memory of the pod
               query: 'sum by (container) (container_memory_working_set_bytes{$$__tags})'
-        # Service graph + span metrics backed by Mimir (requires
-        # tempo metrics-generator to be enabled later).
+        # Tempo writes the metrics of the service graph to Mimir.
         serviceMap:
           datasourceUid: mimir
         nodeGraph:
