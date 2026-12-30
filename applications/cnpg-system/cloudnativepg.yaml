@@ -13,6 +13,14 @@ spec:
       valueFiles:
       - $values/values/cnpg-system/cloudnative-pg/base/values.yaml
       - $values/values/cnpg-system/cloudnative-pg/homelab/values.yaml
+  # The operator's chart bundles an older release of this dashboard, which does
+  # not know the backups of the Barman Cloud plugin and reports them as missing.
+  - repoURL: ghcr.io/cloudnative-pg/grafana-dashboards
+    targetRevision: "0.0.6"
+    chart: cluster
+    helm:
+      valueFiles:
+      - $values/values/cnpg-system/cloudnative-pg/dashboard/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values

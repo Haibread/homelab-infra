@@ -342,6 +342,13 @@ but not save them.
   the recording rules they read. The one about Prometheus stays empty, and those
   about Grafana and the network have gaps, as Alloy does not collect all the
   metrics they expect.
+- **The dashboard of a component comes from its own project**: from its chart when
+  the chart offers one, otherwise as an unchanged copy next to the home page,
+  whose header gives the source and the licence. A panel about a feature the
+  cluster does not use stays empty.
+- **The series of Ceph's manager carry neither its address nor its name**. Only
+  one manager answers at a time, and each failover would otherwise duplicate
+  them for a few minutes, enough to break the panels that join them.
 
 ## Alerting
 

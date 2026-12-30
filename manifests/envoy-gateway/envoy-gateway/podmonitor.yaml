@@ -19,4 +19,4 @@ spec:
         - action: keep
           sourceLabels:
             - __name__
-          regex: envoy_(cluster_(membership_(healthy|total)|upstream_(cx_(active|connect_fail)|rq_(active|pending_overflow|retry|time_(bucket|count|sum)|timeout|total|xx)))|http_downstream_(cx_active|rq_(time_(bucket|count|sum)|total|xx))|server_(live|memory_allocated|uptime))|up
+          regex: envoy_(cluster_(membership_(degraded|excluded|healthy|total)|upstream_(cx_(active|connect_fail|rx_bytes_total|total|tx_bytes_total)|rq_(active|pending_overflow|retry|time_(bucket|count|sum)|timeout|total|xx)))|http_downstream_(cx_(active|rx_bytes_total|total|tx_bytes_total)|rq_(time_(bucket|count|sum)|total|xx))|listener_(downstream_cx_active|ssl_certificate_expiration_unix_time_seconds)|server_(live|memory_(allocated|heap_size)|uptime))|up
