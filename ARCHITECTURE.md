@@ -338,6 +338,9 @@ but not save them.
   [dashboard-overview.yaml](manifests/monitoring/grafana/dashboard-overview.yaml).
   Its tiles take a color when something needs attention, or when their data is
   missing.
+- **Four more pages go into detail**: the traffic from the Internet and the attacks,
+  the capacity and the backups, the hardware, and any one application. The home page
+  links to every dashboard tagged `homelab`.
 - **The Kubernetes dashboards come from the `kube-prometheus-stack` chart**, with
   the recording rules they read. The one about Prometheus stays empty, and those
   about Grafana and the network have gaps, as Alloy does not collect all the
