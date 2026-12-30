@@ -613,11 +613,12 @@ flowchart LR
   user, by a fingerprint or a code, replaces both the password and the second
   factor. A Google or GitHub login relies on the second factor of that provider
   instead.
-- **Grafana and Argo CD ask for a second factor of authentik**, whatever the login
-  was: their clients use the authorization flow `second-factor-authorization`, and
-  the others one that asks nothing. authentik checks the group first, so anyone
-  else is refused without being asked. A member of `infra-admins` who has no second
-  factor adds one there.
+- **Grafana, Argo CD and `files.basget.io` ask for a second factor of authentik**,
+  whatever the login was: their clients use the authorization flow
+  `second-factor-authorization`, and the others one that asks nothing. The first two
+  control the cluster, and the third can delete any file of both NAS. authentik
+  checks the group first, so anyone else is refused without being asked. A member of
+  the group who has no second factor adds one there.
 - **A browser is asked for a second factor once every 14 days**, on each of
   authentik's two names. The password login
   and `second-factor-authorization` share one stage, whose cookie remembers it: the
@@ -735,7 +736,8 @@ flowchart LR
   `auth.basget.io` is not usable on `auth.newgamer.lan`. A TOTP code works on
   both.
 - The second factor is not remembered when it has just been added, nor after a
-  passkey login: the next of Grafana, Argo CD or a password login asks for it once.
+  passkey login: the next of Grafana, Argo CD, `files.basget.io` or a password login
+  asks for it once.
 - Several Grafana tabs that go back to authentik at the same moment, such as when a
   browser restores them, share one authorization: some end on the page of another
   tab, or on `home.basget.io`.
