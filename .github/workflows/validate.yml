@@ -218,6 +218,25 @@ jobs:
             -v "$PWD/manifests/monitoring/alloy:/config:ro" \
             "docker.io/grafana/alloy:$version" validate /config/config.alloy
 
+  grafana-alerting:
+    name: grafana alerting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        with:
+          cache: false
+          install_args: helm jq task yq
+      - name: test the check on broken files
+        run: task grafana:test
+      - name: load the alerting files in a throwaway Grafana
+        run: task grafana:validate
+
   talos-config:
     name: talos validate
     runs-on: ubuntu-latest
