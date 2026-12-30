@@ -153,8 +153,8 @@ The record of this choice is
 
 ## Internal DNS
 
-Blocky is the DNS server of the LAN. It blocks advertising and malicious sites, asks CoreDNS for
-`newgamer.lan` and public resolvers for the rest, over HTTPS.
+Blocky is the DNS server of the LAN. It blocks advertising and malicious sites, asks
+CoreDNS for `newgamer.lan`, and Unbound for the rest.
 
 ```mermaid
 flowchart LR
@@ -162,18 +162,22 @@ flowchart LR
   nodes["Talos nodes and pods"]
   subgraph cluster["cluster"]
     blocky["Blocky"]
+    unbound["Unbound"]
     coredns["CoreDNS"]
     etcd["etcd"]
     externaldns["external-dns"]
   end
   router["router"]
   public["public resolvers"]
+  authoritative["servers of each domain"]
 
   lan --> blocky
   lan -->|"second choice"| router
   router -->|"newgamer.lan"| coredns
   blocky -->|"newgamer.lan"| coredns
-  blocky -->|"everything else, HTTPS"| public
+  blocky -->|"everything else"| unbound
+  unbound --> authoritative
+  blocky -->|"when Unbound fails, HTTPS"| public
   coredns --> etcd
   externaldns -->|"writes the records"| etcd
   nodes --> router
@@ -193,6 +197,13 @@ flowchart LR
   [its values](values/blocky/blocky/base/values.yaml), and it needs neither Ceph nor
   the DNS of the cluster to start. It answers before its lists are downloaded, so
   advertising goes through for a moment.
+- **Unbound asks the servers of each domain itself**, from the root down, so no public
+  resolver sees the queries of the house. They leave in clear text: the Internet
+  provider can read them.
+- **Cloudflare, then Quad9, answer what Unbound does not**, over HTTPS. The metric
+  `blocky_response_total` tells who answered.
+- **Unbound runs in the pod of Blocky**, and listens to it alone. Each pod answers by
+  itself, without one more address to keep, but has a cache of its own.
 - **CoreDNS needs etcd, hence Ceph.** Until they run, the names of the applications do
   not resolve, and the Internet does.
 - **CoreDNS sends the names it does not serve to Blocky**, so a client that uses it

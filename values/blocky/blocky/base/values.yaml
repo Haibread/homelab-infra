@@ -53,10 +53,63 @@ controllers:
             memory: 64Mi
           limits:
             memory: 256Mi
+      # No readiness probe: Blocky answers without it.
+      unbound:
+        image:
+          repository: docker.io/klutchell/unbound
+          tag: v1.26.3
+        securityContext:
+          runAsUser: 101
+          runAsGroup: 102
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 5335
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
 
 configMaps:
   config:
     data:
+      unbound.conf: |
+        server:
+          do-daemonize: no
+          username: ""
+          chroot: ""
+          pidfile: ""
+          logfile: ""
+          # Open to the kubelet's probe. Only the pod itself gets answers.
+          interface: 0.0.0.0
+          port: 5335
+          access-control: 127.0.0.0/8 allow
+          do-ip6: no
+          root-hints: /var/unbound/root.hints
+          # Read-only: a new root key comes with a new image.
+          trust-anchor-file: /var/unbound/root.key
+          harden-dnssec-stripped: yes
+          edns-buffer-size: 1232
+          msg-cache-size: 16m
+          rrset-cache-size: 32m
+          prefetch: yes
+          serve-expired: yes
+          serve-expired-ttl: 86400
+          # An expired answer only when a fresh one takes longer than this.
+          serve-expired-client-timeout: 1800
       config.yml: |
         ports:
           # Below 1024, the container would need a capability.
@@ -76,8 +129,11 @@ configMaps:
         upstreams:
           init:
             strategy: fast
+          # In order: the public resolvers only see what Unbound does not answer.
+          strategy: strict
           groups:
             default:
+              - tcp+udp:127.0.0.1:5335
               - https://1.1.1.1/dns-query
               - https://9.9.9.9/dns-query
         # CoreDNS answers from etcd, which needs Ceph: the address of the Kubernetes
@@ -150,7 +206,13 @@ persistence:
   config:
     type: configMap
     identifier: config
-    globalMounts:
-      - path: /app/config.yml
-        subPath: config.yml
-        readOnly: true
+    advancedMounts:
+      blocky:
+        app:
+          - path: /app/config.yml
+            subPath: config.yml
+            readOnly: true
+        unbound:
+          - path: /etc/unbound/unbound.conf
+            subPath: unbound.conf
+            readOnly: true
