@@ -31,9 +31,18 @@ the way.
 
 ## Install Cilium and Argo CD
 
-Argo CD installs everything else, and manages these two afterwards.
+Argo CD installs everything else, and manages these three afterwards.
 
-1. Install Cilium. The nodes are only `Ready` once it runs:
+1. Install the types of the Prometheus operator, which the two charts below create
+   objects of:
+
+   ```sh
+   helm install prometheus-crds prometheus-operator-crds --repo https://prometheus-community.github.io/helm-charts \
+     --version "$(yq '.spec.sources[0].targetRevision' applications/monitoring/prometheus-crds.yaml)" \
+     --namespace monitoring --create-namespace
+   ```
+
+2. Install Cilium. The nodes are only `Ready` once it runs:
 
    ```sh
    helm install cilium cilium --repo https://helm.cilium.io/ \
@@ -43,7 +52,7 @@ Argo CD installs everything else, and manages these two afterwards.
    kubectl wait node --all --for=condition=Ready --timeout=10m
    ```
 
-2. Install Argo CD, without its routes, whose types do not exist yet:
+3. Install Argo CD, without its routes, whose types do not exist yet:
 
    ```sh
    helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
@@ -53,13 +62,13 @@ Argo CD installs everything else, and manages these two afterwards.
      --set server.httproute.enabled=false --set server.grpcroute.enabled=false --wait
    ```
 
-3. Create the Application that creates all the others:
+4. Create the Application that creates all the others:
 
    ```sh
    kubectl apply --server-side -f applications/aoa.yaml
    ```
 
-4. Open `http://localhost:8080` and log in as `admin`:
+5. Open `http://localhost:8080` and log in as `admin`:
 
    ```sh
    kubectl port-forward -n argocd svc/argocd-server 8080:80
@@ -71,7 +80,7 @@ Argo CD installs everything else, and manages these two afterwards.
    kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath='{.data.password}' | base64 -d
    ```
 
-5. Sync `aoa`.
+6. Sync `aoa`.
 
 ## Sync the applications
 
