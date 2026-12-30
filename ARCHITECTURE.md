@@ -149,7 +149,8 @@ flowchart LR
   detection silently. It does not see the loss of the client address alone. The attacks
   CrowdSec detects raise no alert.
 - **The namespace is `privileged`** for Pod Security, because the agent mounts
-  the node's `/var/log`. The agent itself runs without privileges.
+  the node's `/var/log`. The agent runs as root, the only user
+  that can read the logs, but without any capability.
 - **The `crowdsec-lapi` Secret** (`csLapiSecret`, `registrationToken`) comes from
   [Scaleway](#secrets).
 

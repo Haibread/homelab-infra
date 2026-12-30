@@ -4,6 +4,12 @@ alloy:
     name: alloy-config
   clustering:
     enabled: true
+  # Still root, which owns the hostPath of its state: fsGroup does not apply there.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
   # Kept from one pod to the next: how far it read each log. Without it, Alloy
   # reads every log again from the start.
   storagePath: /var/lib/alloy
