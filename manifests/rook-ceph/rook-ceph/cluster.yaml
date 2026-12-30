@@ -50,10 +50,18 @@ spec:
         keyGeneration: 2
         keyType: aes256k
       csi:
-        # The nodes mount volumes with these keys, and need Linux 7.0 for aes256k:
-        # with an older kernel, no volume mounts. Until then, Ceph warns about
-        # insecure key types (AUTH_INSECURE_*, AUTH_EMERGENCY_CIPHERS_SET).
-        keyType: aes
+        # The nodes mount volumes with these keys, and need Talos 1.13.10 or later for
+        # aes256k (backported from Linux 7.0): with an older one, no volume mounts.
+        keyRotationPolicy: KeyGeneration
+        keyGeneration: 2
+        keyType: aes256k
+        # A mounted volume uses the key it was mounted with until it is mounted again:
+        # with 0, the volumes still on the previous key lose access to their data.
+        keepPriorKeyCountMax: 1
+      rbdMirrorPeer:
+        keyRotationPolicy: KeyGeneration
+        keyGeneration: 2
+        keyType: aes256k
   mon:
     # Set the number of mons to be started. Generally recommended to be 3.
     # For highest availability, an odd number of mons should be specified.
