@@ -1,5 +1,5 @@
-# Only kube-state-metrics, the monitor of CoreDNS, the recording rules and the
-# dashboards that read them.
+# Only kube-state-metrics, the monitors of the API server and of CoreDNS, the
+# recording rules and the dashboards that read them.
 # Alloy, Mimir and Grafana do the rest.
 fullnameOverride: kube-prometheus-stack
 
@@ -18,7 +18,19 @@ grafana:
 nodeExporter:
   enabled: false
 kubeApiServer:
-  enabled: false
+  tlsConfig:
+    # Alloy brings its own copy, see control-plane in config.alloy.
+    ca: ~
+  serviceMonitor:
+    scrapeClass: control-plane
+    authorization: ~
+    # An answer holds about 100,000 series, so half as often as the rest.
+    interval: 2m
+    metricRelabelings:
+      - action: keep
+        sourceLabels:
+          - __name__
+        regex: aggregator_unavailable_apiservice|apiserver_request_total|go_goroutines|process_(cpu_seconds_total|resident_memory_bytes)|workqueue_(adds_total|depth)
 kubelet:
   enabled: false
 coreDns:

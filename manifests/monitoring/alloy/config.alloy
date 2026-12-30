@@ -22,6 +22,18 @@ prometheus.operator.servicemonitors "servicemonitors" {
   clustering {
     enabled = true
   }
+  // For the monitors that name this class: they need the service account of Alloy, and
+  // could only bring a token through a Secret, which Alloy cannot read.
+  scrape_class {
+    name = "control-plane"
+    authorization {
+      type             = "Bearer"
+      credentials_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+    }
+    tls_config {
+      ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+    }
+  }
 }
 discovery.kubernetes "nodes"{
 role = "node"

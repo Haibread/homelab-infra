@@ -1,0 +1,165 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-control-plane
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  control-plane.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: control-plane
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          # An API server that stops leaves the endpoints of its Service, so its target
+          # disappears instead of being down.
+          - uid: control-plane-missing
+            title: Control plane component missing
+            condition: threshold
+            data:
+              - refId: missing
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: missing
+                  instant: true
+                  expr: |-
+                    sum(
+                      max by (node) (kube_node_role{role="control-plane"})
+                        * on (node) max by (node) (kube_node_status_condition{condition="Ready", status="true"})
+                    )
+                      - on () group_right () (
+                        count by (job) (up{job="apiserver"})
+                          or label_replace(vector(0), "job", "apiserver", "", "")
+                      )
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: missing
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.missing }}{{ $labels.job }} is missing on {{ $values.missing.Value }} node(s) that are ready{{ else }}Control plane component missing: no data{{ end }}'
+              description: 'The API server does not start without the etcd of its node. "talosctl service etcd" and the logs of its pod in kube-system say why.'
+          - uid: api-server-errors
+            title: API server answers with errors
+            condition: threshold
+            data:
+              - refId: ratio
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: ratio
+                  instant: true
+                  expr: |-
+                    (sum(rate(apiserver_request_total{code=~"5..", verb!~"CONNECT|WATCH"}[10m])) or vector(0))
+                      / sum(rate(apiserver_request_total{verb!~"CONNECT|WATCH"}[10m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: ratio
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.01
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.ratio }}{{ humanizePercentage $values.ratio.Value }} of the requests to the API server fail{{ else }}API server answers with errors: no data{{ end }}'
+              description: 'Often etcd, or a webhook that no longer answers. The resource label of apiserver_request_total{code=~"5.."} says what is concerned.'
+          - uid: aggregated-api-down
+            title: Aggregated API unavailable
+            condition: threshold
+            data:
+              - refId: unavailable
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: unavailable
+                  instant: true
+                  expr: |-
+                    max by (name) (aggregator_unavailable_apiservice)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: unavailable
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.unavailable }}The API {{ $labels.name }} is unavailable{{ else }}Aggregated API unavailable: no data{{ end }}'
+              description: 'What relies on it is blocked, such as autoscaling for the metrics APIs, or the deletion of namespaces. "kubectl describe apiservice" says why.'
+      - orgId: 1
+        name: control-plane-logs
+        folder: Infrastructure
+        interval: 5m
+        rules:
+          # A component that fails in a loop keeps running and answering: only its logs
+          # show it. Reboots of the nodes give up to 1300 errors in half an hour.
+          - uid: control-plane-errors
+            title: Control plane logs errors in a loop
+            condition: threshold
+            data:
+              - refId: errors
+                relativeTimeRange:
+                  from: 1800
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: errors
+                  queryType: instant
+                  expr: |-
+                    sum by (container) (count_over_time({namespace="kube-system", container=~"kube-(apiserver|controller-manager|scheduler)"} |~ `^E[0-9]{4} ` [30m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: errors
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 1500
+            for: 15m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $labels.container }} logged {{ $values.errors.Value }} errors in 30 minutes'
+              description: 'It repeats an action that fails. The lines of its pods in kube-system that start with E say which.'
