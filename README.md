@@ -11,51 +11,33 @@ the `main` branch of this repository and reconciles the cluster from it.
 
 **Four blades, 112 cores, 512 GB of memory and 10.7 TB of flash in Ceph.**
 
-The blades sit two by two in a pair of Dell PowerEdge FX2s chassis. Three are
-control-plane nodes, the fourth is a worker, and all of them run applications and
-Ceph.
+<p align="center">
+  <img src="docs/images/hardware.svg" width="900" alt="Wiring of the homelab: a UniFi Dream Machine SE leads to a Cisco 10 GbE switch, which connects two NAS and two Dell PowerEdge FX2s chassis. Each chassis holds two blades, a storage sled for each, and two I/O modules, one for the active links and one for the standby ones.">
+</p>
 
-```mermaid
-flowchart TB
-  internet["Internet"]
-  router["UniFi UDM SE<br/>router"]
-  switch["Cisco SX350X-24F<br/>10 GbE switch"]
-  subgraph fx2a["PowerEdge FX2s"]
-    b241["blade-241<br/>control plane"]
-    b244["blade-244<br/>control plane"]
-    b241 ~~~ b244
-  end
-  subgraph fx2b["PowerEdge FX2s"]
-    b242["blade-242<br/>worker"]
-    b243["blade-243<br/>control plane"]
-    b242 ~~~ b243
-  end
-  nas["2 × NAS<br/>films, series, files"]
+Three blades are control-plane nodes, the fourth is a worker, and all of them run
+applications and Ceph.
 
-  internet ---|"WAN"| router
-  router ---|"10 GbE"| switch
-  switch ---|"10 GbE"| fx2a
-  switch ---|"10 GbE"| fx2b
-  switch ---|"NFS"| nas
-```
+| In each blade | Dell PowerEdge FC630                                               |
+| ------------- | ------------------------------------------------------------------ |
+| CPU           | 2 × Intel Xeon E5-2680 v4, 28 cores and 56 threads                 |
+| Memory        | 4 × 32 GB of DDR4, 20 slots free                                   |
+| System disk   | 480 GB SATA SSD                                                    |
+| Ceph, NVMe    | Corsair Force MP600, 1 TB                                          |
+| Ceph, SSD     | 4 × SanDisk 480 GB in a PowerEdge FD332 sled (2 in `blade-243`)    |
+| Network       | 2 × 10 GbE, one active, one standby, each on its own I/O module    |
 
-| In each blade | Dell PowerEdge FC630                                    |
-| ------------- | ------------------------------------------------------- |
-| CPU           | 2 × Intel Xeon E5-2680 v4, 28 cores and 56 threads      |
-| Memory        | 128 GB of DDR4                                          |
-| System disk   | 480 GB SSD                                              |
-| Ceph disks    | 1 TB NVMe drive and four 480 GB SSDs (two in one blade) |
-| Network       | 2 × 10 GbE, one active, one standby                     |
-
-| Around them    | Model                               |
-| -------------- | ----------------------------------- |
-| Router         | UniFi Dream Machine SE (UDM SE)     |
-| 10 GbE switch  | Cisco SX350X-24F                    |
-| Other switches | UniFi USW Pro 24, USW Lite 8 PoE    |
-| Wi-Fi          | 2 × UniFi U6 Lite                   |
+| Around them    | Model                                        |
+| -------------- | -------------------------------------------- |
+| Chassis        | 2 × Dell PowerEdge FX2s                      |
+| Router         | UniFi Dream Machine SE                       |
+| 10 GbE switch  | Cisco SX350X-24F                             |
+| Other switches | UniFi USW Pro 24, USW Lite 8 PoE             |
+| Wi-Fi          | 2 × UniFi U6 Lite                            |
+| NAS            | a Dell server with TrueNAS, and an HPE one   |
 
 Block volumes keep three copies of their data, each on a different blade. Films,
-series and other large files stay on the two NAS, and
+series and other large files stay on the two NAS, mounted over NFS, and
 [a copy of the databases and volumes](ARCHITECTURE.md#off-site-backups) leaves the
 house every night.
 
