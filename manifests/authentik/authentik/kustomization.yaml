@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
 - blueprints.yaml
+- configmap-authentik-config.yaml
 - database.yaml
 - httproute.yaml
 - httproute-public.yaml

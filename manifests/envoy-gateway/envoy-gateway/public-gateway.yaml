@@ -117,6 +117,11 @@ spec:
         - traceparent
         - tracestate
         - baggage
+        - b3
+        - x-b3-traceid
+        - x-b3-spanid
+        - x-b3-sampled
+        - x-b3-flags
     lateResponseHeaders:
       set:
         - name: Strict-Transport-Security

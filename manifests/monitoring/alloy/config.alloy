@@ -330,6 +330,28 @@ otelcol.receiver.otlp "default" {
   }
 
   output {
+    traces = [otelcol.processor.transform.authentik.input]
+  }
+}
+
+// authentik writes the user, their profile, their address and the OAuth parameters in
+// its spans. Only what is known to hold none of these passes.
+otelcol.processor.transform "authentik" {
+  trace_statements {
+    context    = "span"
+    statements = [
+      `keep_keys(attributes, ["authentik Stage", "authentik.flow", "authentik.request_id", "db.name", "db.statement", "db.system", "description", "http.method", "http.route", "http.status_code"]) where resource.attributes["k8s.namespace.name"] == "authentik"`,
+      `set(status.message, "") where resource.attributes["k8s.namespace.name"] == "authentik"`,
+    ]
+  }
+  trace_statements {
+    context    = "spanevent"
+    statements = [
+      `keep_keys(attributes, ["exception.type"]) where resource.attributes["k8s.namespace.name"] == "authentik"`,
+    ]
+  }
+
+  output {
     traces = [otelcol.processor.transform.url_secrets.input]
   }
 }
