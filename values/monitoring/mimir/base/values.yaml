@@ -46,7 +46,7 @@ mimir:
         insecure: true
 
     limits:
-      compactor_blocks_retention_period: 4w
+      compactor_blocks_retention_period: 400d # 13 months, to compare with the year before
       # Counts the series still in memory. Each round of node restarts recreates every pod,
       # and adds as many series as are being written until the old ones leave, hours later.
       max_global_series_per_user: 800000
