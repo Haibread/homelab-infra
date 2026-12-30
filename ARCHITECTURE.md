@@ -275,8 +275,8 @@ Grafana and node_exporter turned off.
 
 ## Metrics of the control plane
 
-Alloy scrapes the API servers through a `ServiceMonitor` of the `kube-prometheus-stack`
-chart.
+Alloy scrapes the API servers, the schedulers, the controller-managers and etcd, through
+monitors of the `kube-prometheus-stack` chart.
 
 - **Alloy uses its own service account**, given by the `control-plane` scrape class in
   [config.alloy](manifests/monitoring/alloy/config.alloy). A monitor can only take a
@@ -287,6 +287,17 @@ chart.
   most of them histograms. Reading them all costs Alloy up to 100 MB of memory per API
   server. The dashboard of the chart about the API server only shows its work queues
   and its resources, as the rest needs those histograms.
+- **The schedulers and the controller-managers listen on every address of their node.**
+  They only accept a token that Kubernetes allows to read metrics. Their certificate is
+  self-signed, so Alloy does not verify it, as with the [kubelets](#node-and-container-metrics).
+  They cannot listen on a single address: Talos checks their health on `localhost`.
+- **Anyone who reaches the nodes can read the metrics of etcd**, which have no
+  authentication: sizes, durations, number of requests, never the data. Each
+  node therefore opens them on its own IPv4 address only, set in its patch in
+  [talos/patches](talos/patches). `0.0.0.0` would also open them over IPv6.
+- **The firewall of Talos does not filter them.** A single rule would make it drop, on
+  every port, the packets that it cannot link to a connection, which is a risk with
+  Cilium.
 - **The logs complete the metrics.** A controller that fails in a loop keeps running and
   answering, so an alert counts the errors that the control plane logs.
 
@@ -418,8 +429,8 @@ but not save them.
   links to every dashboard tagged `homelab`.
 - **The Kubernetes dashboards come from the `kube-prometheus-stack` chart**, with
   the recording rules they read. The one about Prometheus stays empty, and those
-  about Grafana, the API server and the network have gaps, as Alloy does not collect
-  all the metrics they expect.
+  about Grafana, the control plane and the network have gaps, as Alloy does not
+  collect all the metrics they expect.
 - **The dashboard of a component comes from its own project**: from its chart when
   the chart offers one, otherwise as an unchanged copy next to the home page,
   whose header gives the source and the licence. A panel about a feature the

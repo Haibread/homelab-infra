@@ -34,8 +34,11 @@ data:
                         * on (node) max by (node) (kube_node_status_condition{condition="Ready", status="true"})
                     )
                       - on () group_right () (
-                        count by (job) (up{job="apiserver"})
+                        count by (job) (up{job=~"apiserver|kube-(controller-manager|etcd|scheduler)"})
                           or label_replace(vector(0), "job", "apiserver", "", "")
+                          or label_replace(vector(0), "job", "kube-controller-manager", "", "")
+                          or label_replace(vector(0), "job", "kube-etcd", "", "")
+                          or label_replace(vector(0), "job", "kube-scheduler", "", "")
                       )
               - refId: threshold
                 datasourceUid: __expr__
@@ -123,6 +126,105 @@ data:
             annotations:
               summary: '{{ if $values.unavailable }}The API {{ $labels.name }} is unavailable{{ else }}Aggregated API unavailable: no data{{ end }}'
               description: 'What relies on it is blocked, such as autoscaling for the metrics APIs, or the deletion of namespaces. "kubectl describe apiservice" says why.'
+          - uid: etcd-no-leader
+            title: etcd without a leader
+            condition: threshold
+            data:
+              - refId: leader
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: leader
+                  instant: true
+                  expr: |-
+                    min by (node) (etcd_server_has_leader)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: leader
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 2m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $values.leader }}The etcd of {{ $labels.node }} sees no leader{{ else }}etcd without a leader: no data{{ end }}'
+              description: 'Kubernetes refuses every change while a majority of its members does not agree. "talosctl etcd status" shows them.'
+          - uid: etcd-slow-disk
+            title: etcd slowed down by its disk
+            condition: threshold
+            data:
+              - refId: p99
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: p99
+                  instant: true
+                  expr: |-
+                    histogram_quantile(0.99, sum by (node, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[10m])))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: p99
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.5
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.p99 }}The disk of {{ $labels.node }} takes up to {{ humanizeDuration $values.p99.Value }} to write what etcd sends it{{ else }}etcd slowed down by its disk: no data{{ end }}'
+              description: 'Past a second, etcd loses its leader. The disk holds the system too: look for what writes a lot on this node, or for a disk at the end of its life.'
+          - uid: etcd-almost-full
+            title: etcd database almost full
+            condition: threshold
+            data:
+              - refId: usage
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: usage
+                  instant: true
+                  expr: |-
+                    max by (node) (etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: usage
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.8
+            for: 15m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $values.usage }}The etcd database of {{ $labels.node }} uses {{ humanizePercentage $values.usage.Value }} of its quota{{ else }}etcd database almost full: no data{{ end }}'
+              description: 'Once full, Kubernetes refuses every change. "talosctl etcd defrag", on one node at a time, frees the space of what was deleted.'
       - orgId: 1
         name: control-plane-logs
         folder: Infrastructure

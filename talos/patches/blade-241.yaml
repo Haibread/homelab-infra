@@ -2,6 +2,10 @@ machine:
   install:
     diskSelector:
       wwid: naa.5002538e1050e2e7
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: http://172.16.111.241:2381
 ---
 apiVersion: v1alpha1
 kind: VLANConfig

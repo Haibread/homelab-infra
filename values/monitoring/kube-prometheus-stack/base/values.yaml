@@ -1,4 +1,4 @@
-# Only kube-state-metrics, the monitors of the API server and of CoreDNS, the
+# Only kube-state-metrics, the monitors of the control plane and of CoreDNS, the
 # recording rules and the dashboards that read them.
 # Alloy, Mimir and Grafana do the rest.
 fullnameOverride: kube-prometheus-stack
@@ -38,13 +38,48 @@ coreDns:
     # CoreDNS serves its metrics without authentication.
     authorization: ~
 kubeControllerManager:
-  enabled: false
+  serviceMonitor:
+    scrapeClass: control-plane
+    authorization: ~
+    tlsConfig:
+      ca: ~
+    metricRelabelings:
+      - action: keep
+        sourceLabels:
+          - __name__
+        regex: go_goroutines|process_(cpu_seconds_total|resident_memory_bytes)|rest_client_(request_duration_seconds_bucket|requests_total)|workqueue_(adds_total|depth)
 kubeEtcd:
-  enabled: false
+  service:
+    # Talos runs etcd outside of Kubernetes. The API server is on the same nodes, and
+    # Argo CD ignores the Endpoints that a list of addresses would create.
+    selector:
+      component: kube-apiserver
+  serviceMonitor:
+    authorization: ~
+    relabelings:
+      - action: labeldrop
+        regex: pod
+      - sourceLabels:
+          - __meta_kubernetes_pod_node_name
+        targetLabel: node
+    metricRelabelings:
+      - action: keep
+        sourceLabels:
+          - __name__
+        regex: etcd_disk_(backend_commit|wal_fsync)_duration_seconds_bucket|etcd_mvcc_db_total_size_in_bytes|etcd_network_(client_grpc|peer)_(received|sent)_bytes_total|etcd_network_peer_round_trip_time_seconds_bucket|etcd_server_(has_leader|leader_changes_seen_total|quota_backend_bytes)|grpc_server_started_total|process_resident_memory_bytes
 kubeProxy:
   enabled: false
 kubeScheduler:
-  enabled: false
+  serviceMonitor:
+    scrapeClass: control-plane
+    authorization: ~
+    tlsConfig:
+      ca: ~
+    metricRelabelings:
+      - action: keep
+        sourceLabels:
+          - __name__
+        regex: go_goroutines|process_(cpu_seconds_total|resident_memory_bytes)|rest_client_(request_duration_seconds_bucket|requests_total)|scheduler_(pod_scheduling_sli|scheduling_algorithm|scheduling_attempt)_duration_seconds_(bucket|count)
 
 kube-state-metrics:
   # Neither ConfigMaps nor Secrets: listing them would let it read the Secrets
