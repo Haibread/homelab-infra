@@ -11,7 +11,21 @@ global:
         secretKeyRef:
           name: authentik-pg-app
           key: password
+    - name: POD_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.name
+    # Alloy filters the spans by this namespace.
+    - name: OTEL_RESOURCE_ATTRIBUTES
+      value: k8s.namespace.name=authentik,k8s.pod.name=$(POD_NAME)
+    # No outgoing call is traced: they go to third parties, such as Google, which
+    # would receive the ID of the trace.
+    - name: OTEL_PYTHON_REQUESTS_EXCLUDED_URLS
+      value: .*
   volumes:
+    - name: config
+      configMap:
+        name: authentik-config
     - name: pg-ca
       secret:
         secretName: authentik-pg-ca
@@ -19,11 +33,17 @@ global:
           - key: ca.crt
             path: ca.crt
   volumeMounts:
+    - name: config
+      mountPath: /etc/authentik/config.yml
+      subPath: config.yml
+      readOnly: true
     - name: pg-ca
       mountPath: /etc/authentik-pg-ca
       readOnly: true
 
 authentik:
+  # Set by the configuration file. The defaults of the chart would override it.
+  error_reporting: null
   postgresql:
     host: authentik-pg-rw.authentik.svc
     name: app

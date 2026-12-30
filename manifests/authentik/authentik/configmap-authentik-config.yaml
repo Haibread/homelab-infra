@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-config
+  namespace: authentik
+data:
+  # In a file, as only a file can hold null: authentik does not start with an empty
+  # address, and without this line it reports to its authors' Sentry server.
+  config.yml: |
+    error_reporting:
+      enabled: true
+      sentry_dsn: null
+      otel_endpoint: http://alloy.monitoring.svc.cluster.local:4318
+      # Only the requests that come through a gateway, which decides for them.
+      sample_rate: 0

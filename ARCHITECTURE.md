@@ -93,10 +93,10 @@ flowchart LR
   only address an application sees is the one Envoy observed. A proxy in front of a
   Gateway would hide the address of its clients.
 - **The gateways record a trace of every request**, as there are few. They drop the
-  trace headers a client sends (`traceparent`, `tracestate`, `baggage`): it could
-  otherwise mix its requests into one trace, or ask not to be recorded. The
-  application gets a `traceparent` header from the gateway, to add its own spans to
-  the same trace.
+  trace headers a client sends (`traceparent`, `tracestate`, `baggage`, and those of
+  B3, which authentik reads): it could otherwise mix its requests into one trace, or
+  ask not to be recorded. The application gets a `traceparent` header from the
+  gateway, to add its own spans to the same trace.
 - **Browsers only use HTTPS for a public host they have visited**, because the
   `public` Gateway sends `Strict-Transport-Security`. It covers that host alone, not
   its subdomains.
@@ -411,6 +411,23 @@ Tempo. Grafana goes from one signal to the other:
 - **From a span to the logs, the processor and the memory of its pod**, when the span
   names it with `k8s.namespace.name` and `k8s.pod.name`. A span of a gateway finds no
   log, for lack of a trace ID there.
+
+**authentik's own spans pass through a filter of Alloy.** authentik writes in them the
+user name, the profile a Google or GitHub login brings, the address of the client and
+the OAuth parameters. Alloy keeps a short list of attributes and drops all others, so
+one that an upgrade adds does not reach Tempo. Two more settings keep the traces in the
+cluster:
+
+- **authentik has no Sentry address.** Its tracing and its error reports are one
+  setting, and the reports go to its authors by default, from the servers and from the
+  browsers. Its [configuration file](manifests/authentik/authentik/configmap-authentik-config.yaml)
+  holds both the setting and the missing address, so authentik cannot get one without
+  the other.
+- **Its outgoing calls are not traced**, as they would hand the ID of the trace to
+  Google and GitHub.
+
+The logs of authentik hold no trace ID. The `request_id` of a line is in the
+`authentik.request_id` attribute of the span.
 
 ## Access to the monitoring data
 
