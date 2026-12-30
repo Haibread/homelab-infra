@@ -5,6 +5,53 @@ application code here — only ArgoCD `Application` manifests, Helm values and
 Kustomize overlays. ArgoCD watches the `main` branch of this repository and
 reconciles the cluster from it.
 
+## Hardware
+
+The cluster runs on four blades in one Dell PowerEdge FX2s chassis: three are
+control planes, the fourth is a worker. The blades are identical, apart from the
+number of SSDs given to Ceph.
+
+|              | Per blade                                   | Cluster              |
+| ------------ | ------------------------------------------- | -------------------- |
+| Server       | Dell PowerEdge FC630                        | 4 blades             |
+| CPU          | 2 × Intel Xeon E5-2680 v4                   | 112 cores, 224 threads |
+| Memory       | 128 GB of DDR4                              | 512 GB               |
+| System disk  | 480 GB SSD                                  |                      |
+| Ceph disks   | 1 TB NVMe drive, and two to four 480 GB SSDs | 18 disks, 10.7 TB raw |
+| Network      | 2 × 10 GbE, one active and one in reserve   |                      |
+
+Block volumes keep three copies of their data, each on a different blade. Films,
+series and other large files are on two NAS, outside the cluster, mounted over NFS.
+
+```mermaid
+flowchart TB
+  internet["Internet"]
+  router["UniFi Dream Machine SE<br/>router"]
+  core["Cisco switch"]
+  access["UniFi USW Pro 24"]
+  desk["UniFi USW Lite 8 PoE"]
+  wifi["2 × UniFi U6 Lite<br/>Wi-Fi"]
+  nas["2 × NAS"]
+  subgraph chassis["Dell PowerEdge FX2s"]
+    blades["4 × FC630<br/>Talos, Kubernetes, Ceph"]
+  end
+  bucket["Scaleway bucket"]
+
+  internet ---|"WAN"| router
+  router ---|"10 GbE"| core
+  router ---|"1 GbE"| access
+  router ---|"1 GbE"| wifi
+  access ---|"1 GbE"| desk
+  desk ---|"1 GbE"| wifi
+  core ---|"10 GbE"| chassis
+  core ---|"Ethernet"| nas
+  blades -.->|"BGP, addresses of the Services"| router
+  blades -.->|"NFS"| nas
+  blades -.->|"off-site backups, every night"| bucket
+```
+
+Solid lines are cables, dotted ones are traffic.
+
 ## Layout
 
 | Path            | Contents                                                     |
