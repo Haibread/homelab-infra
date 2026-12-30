@@ -47,8 +47,9 @@ mimir:
 
     limits:
       compactor_blocks_retention_period: 4w
-      # Counts the series still in memory, about twice those being written.
-      max_global_series_per_user: 600000
+      # Counts the series still in memory. Each round of node restarts recreates every pod,
+      # and adds as many series as are being written until the old ones leave, hours later.
+      max_global_series_per_user: 800000
       # When a node restarts, its scrape targets move to another Alloy, and the samples
       # of both can cross.
       out_of_order_time_window: 10m
