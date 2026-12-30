@@ -7,9 +7,9 @@ reconciles the cluster from it.
 
 ## Hardware
 
-The cluster runs on four blades in one Dell PowerEdge FX2s chassis: three are
-control planes, the fourth is a worker. The blades are identical, apart from the
-number of SSDs given to Ceph.
+The cluster runs on four blades, two in each of two Dell PowerEdge FX2s chassis:
+three are control planes, the fourth is a worker. The blades are identical, apart
+from the number of SSDs given to Ceph.
 
 |              | Per blade                                   | Cluster              |
 | ------------ | ------------------------------------------- | -------------------- |
@@ -27,12 +27,12 @@ series and other large files are on two NAS, outside the cluster, mounted over N
 flowchart TB
   internet["Internet"]
   router["UniFi Dream Machine SE<br/>router"]
-  core["Cisco switch"]
+  core["Cisco SX350X-24F<br/>10 GbE switch"]
   access["UniFi USW Pro 24"]
   desk["UniFi USW Lite 8 PoE"]
   wifi["2 × UniFi U6 Lite<br/>Wi-Fi"]
   nas["2 × NAS"]
-  subgraph chassis["Dell PowerEdge FX2s"]
+  subgraph chassis["2 × Dell PowerEdge FX2s"]
     blades["4 × FC630<br/>Talos, Kubernetes, Ceph"]
   end
   bucket["Scaleway bucket"]
