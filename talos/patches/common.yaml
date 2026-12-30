@@ -54,3 +54,12 @@ kind: StaticHostConfig
 name: 172.16.111.244
 hostnames:
   - k8s-homelab.newgamer.lan
+---
+# CDI fills the disks of the virtual machines without being root. Without this, it is
+# refused access to them: https://github.com/kubevirt/containerized-data-importer/blob/main/doc/block_cri_ownership_config.md
+apiVersion: v1alpha1
+kind: CRICustomizationConfig
+name: device-ownership
+content: |
+  [plugins."io.containerd.cri.v1.runtime"]
+    device_ownership_from_security_context = true
