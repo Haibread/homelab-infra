@@ -55,9 +55,10 @@ spec:
         keyRotationPolicy: KeyGeneration
         keyGeneration: 2
         keyType: aes256k
-        # A mounted volume uses the key it was mounted with until it is mounted again:
-        # with 0, the volumes still on the previous key lose access to their data.
-        keepPriorKeyCountMax: 1
+        # A mounted volume uses the key it was mounted with until it is mounted again: set
+        # this to 1 in the change that raises keyGeneration, and back to 0 once every node
+        # has been drained. With 0, volumes on the previous key lose access to their data.
+        keepPriorKeyCountMax: 0
       rbdMirrorPeer:
         keyRotationPolicy: KeyGeneration
         keyGeneration: 2
