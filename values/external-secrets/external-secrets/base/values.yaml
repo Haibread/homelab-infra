@@ -31,5 +31,6 @@ serviceMonitor:
   honorLabels: true
   metricRelabelings:
   - action: keep
-    sourceLabels: [__name__]
+    sourceLabels:
+    - __name__
     regex: (externalsecret|clustersecretstore)_status_condition
