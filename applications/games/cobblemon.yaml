@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cobblemon
+  namespace: argocd
+spec:
+  project: default
+  revisionHistoryLimit: 0
+  sources:
+  - repoURL: ghcr.io/bjw-s-labs/helm
+    targetRevision: "5.5.2"
+    chart: app-template
+    helm:
+      valueFiles:
+      - $values/values/games/cobblemon/base/values.yaml
+      - $values/values/games/cobblemon/homelab/values.yaml
+  - repoURL: https://github.com/Haibread/homelab-infra.git
+    targetRevision: "main"
+    ref: values
+  - repoURL: https://github.com/Haibread/homelab-infra.git
+    targetRevision: "main"
+    path: manifests/games/cobblemon
+  destination:
+    name: in-cluster
+    namespace: games
+  # The server is off by default. Whoever plays scales it to 1, which a sync must not
+  # undo.
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    name: cobblemon
+    jsonPointers:
+    - /spec/replicas
+  syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+    syncOptions:
+    - ApplyOutOfSyncOnly=true
+    - CreateNamespace=true
+    - RespectIgnoreDifferences=true
+    - ServerSideApply=true
+    - Validate=false

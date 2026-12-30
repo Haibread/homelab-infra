@@ -1,0 +1,98 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  # The server saves the world when it stops.
+  terminationGracePeriodSeconds: 180
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  cobblemon:
+    replicas: 0
+    # Two servers must never open the same world.
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          repository: docker.io/itzg/minecraft-server
+          tag: 2026.12.2-java21
+        env:
+          EULA: "true"
+          TZ: Europe/Paris
+          # The mods are on the volume, from version 2.2.0 of the modpack Cobblemon
+          # Academy 2.0. Letting the image install the pack takes a key of CurseForge,
+          # and the players need the same version.
+          TYPE: FABRIC
+          VERSION: 1.21.1
+          FABRIC_LOADER_VERSION: 0.18.1
+          FABRIC_LAUNCHER_VERSION: 1.1.1
+          MEMORY: 10G
+          # The players are in whitelist.json and ops.json, on the volume.
+          ENABLE_WHITELIST: "true"
+          ENFORCE_WHITELIST: "true"
+          ONLINE_MODE: "true"
+          MOTD: Cobblemon Academy 2.0 (2.2.0)
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          # Loading the mods takes minutes.
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - mc-health
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 120
+          readiness: &probe
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - mc-health
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 6
+          liveness: *probe
+        resources:
+          requests:
+            cpu: "2"
+            memory: 12Gi
+          limits:
+            memory: 14Gi
+
+service:
+  game:
+    controller: cobblemon
+    type: LoadBalancer
+    # The log and the bans show the address of the player.
+    externalTrafficPolicy: Local
+    allocateLoadBalancerNodePorts: false
+    ports:
+      game:
+        port: 25565
+
+persistence:
+  # The world, the mods and the lists of players.
+  data:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 30Gi
+    retain: true
+    globalMounts:
+      - path: /data
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
