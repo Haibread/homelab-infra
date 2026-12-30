@@ -1,56 +1,63 @@
 # homelab-infra
 
-GitOps configuration for my homelab Kubernetes cluster. There is no
-application code here — only ArgoCD `Application` manifests, Helm values and
-Kustomize overlays. ArgoCD watches the `main` branch of this repository and
-reconciles the cluster from it.
+[![validate](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Haibread/homelab-infra/actions/workflows/validate.yml)
+
+GitOps configuration for my homelab Kubernetes cluster: Talos Linux, Cilium, Rook
+Ceph and ArgoCD, on four blade servers. There is no application code here — only
+ArgoCD `Application` manifests, Helm values and Kustomize overlays. ArgoCD watches
+the `main` branch of this repository and reconciles the cluster from it.
 
 ## Hardware
 
-The cluster runs on four blades, two in each of two Dell PowerEdge FX2s chassis:
-three are control planes, the fourth is a worker. The blades are identical, apart
-from the number of SSDs given to Ceph.
+**Four blades, 112 cores, 512 GB of memory and 10.7 TB of flash in Ceph.**
 
-|              | Per blade                                   | Cluster              |
-| ------------ | ------------------------------------------- | -------------------- |
-| Server       | Dell PowerEdge FC630                        | 4 blades             |
-| CPU          | 2 × Intel Xeon E5-2680 v4                   | 112 cores, 224 threads |
-| Memory       | 128 GB of DDR4                              | 512 GB               |
-| System disk  | 480 GB SSD                                  |                      |
-| Ceph disks   | 1 TB NVMe drive, and two to four 480 GB SSDs | 18 disks, 10.7 TB raw |
-| Network      | 2 × 10 GbE, one active and one in reserve   |                      |
-
-Block volumes keep three copies of their data, each on a different blade. Films,
-series and other large files are on two NAS, outside the cluster, mounted over NFS.
+The blades sit two by two in a pair of Dell PowerEdge FX2s chassis. Three are
+control-plane nodes, the fourth is a worker, and all of them run applications and
+Ceph.
 
 ```mermaid
 flowchart TB
   internet["Internet"]
-  router["UniFi Dream Machine SE<br/>router"]
-  core["Cisco SX350X-24F<br/>10 GbE switch"]
-  access["UniFi USW Pro 24"]
-  desk["UniFi USW Lite 8 PoE"]
-  wifi["2 × UniFi U6 Lite<br/>Wi-Fi"]
-  nas["2 × NAS"]
-  subgraph chassis["2 × Dell PowerEdge FX2s"]
-    blades["4 × FC630<br/>Talos, Kubernetes, Ceph"]
+  router["UniFi UDM SE<br/>router"]
+  switch["Cisco SX350X-24F<br/>10 GbE switch"]
+  subgraph fx2a["PowerEdge FX2s"]
+    b241["blade-241<br/>control plane"]
+    b244["blade-244<br/>control plane"]
+    b241 ~~~ b244
   end
-  bucket["Scaleway bucket"]
+  subgraph fx2b["PowerEdge FX2s"]
+    b242["blade-242<br/>worker"]
+    b243["blade-243<br/>control plane"]
+    b242 ~~~ b243
+  end
+  nas["2 × NAS<br/>films, series, files"]
 
   internet ---|"WAN"| router
-  router ---|"10 GbE"| core
-  router ---|"1 GbE"| access
-  router ---|"1 GbE"| wifi
-  access ---|"1 GbE"| desk
-  desk ---|"1 GbE"| wifi
-  core ---|"10 GbE"| chassis
-  core ---|"Ethernet"| nas
-  blades -.->|"BGP, addresses of the Services"| router
-  blades -.->|"NFS"| nas
-  blades -.->|"off-site backups, every night"| bucket
+  router ---|"10 GbE"| switch
+  switch ---|"10 GbE"| fx2a
+  switch ---|"10 GbE"| fx2b
+  switch ---|"NFS"| nas
 ```
 
-Solid lines are cables, dotted ones are traffic.
+| In each blade | Dell PowerEdge FC630                                    |
+| ------------- | ------------------------------------------------------- |
+| CPU           | 2 × Intel Xeon E5-2680 v4, 28 cores and 56 threads      |
+| Memory        | 128 GB of DDR4                                          |
+| System disk   | 480 GB SSD                                              |
+| Ceph disks    | 1 TB NVMe drive and four 480 GB SSDs (two in one blade) |
+| Network       | 2 × 10 GbE, one active, one standby                     |
+
+| Around them    | Model                               |
+| -------------- | ----------------------------------- |
+| Router         | UniFi Dream Machine SE (UDM SE)     |
+| 10 GbE switch  | Cisco SX350X-24F                    |
+| Other switches | UniFi USW Pro 24, USW Lite 8 PoE    |
+| Wi-Fi          | 2 × UniFi U6 Lite                   |
+
+Block volumes keep three copies of their data, each on a different blade. Films,
+series and other large files stay on the two NAS, and
+[a copy of the databases and volumes](ARCHITECTURE.md#off-site-backups) leaves the
+house every night.
 
 ## Layout
 
