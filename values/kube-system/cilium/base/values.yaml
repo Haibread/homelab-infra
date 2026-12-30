@@ -35,3 +35,22 @@ socketLB:
   hostNamespaceOnly: true
 bpf:
   vlanBypass: [0]
+# The agents and the operator send only the metrics listed here.
+prometheus:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 1m
+    metricRelabelings:
+    - action: keep
+      sourceLabels: [__name__]
+      regex: cilium_(bgp_control_plane_(session_state|advertised_routes|received_routes)|unreachable_(nodes|health_endpoints)|controllers_failing|drop_count_total)
+operator:
+  prometheus:
+    serviceMonitor:
+      enabled: true
+      interval: 1m
+      metricRelabelings:
+      - action: keep
+        sourceLabels: [__name__]
+        regex: cilium_operator_lbipam_(ips_available|ips_used|services_unsatisfied)

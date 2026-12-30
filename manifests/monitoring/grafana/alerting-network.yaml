@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-network
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  network.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: network
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: bgp-session-down
+            title: BGP session down
+            condition: threshold
+            data:
+              - refId: session
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: session
+                  instant: true
+                  expr: |-
+                    min by (node, neighbor) (cilium_bgp_control_plane_session_state)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: session
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 10m
+            # Without the metric, no agent reports its sessions.
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $labels.node }}{{ $labels.node }} has no BGP session with {{ $labels.neighbor }}{{ else }}Cilium no longer reports on the BGP sessions{{ end }}'
+              description: 'The router no longer learns the addresses of the LoadBalancer Services from this node. "cilium bgp peers" in its agent pod gives the state.'
+          - uid: node-unreachable
+            title: Node unreachable through Cilium
+            condition: threshold
+            data:
+              - refId: unreachable
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: unreachable
+                  instant: true
+                  # Zero while a node is not ready, which has its own alert and
+                  # would otherwise show up here once per other node.
+                  expr: |-
+                    max by (node) (cilium_unreachable_nodes + cilium_unreachable_health_endpoints)
+                      * scalar(min(kube_node_status_condition{condition="Ready", status="true"}))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: unreachable
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 15m
+            # The rule above reports missing metrics.
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ $labels.node }} cannot reach other nodes, or their pods'
+              description: 'All nodes are ready, so look at the network between them. "cilium-health status" in its agent pod names them.'
