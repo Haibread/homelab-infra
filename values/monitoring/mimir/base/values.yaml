@@ -210,6 +210,13 @@ query_frontend:
   env: *global_env
   extraArgs: *global_extraArgs
 
+rollout_operator:
+  webhooks:
+    # The operator has a single replica, which its chart does not let change. With "Fail",
+    # no pod of the namespace can be evicted while it moves, and the drain of its node
+    # stops halfway.
+    failurePolicy: Ignore
+
 ruler:
   replicas: 1
   resources:
