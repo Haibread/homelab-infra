@@ -85,3 +85,45 @@ data:
             annotations:
               summary: '{{ $labels.node }} cannot reach other nodes, or their pods'
               description: 'All nodes are ready, so look at the network between them. "cilium-health status" in its agent pod names them.'
+      - orgId: 1
+        name: dns
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: unbound-bypassed
+            title: Unbound no longer resolves
+            condition: threshold
+            data:
+              - refId: bypassed
+                relativeTimeRange:
+                  from: 1800
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: bypassed
+                  instant: true
+                  # Only from 10 answers on: at night, one broken domain asked again and
+                  # again would be most of them.
+                  expr: |-
+                    sum by (pod) (increase(blocky_response_total{response_type="RESOLVED", reason=~"RESOLVED .https://.*"}[30m]))
+                      / (sum by (pod) (increase(blocky_response_total{response_type="RESOLVED"}[30m])) >= 10)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: bypassed
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0.5
+            for: 10m
+            # No series until a public resolver answers for the first time.
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Public resolvers answer for Unbound in {{ $labels.pod }}'
+              description: 'Names still resolve, but Cloudflare and Quad9 see them. Look at the log of the "unbound" container of this pod. If every pod is concerned, check that the cluster can reach DNS servers on port 53.'
