@@ -285,9 +285,11 @@ loki.process "logs_service" {
     drop_counter_reason = "loki_canary_queries"
   }
   // A client can put its credentials in the URL, as Plex does, and the access log
-  // keeps the URL. The same names are in otelcol.processor.transform "url_secrets".
+  // keeps the URL. The "=" before a name is for authentik, which receives a whole
+  // query as the value of a parameter: ?query=code%3D…
+  // The same names are in otelcol.processor.transform "url_secrets".
   stage.replace {
-    expression = `(?i)(?:^|[?&]|\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D)([^&\s"'\\]+)`
+    expression = `(?i)(?:^|[?&=]|\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D)([^&\s"'\\]+)`
     replace    = "REDACTED"
   }
   forward_to = [loki.write.default.receiver]
@@ -337,7 +339,7 @@ otelcol.processor.transform "url_secrets" {
   trace_statements {
     context    = "span"
     statements = [
-      `replace_all_patterns(attributes, "value", "((?i)(?:^|[?&]|\\\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D))[^&\\s\"'\\\\]+", "${1}REDACTED")`,
+      `replace_all_patterns(attributes, "value", "((?i)(?:^|[?&=]|\\\\u0026|%(?:25)*(?:3F|26))(?:X-Plex-Token|api[_-]?key|token|(?:access|refresh|id)_token(?:_hint)?|client_secret|password|code)(?:=|%(?:25)*3D))[^&\\s\"'\\\\]+", "${1}REDACTED")`,
     ]
   }
 
