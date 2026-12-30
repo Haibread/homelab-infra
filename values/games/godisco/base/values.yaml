@@ -1,0 +1,66 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  godisco:
+    # Two bots on one token would both answer each event.
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          repository: ghcr.io/haibread/godisco
+          tag: 0.1.0
+        env:
+          BOT_STATUS: "Developped by Hybrid#9999"
+        envFrom:
+          - secretRef:
+              name: godisco
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          # Fails when Discord stops acknowledging the heartbeats.
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - /usr/local/bin/godisco
+                  - healthcheck
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+
+persistence:
+  # The SQLite database: which voice channels the bot manages.
+  config:
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    retain: true
+    globalMounts:
+      - path: /app/config
+  # The heartbeat file that the probe reads.
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
