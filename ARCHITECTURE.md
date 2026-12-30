@@ -435,6 +435,9 @@ but not save them.
   the chart offers one, otherwise as an unchanged copy next to the home page,
   whose header gives the source and the licence. A panel about a feature the
   cluster does not use stays empty.
+- **The service graph comes from the traces.** It is in the Explore page, under Tempo.
+  Tempo derives it from the spans and stores it in Mimir as metrics. It shows the
+  gateways, the applications that send traces, and the databases those name.
 - **The series of Ceph's manager carry neither its address nor its name**. Only
   one manager answers at a time, and each failover would otherwise duplicate
   them for a few minutes, enough to break the panels that join them.

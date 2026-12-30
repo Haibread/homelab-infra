@@ -113,8 +113,31 @@ queryFrontend:
       cpu: 50m
       memory: 128Mi
 
+# Draws the service graph of Grafana: which service calls which, with the rate, the
+# errors and the duration. Mimir stores its metrics, under the tenant of the traces.
 metricsGenerator:
-  enabled: false
+  enabled: true
+  # The name of the pod is a label of every series: a Deployment would create them
+  # all again at each restart.
+  kind: StatefulSet
+  config:
+    storage:
+      remote_write:
+        - url: http://mimir-gateway.monitoring/api/v1/push
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+
+overrides:
+  defaults:
+    metrics_generator:
+      # No span-metrics: Tempo computes the same figures from the traces, when asked.
+      processors:
+        - service-graphs
+      # About 25 series per pair of services. Any pod can send traces, so any pod
+      # can invent services.
+      max_active_series: 5000
 
 memcached:
   enabled: true
