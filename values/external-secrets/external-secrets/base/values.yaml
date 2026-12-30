@@ -22,3 +22,15 @@ certController:
       memory: 64Mi
     limits:
       memory: 256Mi
+
+serviceMonitor:
+  enabled: true
+  interval: 1m
+  # Keeps the namespace and name of the object that a metric is about, instead of
+  # those of the pod that reports it.
+  honorLabels: true
+  metricRelabelings:
+  - action: keep
+    sourceLabels:
+    - __name__
+    regex: (externalsecret|clustersecretstore)_status_condition

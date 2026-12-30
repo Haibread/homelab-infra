@@ -466,6 +466,8 @@ flowchart LR
   the operator updates nothing.
 - **When Scaleway or the operator is down, the Secrets stay as they are.**
   Applications keep running and restarting.
+- **Alerts report a store or an `ExternalSecret` that is not ready.** While the
+  store is not, one alert stands for all the secrets.
 - **Deleting an `ExternalSecret` deletes its Secret**, but not the entry in
   Scaleway.
 - **Any namespace can read any entry**, since the `scaleway` `ClusterSecretStore`
