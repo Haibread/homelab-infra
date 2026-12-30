@@ -9,6 +9,7 @@ External Secrets Operator copies them into the cluster. How it works is in
 | The cluster is new, or the API key is lost or leaked | [Create the API key](#create-the-api-key) |
 | An application needs a new credential | [Add a secret](#add-a-secret) |
 | A credential changed | [Change a value](#change-a-value) |
+| An alert about External Secrets fired | [Find why a secret does not sync](#find-why-a-secret-does-not-sync) |
 
 The commands need `scw`, logged in with an account that manages the
 organization. `<project-id>` is the `projectId` of
@@ -94,4 +95,28 @@ organization. `<project-id>` is the `projectId` of
 
    ```sh
    scw secret version delete <secret-id> revision=<revision>
+   ```
+
+## Find why a secret does not sync
+
+1. Check the store. When it is not ready, no secret syncs:
+
+   ```sh
+   kubectl describe clustersecretstore scaleway
+   ```
+
+   The cause is then the API key, which [a new one](#create-the-api-key) replaces,
+   Scaleway itself, or the way out to it.
+
+2. With a ready store, read the events of the `ExternalSecret`, often a missing
+   entry or key:
+
+   ```sh
+   kubectl describe externalsecret <name> -n <namespace>
+   ```
+
+3. The logs of the operator hold the answer of Scaleway:
+
+   ```sh
+   kubectl logs -n external-secrets deploy/external-secrets
    ```
