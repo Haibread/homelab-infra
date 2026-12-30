@@ -4,7 +4,7 @@ controllers:
       app:
         image:
           repository: lscr.io/linuxserver/prowlarr
-          tag: 3.2.1.5871-ls174
+          tag: 3.2.1.5871-ls175
         env:
           PUID: "1000"
           PGID: "1000"
