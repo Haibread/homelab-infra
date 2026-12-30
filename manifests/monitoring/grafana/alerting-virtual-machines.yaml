@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-virtual-machines
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  virtual-machines.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: virtual-machines
+        folder: Infrastructure
+        interval: 1m
+        rules:
+          - uid: dns-server-unavailable
+            title: DNS server does not answer
+            condition: threshold
+            data:
+              - refId: probe
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: probe
+                  instant: true
+                  # The node that runs 10-dns01 never gets an answer from it.
+                  expr: |-
+                    max by (job) (probe_success{job=~"integrations/blackbox/(10-dns01|pihole-clone)"})
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: probe
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 5m
+            # Without the probe, nobody would know that a server is down.
+            noDataState: Alerting
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ if $values.probe }}{{ reReplaceAll ".*/" "" $labels.job }} does not answer DNS queries from any node{{ else }}The DNS servers are no longer checked{{ end }}'
+              description: 'The nodes resolve names with 10-dns01 (10.0.10.1) and pihole-clone (192.168.0.1). "kubectl get vm,vmi -n homelab" shows the state of their virtual machines.'
+          - uid: virtual-machine-not-running
+            title: Virtual machine not running
+            condition: threshold
+            data:
+              - refId: down
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: down
+                  instant: true
+                  # A virtual machine turned off on purpose is "stopped". One that
+                  # should run is "starting", "crashloopbackoff" or in another error.
+                  expr: |-
+                    max by (namespace, name) (kubevirt_vm_info{status!~"running|migrating|stopped"})
+                      or max by (namespace, name) (kubevirt_vm_info) * 0
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: down
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 10m
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.down }}{{ $labels.namespace }}/{{ $labels.name }} has not been running for 10 minutes{{ else }}Virtual machine not running: no data{{ end }}'
+              description: '"kubectl describe vm,vmi" says what it waits for: a node, a volume or an image. It may also be paused.'

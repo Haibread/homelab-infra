@@ -1,0 +1,30 @@
+# KubeVirt can create its own monitor, but with all its metrics and with alert
+# rules that would notify nobody.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubevirt
+  namespace: kubevirt
+spec:
+  selector:
+    matchLabels:
+      prometheus.kubevirt.io: "true"
+  endpoints:
+    - port: metrics
+      scheme: https
+      tlsConfig:
+        # The certificate comes from KubeVirt's own CA.
+        insecureSkipVerify: true
+      # The namespace of the virtual machine, not that of KubeVirt.
+      honorLabels: true
+      relabelings:
+        # The other components do not report the state of the virtual machines.
+        - action: keep
+          sourceLabels:
+            - __meta_kubernetes_pod_label_kubevirt_io
+          regex: virt-controller
+      metricRelabelings:
+        - action: keep
+          sourceLabels:
+            - __name__
+          regex: kubevirt_vm_info

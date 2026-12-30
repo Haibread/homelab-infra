@@ -357,8 +357,16 @@ interface cannot edit them.
   Both evaluate every rule, so each alert would otherwise arrive twice.
 - **Rules that apply to every application read kube-state-metrics or the
   kubelet**, so a new application is watched without adding anything. The pods of
-  PostgreSQL and Kafka and the virtual machines are the exception: they belong to
-  no Deployment nor StatefulSet, so a missing one raises no alert by itself.
+  PostgreSQL and Kafka are the exception: they belong to no Deployment nor
+  StatefulSet, so a missing one raises no alert by itself.
+- **The state of the virtual machines comes from KubeVirt**, whose status tells one
+  that is turned off or migrating from one that cannot start. It does not tell when
+  KubeVirt fails to create the instance of a virtual machine that should run: that
+  one counts as turned off.
+- **The two DNS servers that the nodes use are virtual machines**, `10-dns01` and
+  `pihole-clone`, so Alloy also asks each of them a name that it serves itself.
+  Every node asks, and one answer is enough: the pods of the node that runs
+  `10-dns01` cannot reach it.
 - **The errors of the applications come from the access logs of the gateways**, per
   route. The metrics that Envoy keeps per route leave out the first error, and what
   it answers before it reaches the application.

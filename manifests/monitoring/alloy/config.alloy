@@ -197,6 +197,42 @@ prometheus.scrape "login" {
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
+// DNS servers that run in virtual machines, for the alert on them.
+// Each is asked a name that it serves itself, so that an Internet outage does not
+// count as theirs.
+prometheus.exporter.blackbox "dns" {
+  config = "{ modules: { newgamer_lan: { prober: dns, timeout: 5s, dns: { query_name: newgamer.lan, query_type: SOA } }, pi_hole: { prober: dns, timeout: 5s, dns: { query_name: pi.hole, query_type: A } } } }"
+  target {
+    name    = "10-dns01"
+    address = "10.0.10.1"
+    module  = "newgamer_lan"
+  }
+  target {
+    name    = "pihole-clone"
+    address = "192.168.0.1"
+    module  = "pi_hole"
+  }
+}
+prometheus.scrape "dns" {
+  targets         = prometheus.exporter.blackbox.dns.targets
+  scrape_interval = "1m"
+  // No clustering: the pods of the node that runs 10-dns01 cannot reach it, and it
+  // moves from node to node. Every node asks, and one answer is enough.
+  forward_to = [prometheus.relabel.dns.receiver]
+}
+prometheus.relabel "dns" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "probe_success|up"
+    action = "keep"
+  }
+  // The same for every node otherwise.
+  rule {
+    target_label = "instance"
+    replacement = sys.env("HOSTNAME")
+  }
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}
 mimir.rules.kubernetes "local" {
   address = "http://mimir-gateway.monitoring"
   tenant_id = "platform-admin"
