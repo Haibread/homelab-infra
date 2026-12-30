@@ -18,8 +18,12 @@ spec:
         replicas: 2
   telemetry:
     tracing:
-      # Sample 100% during bring-up; lower (e.g. 10) once verified.
-      samplingRate: 10
+      samplingRate: 100
+      # client is the span of the request received, server the one of the request
+      # sent to the application.
+      spanName:
+        client: "%REQ(:METHOD)% %REQ(:AUTHORITY)%"
+        server: "%UPSTREAM_CLUSTER%"
       provider:
         backendRefs:
           - name: alloy
@@ -96,7 +100,7 @@ spec:
           from: All
 ---
 # Same as on the public Gateway: a client must not choose the address that
-# authentik counts its failed logins against.
+# authentik counts its failed logins against, nor touch its trace.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -112,6 +116,9 @@ spec:
       remove:
         - X-Forwarded-For
         - X-Forwarded-Host
+        - traceparent
+        - tracestate
+        - baggage
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

@@ -19,7 +19,12 @@ spec:
         minAvailable: 1
   telemetry:
     tracing:
-      samplingRate: 10
+      samplingRate: 100
+      # client is the span of the request received, server the one of the request
+      # sent to the application.
+      spanName:
+        client: "%REQ(:METHOD)% %REQ(:AUTHORITY)%"
+        server: "%UPSTREAM_CLUSTER%"
       provider:
         backendRefs:
           - name: alloy
@@ -92,7 +97,8 @@ spec:
 ---
 # Envoy appends the client address to the X-Forwarded-For it receives, and
 # authentik reads the first entry: without this, a client picks the address its
-# failed logins are counted against.
+# failed logins are counted against. Envoy also keeps the traceparent header it
+# receives: a client would pick the ID of its trace, or ask not to be recorded.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -108,6 +114,9 @@ spec:
       remove:
         - X-Forwarded-For
         - X-Forwarded-Host
+        - traceparent
+        - tracestate
+        - baggage
     lateResponseHeaders:
       set:
         - name: Strict-Transport-Security

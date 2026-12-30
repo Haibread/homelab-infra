@@ -92,6 +92,11 @@ flowchart LR
   entry. A `ClientTrafficPolicy` on each Gateway drops the incoming header, so the
   only address an application sees is the one Envoy observed. A proxy in front of a
   Gateway would hide the address of its clients.
+- **The gateways record a trace of every request**, as there are few. They drop the
+  trace headers a client sends (`traceparent`, `tracestate`, `baggage`): it could
+  otherwise mix its requests into one trace, or ask not to be recorded. The
+  application gets a `traceparent` header from the gateway, to add its own spans to
+  the same trace.
 - **Browsers only use HTTPS for a public host they have visited**, because the
   `public` Gateway sends `Strict-Transport-Security`. It covers that host alone, not
   its subdomains.
