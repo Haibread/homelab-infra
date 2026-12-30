@@ -206,7 +206,8 @@ flowchart LR
   resolver sees the queries of the house. They leave in clear text: the Internet
   provider can read them.
 - **Cloudflare, then Quad9, answer what Unbound does not**, over HTTPS. The metric
-  `blocky_response_total` tells who answered.
+  `blocky_response_total` tells who answered, and an alert fires when they do most of
+  the work, which nobody would notice otherwise.
 - **Unbound runs in the pod of Blocky**, and listens to it alone. Each pod answers by
   itself, without one more address to keep, but has a cache of its own.
 - **CoreDNS needs etcd, hence Ceph.** Until they run, the names of the applications do
