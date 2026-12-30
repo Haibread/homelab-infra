@@ -56,7 +56,7 @@ match those of the nodes, do not apply anything**: it would bring the old ones b
 - **Talos**: set the version in [mise.toml](../mise.toml) and in the image of
   [common.yaml](../talos/patches/common.yaml), then run `talosctl upgrade` with that
   image, one node at a time, as in its
-  [guide](https://docs.siderolabs.com/talos/v1.12/configure-your-talos-cluster/lifecycle-management/upgrading-talos).
+  [guide](https://docs.siderolabs.com/talos/v1.13/configure-your-talos-cluster/lifecycle-management/upgrading-talos).
   Go through the last patch of each minor, and wait for Ceph to be healthy between two
   nodes.
 
