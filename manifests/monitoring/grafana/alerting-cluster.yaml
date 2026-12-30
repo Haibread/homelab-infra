@@ -163,8 +163,10 @@ data:
                 model:
                   refId: restarts
                   instant: true
+                  # The busiest container, not their sum: the pods that stay on a node
+                  # count one or two restarts per container each time it reboots.
                   expr: |-
-                    sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))
+                    max by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -754,6 +756,39 @@ data:
             annotations:
               summary: '{{ if $values.usage }}Mimir holds {{ humanizePercentage $values.usage.Value }} of the series it accepts{{ else }}Mimir close to its limit of series: no data{{ end }}'
               description: 'Past the limit, it refuses new series. Raise max_global_series_per_user in its values, or filter more.'
+          - uid: logs-refused
+            title: Logs refused by Loki
+            condition: threshold
+            data:
+              - refId: dropped
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: dropped
+                  instant: true
+                  expr: |-
+                    sum(increase(loki_write_dropped_entries_total[1h]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: dropped
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 100
+            for: 0s
+            noDataState: NoData
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: '{{ if $values.dropped }}Alloy gave up on {{ humanize $values.dropped.Value }} log lines in an hour{{ else }}Logs refused by Loki: no data{{ end }}'
+              description: 'Loki refused them, often because they are too old: Alloy then reads again logs that it had already sent. The logs of Alloy give the reason, on the lines "final error sending batch".'
           - uid: logs-missing
             title: Loki loses logs
             condition: threshold
