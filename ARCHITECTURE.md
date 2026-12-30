@@ -153,10 +153,59 @@ The record of this choice is
 
 ## Internal DNS
 
-external-dns writes the `newgamer.lan` records into a three-node etcd, and
-CoreDNS answers the LAN from it. etcd only accepts clients that hold a
-certificate from its own CA, `etcd-ca`, which cert-manager issues in the
-`external-dns` namespace.
+Blocky is the DNS server of the LAN. It blocks advertising and malicious sites, asks CoreDNS for
+`newgamer.lan` and public resolvers for the rest, over HTTPS.
+
+```mermaid
+flowchart LR
+  lan["LAN client"]
+  nodes["Talos nodes and pods"]
+  subgraph cluster["cluster"]
+    blocky["Blocky"]
+    coredns["CoreDNS"]
+    etcd["etcd"]
+    externaldns["external-dns"]
+  end
+  router["router"]
+  public["public resolvers"]
+
+  lan --> blocky
+  lan -->|"second choice"| router
+  router -->|"newgamer.lan"| coredns
+  blocky -->|"newgamer.lan"| coredns
+  blocky -->|"everything else, HTTPS"| public
+  coredns --> etcd
+  externaldns -->|"writes the records"| etcd
+  nodes --> router
+  nodes -->|"when the router is silent"| public
+```
+
+- **The nodes never use a DNS server of the cluster.** They need one to pull the
+  images that the cluster starts from.
+- **The router is the second DNS server of the LAN**, so the Internet and the name of
+  the Kubernetes API still resolve when the cluster is down. A client may ask it at any
+  time: it forwards `newgamer.lan` to CoreDNS to give the same answers, but it blocks
+  nothing. Its settings are not in this repository.
+- **The nodes know the address of the Kubernetes API by themselves**, from the static
+  hosts of [common.yaml](talos/patches/common.yaml), because its name is in
+  `newgamer.lan`. Blocky and the router hold the same three addresses for the LAN.
+- **Blocky keeps nothing.** Its replicas are identical, its whole configuration is in
+  [its values](values/blocky/blocky/base/values.yaml), and it needs neither Ceph nor
+  the DNS of the cluster to start. It answers before its lists are downloaded, so
+  advertising goes through for a moment.
+- **CoreDNS needs etcd, hence Ceph.** Until they run, the names of the applications do
+  not resolve, and the Internet does.
+- **CoreDNS sends the names it does not serve to Blocky**, so a client that uses it
+  directly gets the same answers.
+- **Two lists from [HaGeZi](https://github.com/hagezi/dns-blocklists) do the blocking**,
+  one for advertising and tracking, one for threats. They block whole domains, where
+  a hosts file misses every subdomain it does not name. The next stricter level blocks
+  error trackers such as Sentry for little more advertising.
+- **The queries are not logged**, and the metrics do not name the clients.
+
+external-dns writes the `newgamer.lan` records into a three-node etcd, which only
+accepts clients that hold a certificate from its own CA, `etcd-ca`. cert-manager
+issues it in the `external-dns` namespace.
 
 - **`etcd-ca` keeps its private key when it is renewed.** cert-manager does not
   reissue the certificates below a CA that changes, and etcd, CoreDNS and

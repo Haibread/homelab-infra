@@ -1,0 +1,156 @@
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 100
+    runAsGroup: 100
+    seccompProfile:
+      type: RuntimeDefault
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: blocky
+
+controllers:
+  blocky:
+    replicas: 3
+    strategy: RollingUpdate
+    podDisruptionBudget:
+      maxUnavailable: 1
+    containers:
+      app:
+        image:
+          repository: ghcr.io/0xerr0r/blocky
+          tag: v0.39.0
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          # Answered without asking an upstream: an Internet outage restarts nothing.
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - /app/blocky
+                  - healthcheck
+                  - --port
+                  - "1053"
+              periodSeconds: 10
+              timeoutSeconds: 3
+              failureThreshold: 3
+          readiness: *probe
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+configMaps:
+  config:
+    data:
+      config.yml: |
+        ports:
+          # Below 1024, the container would need a capability.
+          dns: 1053
+          http: 4000
+        log:
+          format: json
+        queryLog:
+          type: none
+        prometheus:
+          enable: true
+          enableClientLabel: false
+        # Nothing here goes through the DNS of the cluster or of the nodes.
+        bootstrapDns:
+          - upstream: https://1.1.1.1/dns-query
+          - upstream: https://9.9.9.9/dns-query
+        upstreams:
+          init:
+            strategy: fast
+          groups:
+            default:
+              - https://1.1.1.1/dns-query
+              - https://9.9.9.9/dns-query
+        # CoreDNS answers from etcd, which needs Ceph: the address of the Kubernetes
+        # API cannot wait for them.
+        customDNS:
+          mapping:
+            k8s-homelab.newgamer.lan: 172.16.111.241,172.16.111.243,172.16.111.244
+            dockervm.homelab.lan: 192.168.0.5
+            freenas.homelab.lan: 192.168.0.150
+            minio.homelab.lan: 192.168.0.95
+            plexmediaserver.homelab.lan: 192.168.0.7
+            t5620.homelab.lan: 192.168.0.40
+            zerotiervpn.homelab.lan: 192.168.0.55
+        conditional:
+          mapping:
+            newgamer.lan: 172.16.111.20
+        blocking:
+          # The default, 6 hours, is how long a client would remember a name that
+          # has just been allowed.
+          blockTTL: 5m
+          denylists:
+            ads:
+              - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/multi.txt
+            threats:
+              - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium.txt
+          clientGroupsBlock:
+            default:
+              - ads
+              - threats
+          loading:
+            # Answers before the lists are there, unfiltered.
+            strategy: fast
+
+service:
+  metrics:
+    controller: blocky
+    primary: true
+    ports:
+      http:
+        port: 4000
+  dns:
+    controller: blocky
+    type: LoadBalancer
+    externalTrafficPolicy: Local
+    allocateLoadBalancerNodePorts: false
+    ports:
+      dns-udp:
+        port: 53
+        targetPort: 1053
+        protocol: UDP
+      dns-tcp:
+        port: 53
+        targetPort: 1053
+        protocol: TCP
+
+serviceMonitor:
+  blocky:
+    service:
+      identifier: metrics
+    endpoints:
+      - port: http
+        path: /metrics
+        metricRelabelings:
+          - action: drop
+            sourceLabels:
+              - __name__
+            regex: go_.*
+
+persistence:
+  config:
+    type: configMap
+    identifier: config
+    globalMounts:
+      - path: /app/config.yml
+        subPath: config.yml
+        readOnly: true

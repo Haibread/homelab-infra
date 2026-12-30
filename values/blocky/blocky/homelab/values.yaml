@@ -1,0 +1,4 @@
+service:
+  dns:
+    annotations:
+      lbipam.cilium.io/ips: 172.16.111.26

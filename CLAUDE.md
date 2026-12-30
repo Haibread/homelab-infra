@@ -57,7 +57,7 @@ All applications use server-side apply and manual sync (no auto-sync):
 - **CrowdSec** (`crowdsec/`) detects attacks from the `public` Gateway's access logs, without blocking — see `ARCHITECTURE.md`
 - **Cilium** is the CNI with BGP Control Plane enabled
 - **Multus** provides additional network interfaces for VMs
-- **CoreDNS** + **external-dns** manage internal DNS records — see `ARCHITECTURE.md`
+- **Blocky** (`blocky/`) is the DNS server of the LAN and blocks advertising; **CoreDNS** + **external-dns** serve the internal records behind it — see `ARCHITECTURE.md`
 - Domain: `newgamer.lan`
 
 ### Storage

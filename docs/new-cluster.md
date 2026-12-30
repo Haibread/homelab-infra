@@ -101,7 +101,8 @@ because a webhook does not answer yet, sync again.
    for ns in authentik bookjar downloads media-management wodtrack; do kubectl create namespace "$ns"; done
    ```
 
-10. `coredns`, then `external-dns`, for the names in `newgamer.lan`.
+10. `blocky`, the DNS server of the LAN, then `coredns` and `external-dns`, for the
+    names in `newgamer.lan`.
 11. `authentik`, then `argocd`, which gets its routes and its login back.
 12. `pia-credentials` before the instances of Deluge, and `strimzi` before `tempo`.
 13. All the others, in any order.

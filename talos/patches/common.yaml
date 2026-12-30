@@ -29,14 +29,28 @@ stp:
 vlan:
   filtering: true
 ---
-# The first two are virtual machines of the cluster: only the last one answers when it is
-# down, for the images that it needs to start.
+# No resolver of the cluster: a node that starts needs them for its images.
 apiVersion: v1alpha1
 kind: ResolverConfig
 nameservers:
-  - address: 192.168.0.1
-  - address: 10.0.10.1
+  - address: 172.16.111.1
   - address: 1.1.1.1
-searchDomains:
-  domains:
-    - newgamer.lan
+---
+# The endpoint of the cluster, which those resolvers do not know.
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: 172.16.111.241
+hostnames:
+  - k8s-homelab.newgamer.lan
+---
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: 172.16.111.243
+hostnames:
+  - k8s-homelab.newgamer.lan
+---
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: 172.16.111.244
+hostnames:
+  - k8s-homelab.newgamer.lan
