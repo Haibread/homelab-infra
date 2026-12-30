@@ -400,6 +400,18 @@ packages and cores, and the drives whose temperature the kernel can read.
   [config.alloy](manifests/monitoring/alloy/config.alloy). The log files of the
   nodes keep the URL as received, since CrowdSec reads them.
 
+## Traces
+
+The gateways and the applications send their traces to Alloy, which passes them to
+Tempo. Grafana goes from one signal to the other:
+
+- **From a log line to its trace**, when the line holds `trace_id=`. The access logs
+  of the gateways hold no trace ID, so Grafana searches the trace by the ID of the
+  request.
+- **From a span to the logs, the processor and the memory of its pod**, when the span
+  names it with `k8s.namespace.name` and `k8s.pod.name`. A span of a gateway finds no
+  log, for lack of a trace ID there.
+
 ## Access to the monitoring data
 
 Mimir, Loki and Tempo have no authentication: the `X-Scope-OrgID` header only
