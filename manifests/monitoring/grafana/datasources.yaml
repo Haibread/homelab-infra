@@ -23,6 +23,12 @@ data:
             matcherRegex: "trace_id=(\\w+)"
             name: TraceID
             url: "$${__value.raw}"
+          # The access logs of the gateways hold no trace ID, but their spans hold
+          # the ID of the request.
+          - datasourceUid: tempo
+            matcherRegex: '"x-request-id":"([\w-]+)"'
+            name: Trace of the request
+            url: '{span."guid:x-request-id"="$${__value.raw}"}'
       secureJsonData:
         httpHeaderValue1: platform-admin
       editable: false
@@ -48,11 +54,6 @@ data:
         # Alloy scrapes every minute. Grafana assumes 15 seconds by default, which
         # leaves $__rate_interval too short to hold two samples.
         timeInterval: 1m
-        # Enable exemplar traces -> Tempo jumping from a Prometheus metric
-        # to the trace that produced the exemplar.
-        exemplarTraceIdDestinations:
-          - name: trace_id
-            datasourceUid: tempo
       secureJsonData:
         httpHeaderValue1: platform-admin
       editable: false
@@ -75,7 +76,8 @@ data:
       access: proxy
       jsonData:
         httpHeaderName1: X-Scope-OrgID
-        # Correlate spans -> Loki logs via the trace_id label/field on log lines.
+        # The service_name of Loki is the name of the container, not the one of
+        # the traces: as a tag, it would find no log.
         tracesToLogsV2:
           datasourceUid: loki
           spanStartTimeShift: "-5m"
@@ -83,12 +85,24 @@ data:
           filterByTraceID: true
           filterBySpanID: false
           tags:
-            - key: service.name
-              value: service_name
             - key: k8s.namespace.name
               value: namespace
             - key: k8s.pod.name
               value: pod
+        tracesToMetrics:
+          datasourceUid: mimir
+          spanStartTimeShift: "-15m"
+          spanEndTimeShift: "15m"
+          tags:
+            - key: k8s.namespace.name
+              value: namespace
+            - key: k8s.pod.name
+              value: pod
+          queries:
+            - name: Processor of the pod
+              query: 'sum by (container) (rate(container_cpu_usage_seconds_total{$$__tags}[$$__rate_interval]))'
+            - name: Memory of the pod
+              query: 'sum by (container) (container_memory_working_set_bytes{$$__tags})'
         # Service graph + span metrics backed by Mimir (requires
         # tempo metrics-generator to be enabled later).
         serviceMap:
@@ -103,7 +117,7 @@ data:
           spanEndTimeShift: "5m"
         spanBar:
           type: "Tag"
-          tag: "http.path"
+          tag: "http.url"
       secureJsonData:
         httpHeaderValue1: platform-admin
       editable: false
