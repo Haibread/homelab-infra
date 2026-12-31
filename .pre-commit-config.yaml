@@ -43,7 +43,6 @@ repos:
         name: shellcheck
         entry: shellcheck -x
         language: system
-        files: ^scripts/
         types:
           - shell
       - id: mise-fmt

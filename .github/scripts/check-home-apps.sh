@@ -21,7 +21,7 @@ errors="$(jq -r --argjson groups "$groups" --argjson files "$files" '
 ' manifests/media-management/home/apps.json)"
 
 if [[ -n "$errors" ]]; then
-  sed 's/^/::error::/' <<< "$errors"
+  while IFS= read -r error; do echo "::error::$error"; done <<< "$errors"
   exit 1
 fi
 echo "Home page: every section, group and icon exists"

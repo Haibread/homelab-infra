@@ -89,15 +89,14 @@ pull request.
 
 | Job                        | What it checks                                                |
 | -------------------------- | ------------------------------------------------------------- |
-| `pre-commit`               | Formatting, YAML lint, `actionlint`, secret detection.        |
+| `pre-commit`               | Formatting, YAML lint, `actionlint`, `shellcheck`, `renovate.json`, secret detection. |
 | `kubeconform (argocd applications)` | Every `applications/**` file against the real `argoproj.io` `Application` schema. |
 | `kubeconform (raw manifests)`       | Every standalone file under `manifests/**`.          |
 | `kustomize build + kubeconform`     | Every `kustomization.yaml` builds, and its output validates. The sections, groups and icons of the home page exist. |
-| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files and the API versions that charts look for in the cluster, and the output validates. Its value files and `path` directories exist. Every route of the `public` Gateway has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
+| `helm template + kubeconform`       | Every `Application`, generated ones included, renders with its own value files and the API versions that charts look for in the cluster, and the output validates. Its value files and `path` directories exist. Every route of the `public` Gateway, as Argo CD would deploy it, has a login, or the label `basget.io/login: none`. The blueprints of authentik only read variables its worker has, and bind every application to a group, except those open to everyone on purpose. |
 | `alloy validate`                    | The deployed version of Alloy accepts its configuration. |
 | `grafana alerting`                  | Grafana loads every alerting file of the ConfigMaps labelled `grafana_alert`, can run every rule, and renders the message templates. A field that it ignores is an error, and so are PromQL and LogQL that do not parse. |
 | `talos validate`                    | The patches give a valid configuration for every node, and `talosctl` has the version of the nodes. |
-| `renovate config validator`         | `renovate.json` is well-formed.                      |
 | `gitleaks`                          | No committed secrets.                                |
 
 </details>
@@ -121,14 +120,15 @@ With Docker running, `mise exec -- task grafana:validate` loads the alerting fil
 in a throwaway Grafana, with the versions of Grafana, Mimir and Loki that the
 cluster runs.
 
-The heavier rendering checks need `helm`, `yq`, `jq` and `kubeconform` on `PATH`
-(pinned versions live in the `env:` block of
-[.github/workflows/validate.yml](.github/workflows/validate.yml)):
+The heavier rendering checks, in a shell where
+[mise is activated](https://mise.jdx.dev/getting-started.html#activate-mise):
 
 ```bash
-export RENDER_DIR="$(mktemp -d)"
+export RENDER_DIR="$(mktemp -d)" BUILD_DIR="$(mktemp -d)"
 bash .github/scripts/render-apps.sh
-bash .github/scripts/check-public-routes.sh manifests "$RENDER_DIR"
+yq -r '(.spec.template.spec // .spec).sources[].path // ""' applications/*/*.yaml \
+  | grep '^manifests/' | sort -u | xargs bash .github/scripts/build-manifests.sh "$BUILD_DIR"
+bash .github/scripts/check-public-routes.sh "$BUILD_DIR" "$RENDER_DIR"
 bash .github/scripts/check-home-apps.sh
 bash .github/scripts/check-blueprints.sh manifests/authentik/authentik/blueprints.yaml "$RENDER_DIR/authentik.yaml"
 ```

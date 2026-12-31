@@ -1,13 +1,8 @@
 ---
 name: kubeconform
 description: >-
-  Install a pinned kubeconform release on PATH, with a schema cache shared
-  between runs and a retry on failed schema downloads.
-
-inputs:
-  version:
-    description: kubeconform release version, without the leading "v".
-    required: true
+  Give the kubeconform installed by mise a schema cache shared between runs, and
+  a retry on failed schema downloads.
 
 runs:
   using: composite
@@ -31,23 +26,20 @@ runs:
         restore-keys: |
           kubeconform-${{ github.job }}-${{ steps.week.outputs.week }}-
 
-    - name: Install kubeconform
+    # A directory of its own, added to PATH after those of mise, comes before them.
+    - name: Put the wrapper before kubeconform
       shell: bash
       env:
-        VERSION: ${{ inputs.version }}
         CACHE: ${{ runner.temp }}/kubeconform-schemas
+        WRAPPER_DIR: ${{ runner.temp }}/kubeconform-wrapper
       run: |
         set -euo pipefail
-        tmp="$(mktemp -d)"
-        curl -fsSL -o "$tmp/kubeconform.tgz" \
-          "https://github.com/yannh/kubeconform/releases/download/v${VERSION}/kubeconform-linux-amd64.tar.gz"
-        tar -xzf "$tmp/kubeconform.tgz" -C "$tmp" kubeconform
-        sudo install -D -m 0755 "$tmp/kubeconform" /usr/local/lib/kubeconform/kubeconform
-        sudo install -m 0755 "$GITHUB_ACTION_PATH/kubeconform.sh" /usr/local/bin/kubeconform
-        rm -rf "$tmp"
+        bin="$(mise which kubeconform)"
         mkdir -p "$CACHE"
+        install -D -m 0755 "$GITHUB_ACTION_PATH/kubeconform.sh" "$WRAPPER_DIR/kubeconform"
         {
-          echo "KUBECONFORM_BIN=/usr/local/lib/kubeconform/kubeconform"
+          echo "KUBECONFORM_BIN=$bin"
           echo "KUBECONFORM_CACHE=$CACHE"
         } >> "$GITHUB_ENV"
-        /usr/local/lib/kubeconform/kubeconform -v
+        echo "$WRAPPER_DIR" >> "$GITHUB_PATH"
+        "$bin" -v

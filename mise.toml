@@ -3,6 +3,8 @@ min_version = "2026.12.19"
 [tools]
 helm = "4.3.3"
 jq = "1.8.2"
+kubeconform = "0.8.0"
+kustomize = "5.8.3"
 pre-commit = "4.7.0"
 python = "3.15.3"
 scaleway = "2.69.0"
