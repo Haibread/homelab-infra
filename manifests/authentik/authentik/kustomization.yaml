@@ -7,6 +7,7 @@ resources:
 - database.yaml
 - httproute.yaml
 - httproute-public.yaml
+- networkpolicies.yaml
 - referencegrant.yaml
 - securitypolicy-media-admins.yaml
 - bucket-authentik-pg-backups.yaml
