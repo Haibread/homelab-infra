@@ -22,6 +22,15 @@ spec:
       annotations:
         serviceName: etcd
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # The oldest files of the volumes belong to root: with this group, the
+        # kubelet lets etcd write to them.
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -37,6 +46,16 @@ spec:
       - name: etcd
         image: quay.io/coreos/etcd:v3.7.5
         imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
         ports:
         - name: etcd-client
           containerPort: 2379

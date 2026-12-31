@@ -19,6 +19,9 @@ spec:
     name: in-cluster
     namespace: reloader
   syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
     #automated:
     #  selfHeal: true
     #  prune: true

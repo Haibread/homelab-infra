@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: etcd
+  namespace: external-dns
+spec:
+  # Two of the three members keep the quorum.
+  maxUnavailable: 1
+  # Without a quorum, no member is ready: that must not block the drain of a node.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: etcd
