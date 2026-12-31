@@ -20,6 +20,9 @@ config:
             - "10.244.0.0/16"
 
 lapi:
+  # Not on the agent, which only reads the Secret when its pod is created.
+  deployAnnotations:
+    secret.reloader.stakater.com/auto: "true"
   env:
     # No account on the CrowdSec central API: it receives the addresses this
     # instance reports.

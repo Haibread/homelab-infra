@@ -120,6 +120,8 @@ controllers:
           # stop already saves first: the entrypoint traps SIGTERM, and the
           # nightly reboot calls save_server before shutting down.
           AUTO_SAVE_SPAN: "60.000000"
+        # No Reloader annotation: it would cut the players off without warning. The
+        # nightly reboot restarts the container, which then reads the new values.
         envFrom:
         - secretRef:
             name: palworld-secret

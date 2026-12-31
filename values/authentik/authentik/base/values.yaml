@@ -1,5 +1,11 @@
 global:
   revisionHistoryLimit: 0
+  # Not `auto`: the worker would restart on every change of the blueprints, which it
+  # applies without. authentik-config is mounted with a subPath, so a running pod
+  # never sees it change.
+  deploymentAnnotations:
+    secret.reloader.stakater.com/auto: "true"
+    configmap.reloader.stakater.com/reload: authentik-config
   env:
     - name: AUTHENTIK_SECRET_KEY
       valueFrom:

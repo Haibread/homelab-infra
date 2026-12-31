@@ -11,6 +11,8 @@ defaultPodOptions:
 
 controllers:
   godisco:
+    annotations:
+      reloader.stakater.com/auto: "true"
     # Two bots on one token would both answer each event.
     strategy: Recreate
     containers:

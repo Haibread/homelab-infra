@@ -23,6 +23,10 @@ resources:
   limits:
     memory: 1Gi
 
+# On the pods, as `annotations` would put it on every object of the chart.
+podAnnotations:
+  secret.reloader.stakater.com/auto: "true"
+
 persistence:
   enabled: false # Will use pg
 
