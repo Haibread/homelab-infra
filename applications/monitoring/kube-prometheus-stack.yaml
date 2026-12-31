@@ -8,7 +8,7 @@ spec:
   revisionHistoryLimit: 0
   sources:
   - repoURL: ghcr.io/prometheus-community/charts
-    targetRevision: "96.14.1"
+    targetRevision: "97.3.1"
     chart: kube-prometheus-stack
     helm:
       valueFiles:
