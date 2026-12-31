@@ -163,10 +163,15 @@ data:
                 model:
                   refId: restarts
                   instant: true
-                  # The busiest container, not their sum: the pods that stay on a node
-                  # count one or two restarts per container each time it reboots.
+                  # Each container, not their sum: the pods that stay on a node count one
+                  # or two restarts per container each time it reboots. A sidecar declared
+                  # as an init container is only in the second metric.
                   expr: |-
-                    max by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))
+                    max by (namespace, pod, container) (
+                      increase(kube_pod_container_status_restarts_total[1h])
+                      or
+                      increase(kube_pod_init_container_status_restarts_total[1h])
+                    )
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -184,8 +189,8 @@ data:
             labels:
               severity: warning
             annotations:
-              summary: '{{ if $values.restarts }}{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.restarts.Value }} times in an hour{{ else }}Pod restarting in a loop: no data{{ end }}'
-              description: '"kubectl logs --previous" shows why the last container stopped.'
+              summary: '{{ if $values.restarts }}{{ $labels.namespace }}/{{ $labels.pod }}: container {{ $labels.container }} restarted {{ humanize $values.restarts.Value }} times in an hour{{ else }}Pod restarting in a loop: no data{{ end }}'
+              description: '{{ if $values.restarts }}"kubectl logs -n {{ $labels.namespace }} {{ $labels.pod }} -c {{ $labels.container }} --previous" shows why it stopped.{{ end }}'
           - uid: pod-pending
             title: Pod stuck
             condition: threshold
