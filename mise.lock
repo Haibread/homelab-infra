@@ -262,50 +262,51 @@ url = "https://github.com/astral-sh/python-build-standalone/releases/download/20
 provenance = "github-attestations"
 
 [[tools.scaleway]]
-version = "2.69.0"
+version = "2.70.0"
 backend = "aqua:scaleway/scaleway-cli"
-specifiers = ["2.69.0"]
+specifiers = ["2.70.0"]
 
 [tools.scaleway."platforms.linux-arm64"]
-checksum = "sha256:0fa7a88067bcc2830faa89ae2ddfba96cb4343b942ad6cb48ec0ebb35e142079"
+checksum = "sha256:106e80fc80689a69875a4122725538cbf74d779f881df20cea5d4b763fae5ce3"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_linux_arm64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896408584"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_linux_arm64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978098213"
 
 [tools.scaleway."platforms.linux-arm64-musl"]
-checksum = "sha256:0fa7a88067bcc2830faa89ae2ddfba96cb4343b942ad6cb48ec0ebb35e142079"
+checksum = "sha256:106e80fc80689a69875a4122725538cbf74d779f881df20cea5d4b763fae5ce3"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_linux_arm64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896408584"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_linux_arm64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978098213"
 
 [tools.scaleway."platforms.linux-x64"]
-checksum = "sha256:510b99fc64ff8ce8297f0ac9b9fb6b1ad89b7fec238b3da93146b1872b0f4b37"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_linux_amd64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896408597"
+checksum = "sha256:d43b2f7bab33f331f4d92a116333ede361cca465a77c9383f9537412fe795d42"
+checksum_source = "mise-versions"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_linux_amd64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978099140"
 
 [tools.scaleway."platforms.linux-x64-musl"]
-checksum = "sha256:510b99fc64ff8ce8297f0ac9b9fb6b1ad89b7fec238b3da93146b1872b0f4b37"
+checksum = "sha256:d43b2f7bab33f331f4d92a116333ede361cca465a77c9383f9537412fe795d42"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_linux_amd64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896408597"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_linux_amd64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978099140"
 
 [tools.scaleway."platforms.macos-arm64"]
-checksum = "sha256:eb94a309c769056a77abde3a402dccf6bf6b29e17362f54129760989915256ea"
+checksum = "sha256:ea75be05240458bc232c8a99f085c753d9ea5bb733ac68d6e38e8b9fe5fa3f9e"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_darwin_arm64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896409375"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_darwin_arm64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978099463"
 
 [tools.scaleway."platforms.macos-x64"]
-checksum = "sha256:0148abf73f89f00d21bd1b26dbe21bdfd99523ff710a207ea2e95a946d56f0fb"
+checksum = "sha256:3e04d3f44a4cdb6456ad89f1491618c34292edfdb3676d6b55776e777990539e"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_darwin_amd64"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896409876"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_darwin_amd64"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978098580"
 
 [tools.scaleway."platforms.windows-x64"]
-checksum = "sha256:03140b696ad55a8b0137706ebeb1d58d5468acfe8f3d322fb9220765a4129114"
+checksum = "sha256:093d19a25e4bcca7287a7fce2167a91a4fff58d3ba7d2b14ac670d45c4749c15"
 checksum_source = "mise-versions"
-url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.69.0/scaleway-cli_2.69.0_windows_amd64.exe"
-url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/896409191"
+url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.70.0/scaleway-cli_2.70.0_windows_amd64.exe"
+url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/978099191"
 
 [[tools.shellcheck]]
 version = "0.12.0"
