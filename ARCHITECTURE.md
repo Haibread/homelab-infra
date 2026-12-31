@@ -723,9 +723,12 @@ flowchart LR
   user created again, or an authentik installed without its database, is someone
   else to Bookjar. The runbook
   [gives a library to another account](docs/restore-bookjar.md#give-a-library-to-an-account).
-- **Bookjar reaches authentik by `auth.basget.io`**, whose traffic leaves the
-  cluster and comes back through the router: the address in its tokens has to be
-  the one it asked. When that path fails, nobody can log in to Bookjar, and open
+- **WodTrack is its own OIDC client too**, and checks the group in the token. It
+  recognises an account by its email address at the first login, then by the `sub`.
+  It has no password login.
+- **Bookjar and WodTrack reach authentik by `auth.basget.io`**, whose traffic leaves
+  the cluster and comes back through the router: the address in the tokens has to be
+  the one they asked. When that path fails, nobody can log in to them, and open
   sessions go on.
 - **PostgreSQL also holds the cache, the sessions and the task queue**, so
   authentik is down when its database is, and there is no other store to run.
@@ -748,7 +751,8 @@ flowchart LR
   is only as protected as it is by itself.
 - Removing someone from the `bookjar-users` group does not close their session.
   [docs/restore-bookjar.md](docs/restore-bookjar.md#close-the-sessions-of-an-account) gives
-  the command that does.
+  the command that does. Nor does removing them from `wodtrack-users`: an open session
+  of WodTrack is renewed as long as it is used.
 - A client that is not a browser, such as a mobile application calling an API,
   cannot pass the gateway's login.
 - Files cannot be uploaded to authentik, which has no volume. Icons are given

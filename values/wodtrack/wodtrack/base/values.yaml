@@ -12,6 +12,16 @@ app:
   auth:
     existingSecret:
       name: wodtrack
+    passwordLogin: false
+    oidc:
+      issuerUrl: https://auth.basget.io/application/o/wodtrack/
+      clientId: wodtrack
+      # From manifests/wodtrack/wodtrack/, the same entry as in `authentik`.
+      existingSecret:
+        name: oidc-wodtrack
+        key: client-secret
+      allowedGroup: wodtrack-users
+      name: basget.io
   scan:
     existingSecret:
       name: wodtrack

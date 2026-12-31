@@ -181,6 +181,11 @@ worker:
         secretKeyRef:
           name: oidc-bookjar
           key: client-secret
+    - name: OIDC_WODTRACK_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: oidc-wodtrack
+          key: client-secret
   resources:
     requests:
       cpu: 200m
