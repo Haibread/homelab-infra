@@ -127,6 +127,15 @@ data:
           order: 0
           target: !KeyOf no-account
           stage: !KeyOf no-account-deny
+      # authentik does not read whether Google has verified the address, which is
+      # enough to open an account.
+      - model: authentik_sources_oauth.oauthsourcepropertymapping
+        id: google-verified-email
+        identifiers:
+          name: google-verified-email
+        attrs:
+          expression: |
+            return {"email": info.get("email") if info.get("verified_email") is True else ""}
       - model: authentik_sources_oauth.oauthsource
         id: google
         identifiers:
@@ -138,6 +147,8 @@ data:
           consumer_key: !Env GOOGLE_CLIENT_ID
           consumer_secret: !Env GOOGLE_CLIENT_SECRET
           user_matching_mode: email_link
+          user_property_mappings:
+            - !KeyOf google-verified-email
           authentication_flow: !Find [authentik_flows.flow, [slug, default-source-authentication]]
           enrollment_flow: !KeyOf no-account
       # authentik takes the primary address of a GitHub account even when GitHub
