@@ -209,6 +209,30 @@ prometheus.scrape "login" {
   }
   forward_to = [prometheus.remote_write.mimir.receiver]
 }
+// NFS port of both NAS, for the alert on it: pods mount their shares directly, so
+// the kubelet has no metrics of these volumes.
+prometheus.exporter.blackbox "nas" {
+  config = "{ modules: { tcp_connect: { prober: tcp, timeout: 5s } } }"
+  target {
+    name    = "nas-dell"
+    address = "192.168.0.95:2049"
+    module  = "tcp_connect"
+    labels  = { "nas" = "Dell" }
+  }
+  target {
+    name    = "nas-hp"
+    address = "192.168.0.150:2049"
+    module  = "tcp_connect"
+    labels  = { "nas" = "HP" }
+  }
+}
+prometheus.scrape "nas" {
+  targets = prometheus.exporter.blackbox.nas.targets
+  clustering {
+    enabled = true
+  }
+  forward_to = [prometheus.remote_write.mimir.receiver]
+}
 mimir.rules.kubernetes "local" {
   address = "http://mimir-gateway.monitoring"
   tenant_id = "platform-admin"
