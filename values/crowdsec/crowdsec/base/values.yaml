@@ -37,6 +37,12 @@ lapi:
     limits:
       cpu: null
       memory: 512Mi
+  securityContext:
+    allowPrivilegeEscalation: false
+    privileged: false
+    capabilities:
+      drop:
+        - ALL
   metrics:
     serviceMonitor:
       enabled: true
@@ -58,6 +64,20 @@ agent:
     limits:
       cpu: null
       memory: 256Mi
+  # Root, without any capability: the logs of the node are readable by root only.
+  securityContext:
+    allowPrivilegeEscalation: false
+    privileged: false
+    capabilities:
+      drop:
+        - ALL
+  wait_for_lapi:
+    securityContext:
+      allowPrivilegeEscalation: false
+      privileged: false
+      capabilities:
+        drop:
+          - ALL
   metrics:
     podMonitor:
       enabled: true
