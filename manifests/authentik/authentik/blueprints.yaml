@@ -233,17 +233,6 @@ data:
           order: 0
           target: !KeyOf second-factor-authorization
           stage: !KeyOf second-factor
-      # Google and GitHub logins ask for no second factor. Without the condition,
-      # authentik fails to delete a binding that is already gone, and applies
-      # nothing of this blueprint.
-      - model: authentik_flows.flowstagebinding
-        state: absent
-        conditions:
-          - !Find [authentik_flows.flowstagebinding, [order, -20], [target__slug, default-source-authentication]]
-        identifiers:
-          order: -20
-          target: !Find [authentik_flows.flow, [slug, default-source-authentication]]
-          stage: !KeyOf second-factor
       # Matches a bad reputation. Usernames are left out: anyone could lock an
       # account by failing its logins.
       - model: authentik_policies_reputation.reputationpolicy
@@ -254,16 +243,6 @@ data:
           check_ip: true
           check_username: false
           threshold: -5
-      # Not on the flow itself: that refuses Google and GitHub too, and only
-      # checks an address when a login starts.
-      - model: authentik_policies.policybinding
-        state: absent
-        identifiers:
-          order: 0
-          # Not `!Find`: it returns another ID of the flow, under which the
-          # binding is never found.
-          target: !AtIndex [!FindObject [authentik_flows.flow, [slug, default-authentication-flow]], policybindingmodel_ptr_id]
-          policy: !KeyOf failed-logins
       - model: authentik_stages_deny.denystage
         id: failed-logins-deny
         identifiers:
@@ -272,6 +251,8 @@ data:
           deny_message: >-
             Trop de tentatives échouées depuis votre connexion. Réessayez dans une heure, ou utilisez Google ou GitHub. /
             Too many failed attempts from your network. Try again in an hour, or use Google or GitHub.
+      # On a stage and not on the flow: there, the policy would refuse Google and
+      # GitHub too, and only check an address when a login starts.
       - model: authentik_flows.flowstagebinding
         id: deny-before-password
         identifiers:
