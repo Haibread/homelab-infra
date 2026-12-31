@@ -18,6 +18,11 @@ spec:
         minAvailable: 1
       envoyDeployment:
         replicas: 2
+      envoyService:
+        # Left to Cilium, a new cluster would give it the first free address,
+        # which CoreDNS asks for.
+        annotations:
+          lbipam.cilium.io/ips: 172.16.111.21
   telemetry:
     tracing:
       samplingRate: 100

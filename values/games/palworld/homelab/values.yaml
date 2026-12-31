@@ -15,4 +15,4 @@ service:
       lbipam.cilium.io/ips: 172.16.111.22
       # external-dns writes this into etcd under /skydns, CoreDNS serves it
       # for the newgamer.lan zone.
-      external-dns.alpha.kubernetes.io/hostname: palworld.newgamer.lan
+      external-dns.kubernetes.io/hostname: palworld.newgamer.lan
