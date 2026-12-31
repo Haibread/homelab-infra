@@ -643,6 +643,10 @@ data:
           client_secret: !Env OIDC_BOOKJAR_CLIENT_SECRET
           grant_types:
             - authorization_code
+            - refresh_token
+          # How long a session can go unused. It asks for a new token as it goes, which
+          # fails once the user is disabled, and tells the groups of the moment.
+          refresh_token_validity: days=30
           # Without a key, tokens are signed with the client secret, which Bookjar
           # refuses.
           signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
@@ -652,6 +656,7 @@ data:
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
             # Carries the groups, which Bookjar checks too.
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
           redirect_uris:
             - matching_mode: strict
               url: https://bookjar.basget.io/api/logins/callback
@@ -682,9 +687,8 @@ data:
           client_secret: !Env OIDC_WODTRACK_CLIENT_SECRET
           grant_types:
             - authorization_code
+            # As for Bookjar.
             - refresh_token
-          # How long a session can go unused. It asks for a new token as it goes, which
-          # fails once the user is disabled, and tells the groups of the moment.
           refresh_token_validity: days=30
           # WodTrack checks the ID token against the public key.
           signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]

@@ -1,6 +1,6 @@
 app:
   image:
-    tag: "0.1.0-rc13"
+    tag: "0.1.0-rc14"
   # The GHCR image package is private: `ghcr-pull` holds a token that has
   # `read:packages`.
   imagePullSecrets:

@@ -263,9 +263,9 @@ An account whose library holds something is refused: its books would be lost.
 
 ## Close the sessions of an account
 
-Removing someone from the `bookjar-users` group of authentik keeps them from
-logging in again, but their open sessions last up to 400 days after their last
-use. This closes them, with the number of the account that `bookjar accounts` gives:
+Bookjar closes by itself the sessions of someone who
+[lost their access](access.md#take-access-away). This closes them at once, with the
+number of the account that `bookjar accounts` gives:
 
 ```sh
 kubectl exec -n bookjar deploy/bookjar -c app -- /usr/local/bin/bookjar revoke-sessions -db /var/lib/bookjar/bookjar.db -account <number>
