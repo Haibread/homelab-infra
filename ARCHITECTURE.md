@@ -606,9 +606,9 @@ flowchart LR
   controls the mailbox can open the account with another Google or GitHub
   account. There is no enrolment: an administrator creates each user, and anyone
   else is refused. The `no-account` enrolment flow only shows that refusal.
-  From GitHub, only a primary address that GitHub has verified counts. Each of
-  these logins copies the display name from the provider, and nothing else: the
-  username is the identity of the account in SFTPGo.
+  Only an address that the provider has verified counts, and from GitHub, only the
+  primary one. Each of these logins copies the display name from the provider, and
+  nothing else: the username is the identity of the account in SFTPGo.
 - **A password login needs a second factor**, and is what the administrator
   uses. A user without one enrols it during the login. A passkey that verifies its
   user, by a fingerprint or a code, replaces both the password and the second
