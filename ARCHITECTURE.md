@@ -725,8 +725,8 @@ flowchart LR
   in its namespace that reads the same entry.
 - **Bookjar is its own OIDC client**, so its public route has no login at the
   gateway. That login needs a page load, which an installed web application does
-  not do in the background, and its session lasts 12 hours. Bookjar works offline and keeps a session for
-  400 days: authentik is only needed to log in.
+  not do in the background, and its session lasts 12 hours. Bookjar works offline and
+  keeps a session for 400 days: authentik is only needed to log in.
 - **Bookjar checks the group too**, in the token. An authentik application that
   loses its group binding is open to every user, without any warning.
 - **Bookjar gives each authentik user a library**, and recognises them by the `sub` of
@@ -737,6 +737,12 @@ flowchart LR
 - **WodTrack is its own OIDC client too**, and checks the group in the token. It
   recognises an account by its email address at the first login, then by the `sub`.
   It has no password login.
+- **WodTrack asks authentik every hour of use whether a session may go on**, with a
+  refresh token. authentik refuses for a disabled user, and otherwise gives the groups
+  of the moment, which WodTrack checks itself. A session goes on while authentik does
+  not answer. A refresh token is replaced each time, and lasts as long as the client
+  in [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml) says: after that
+  time without use, one logs in again.
 - **Bookjar and WodTrack reach authentik by `auth.basget.io`**, whose traffic leaves
   the cluster and comes back through the router: the address in the tokens has to be
   the one they asked. When that path fails, nobody can log in to them, and open
@@ -761,10 +767,8 @@ flowchart LR
 - authentik cannot tell whether a Google or GitHub account has a second factor.
 - The gateway's login covers the public route alone. On the LAN, an application
   is only as protected as it is by itself.
-- Removing someone from the `bookjar-users` group does not close their session.
-  [docs/restore-bookjar.md](docs/restore-bookjar.md#close-the-sessions-of-an-account) gives
-  the command that does. Nor does removing them from `wodtrack-users`: an open session
-  of WodTrack is renewed as long as it is used.
+- Taking someone's access away does not close every session at once.
+  [docs/access.md](docs/access.md#take-access-away) says how long each one lasts.
 - A client that is not a browser, such as a mobile application calling an API,
   cannot pass the gateway's login.
 - Files cannot be uploaded to authentik, which has no volume. Icons are given
@@ -772,7 +776,8 @@ flowchart LR
 - An authentik upgrade that changes the default login flow brings its default
   title back, until the blueprints change.
 
-The procedures for when authentik is down or lost are in
+[docs/access.md](docs/access.md) says how to give and take away access. The
+procedures for when authentik is down or lost are in
 [docs/restore-authentik.md](docs/restore-authentik.md). The record of this choice is
 [ADR 0002](docs/adr/0002-authenticate-users-with-authentik.md), and of the Google
 and GitHub logins

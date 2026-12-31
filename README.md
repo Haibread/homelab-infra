@@ -73,7 +73,7 @@ every night.
 | `values/`       | Helm values per app: `base/`, and `homelab/` for overrides.   |
 | `manifests/`    | Kustomize overlays and raw resources applied on top of the Helm releases. |
 | `talos/`        | Configuration of the Talos nodes, as patches: see [docs/talos.md](docs/talos.md). |
-| `docs/`         | Rebuild and restore procedures, management of the secrets, and architecture decision records in `docs/adr/`. |
+| `docs/`         | Rebuild and restore procedures, management of the access and of the secrets, and architecture decision records in `docs/adr/`. |
 | `renovate.json` | Dependency update automation.                                 |
 
 Adding an application is described in [CLAUDE.md](CLAUDE.md).
