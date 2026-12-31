@@ -690,10 +690,14 @@ flowchart LR
   checks its own access, and the whole list is in the source of the page. The
   groups come from the ID token that the gateway forwards. nginx writes its claims
   in the page, without the signature. A change of group shows at the next login.
-- **These applications have no LAN address, and Radarr, Sonarr, Lidarr and
-  Prowlarr no login of their own.** They speak no OIDC, but can leave the login
+- **These applications have no LAN address, and Radarr, Sonarr, Lidarr, Prowlarr
+  and Bazarr no login of their own.** They speak no OIDC, but can leave the login
   to what stands in front of them. A second route, on the LAN, would be a way
-  around it. Inside the cluster, any pod can open their interface.
+  around it. So would a pod of the cluster:
+  [networkpolicies.yaml](manifests/media-management/home/networkpolicies.yaml)
+  closes the `media-management` namespace, except to the gateways, to SFTP and to
+  the calls that its applications make to each other. An application that calls
+  another one needs a rule there.
 - **Access is checked again every 12 hours**, when the gateway's session ends
   and the browser goes back to authentik, without a prompt while the user is
   still logged in there, which lasts 14 days. The session is not renewed by a

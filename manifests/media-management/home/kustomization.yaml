@@ -5,6 +5,7 @@ namespace: media-management
 
 resources:
 - httproute.yaml
+- networkpolicies.yaml
 - securitypolicy.yaml
 
 configMapGenerator:
