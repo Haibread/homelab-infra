@@ -37,6 +37,9 @@ controllers:
           ENFORCE_WHITELIST: "true"
           ONLINE_MODE: "true"
           MOTD: Cobblemon Academy 2.0 (2.2.0)
+          # The image kills the server after this many seconds, 60 by default. Below
+          # terminationGracePeriodSeconds.
+          STOP_DURATION: "150"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

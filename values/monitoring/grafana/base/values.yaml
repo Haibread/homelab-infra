@@ -19,9 +19,9 @@ serviceMonitor:
 resources:
   requests:
     cpu: 100m
-    memory: 512Mi
+    memory: 768Mi
   limits:
-    memory: 1Gi
+    memory: 1.5Gi
 
 # On the pods, as `annotations` would put it on every object of the chart.
 podAnnotations:
