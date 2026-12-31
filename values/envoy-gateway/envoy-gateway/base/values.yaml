@@ -9,7 +9,5 @@ config:
     provider:
       type: Kubernetes
     extensionApis:
-      # Not strictly required, but recommended for backward/future compatibility.
-      enableEnvoyPatchPolicy: true
       # The route of Jellyfin goes to a Backend, not to a Service.
       enableBackend: true

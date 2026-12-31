@@ -1,7 +1,6 @@
 resources:
   - cluster.yaml
   - cephblockpool-ssd.yaml
-  #- cephblockpool-nvme.yaml
   - cephobjectstore-main.yaml
   - storageclass-default.yaml
   - bucket-storage-class.yaml

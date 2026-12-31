@@ -71,17 +71,6 @@ kafka:
 
 alertmanager:
   enabled: false
-  persistentVolume:
-    enabled: true
-  replicas: 2
-  resources:
-    limits:
-      memory: 1.4Gi
-    requests:
-      cpu: 1
-      memory: 1Gi
-  statefulSet:
-    enabled: true
 
 compactor:
   persistentVolume:
@@ -109,7 +98,7 @@ distributor:
 ingester:
   persistentVolume:
     size: 50Gi
-  replicas: 4
+  replicas: 6
   resources:
     limits:
       memory: 6Gi
@@ -117,17 +106,6 @@ ingester:
       cpu: 500m
       memory: 2Gi
   topologySpreadConstraints: {}
-  affinity:
-    podAntiAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        - labelSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/component
-                operator: In
-                values:
-                  - ingester
-          topologyKey: "kubernetes.io/hostname"
-
   zoneAwareReplication:
     topologyKey: "kubernetes.io/hostname"
   env: *global_env
@@ -239,16 +217,6 @@ store_gateway:
       cpu: 250m
       memory: 768Mi
   topologySpreadConstraints: {}
-  affinity:
-    podAntiAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        - labelSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/component
-                operator: In
-                values:
-                  - store-gateway
-          topologyKey: "kubernetes.io/hostname"
   zoneAwareReplication:
     topologyKey: "kubernetes.io/hostname"
   env: *global_env

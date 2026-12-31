@@ -194,8 +194,8 @@ flowchart LR
   images that the cluster starts from.
 - **The router is the second DNS server of the LAN**, so the Internet and the name of
   the Kubernetes API still resolve when the cluster is down. A client may ask it at any
-  time: it forwards `newgamer.lan` to CoreDNS to give the same answers, but it blocks
-  nothing. Its settings are not in this repository.
+  time: it forwards `newgamer.lan` to CoreDNS, but it blocks nothing and does not know
+  the names in `homelab.lan`. Its settings are not in this repository.
 - **The nodes know the address of the Kubernetes API by themselves**, from the static
   hosts of [common.yaml](talos/patches/common.yaml), because its name is in
   `newgamer.lan`. Blocky and the router hold the same three addresses for the LAN.
@@ -217,7 +217,8 @@ flowchart LR
   updated: its two others keep the quorum. A member counts as back once it reads through
   the quorum again.
 - **CoreDNS sends the names it does not serve to Blocky**, so a client that uses it
-  directly gets the same answers.
+  directly gets the same answers, except for the name of the Kubernetes API, which it
+  does not have.
 - **Two lists from [HaGeZi](https://github.com/hagezi/dns-blocklists) do the blocking**,
   one for advertising and tracking, one for threats. They block whole domains, where
   a hosts file misses every subdomain it does not name. The next stricter level blocks
@@ -321,7 +322,8 @@ Alloy finds them in every namespace.
   Envoy and Grafana expose thousands each that no dashboard reads. A missing
   metric is therefore often dropped here, by `metricRelabelings`.
 - **Mimir refuses new series past a limit**, to protect its ingesters. It counts
-  those still in memory, about twice those being written.
+  those still in memory: about as many as those being written, and several times more
+  after the nodes restart.
 
 ## Downloads behind a VPN
 
@@ -474,7 +476,8 @@ but not save them.
 - **The dashboard of a component comes from its own project**: from its chart when
   the chart offers one, otherwise as an unchanged copy next to the home page,
   whose header gives the source and the licence. A panel about a feature the
-  cluster does not use stays empty.
+  cluster does not use stays empty, and so do the latency panels of Loki and Mimir
+  that read recording rules, as those rules are not loaded.
 - **The service graph comes from the traces.** It is in the Explore page, under Tempo.
   Tempo derives it from the spans and stores it in Mimir as metrics. It shows the
   gateways, the applications that send traces, and the databases those name.

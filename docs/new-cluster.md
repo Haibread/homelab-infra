@@ -48,7 +48,7 @@ Argo CD installs everything else, and manages these three afterwards.
    helm install cilium cilium --repo https://helm.cilium.io/ \
      --version "$(yq '.spec.sources[0].targetRevision' applications/kube-system/cilium.yaml)" \
      --namespace kube-system \
-     -f values/kube-system/cilium/base/values.yaml -f values/kube-system/cilium/homelab/values.yaml
+     -f values/kube-system/cilium/base/values.yaml
    kubectl wait node --all --for=condition=Ready --timeout=10m
    ```
 
@@ -58,7 +58,7 @@ Argo CD installs everything else, and manages these three afterwards.
    helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
      --version "$(yq '.spec.sources[0].targetRevision' applications/argocd/argocd.yaml)" \
      --namespace argocd --create-namespace \
-     -f values/argocd/argocd/base/values.yaml -f values/argocd/argocd/homelab/values.yaml \
+     -f values/argocd/argocd/base/values.yaml \
      --set server.httproute.enabled=false --set server.grpcroute.enabled=false --wait
    ```
 

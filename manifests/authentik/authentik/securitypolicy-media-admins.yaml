@@ -1,6 +1,6 @@
 # One login for every route with this label. Selecting routes of another
 # namespace takes a ReferenceGrant there, and without it Envoy Gateway skips them
-# in silence, which would publish them with no login: hence one policy each.
+# in silence, which leaves them on the default 403: hence one policy each.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:

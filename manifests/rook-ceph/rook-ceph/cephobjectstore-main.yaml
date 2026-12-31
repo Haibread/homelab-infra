@@ -15,7 +15,7 @@ spec:
       dataChunks: 2
       codingChunks: 1
     parameters:
-      # Ceph Tentacle v20 has optimizations that need to be explicitly enabled
+      # Fast erasure coding, which cannot be turned off on an existing pool.
       allow_ec_optimizations: "true"
   preservePoolsOnDelete: false
   gateway:

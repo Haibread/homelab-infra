@@ -13,7 +13,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/games/godisco/base/values.yaml
-      - $values/values/games/godisco/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values

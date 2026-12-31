@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/kube-system/cilium/base/values.yaml
-      - $values/values/kube-system/cilium/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
@@ -41,9 +40,6 @@ spec:
     - '.data["tls.crt"]'
     - '.data["tls.key"]'
   syncPolicy:
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true

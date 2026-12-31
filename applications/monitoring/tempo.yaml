@@ -12,7 +12,6 @@ spec:
     helm:
       valueFiles:
       - $values/values/monitoring/tempo/base/values.yaml
-      - $values/values/monitoring/tempo/homelab/values.yaml
   - repoURL: https://github.com/Haibread/homelab-infra.git
     targetRevision: "main"
     ref: values
@@ -26,9 +25,6 @@ spec:
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: privileged
-    #automated:
-    #  selfHeal: true
-    #  prune: true
     syncOptions:
     - ApplyOutOfSyncOnly=true
     - CreateNamespace=true

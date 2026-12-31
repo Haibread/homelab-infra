@@ -84,7 +84,7 @@ Grafana, Loki (logs), Mimir (long-term metrics), Alloy (agent). Prometheus itsel
 - **KubeVirt** runs VMs on the cluster (Multus provides their extra NICs)
 
 ### Media Stack (`media-management/` namespace)
-Radarr, Sonarr, Lidarr, Bazarr, Prowlarr, Flaresolverr, Tautulli, Seerr — all using the `bjw-s/app-template` Helm chart.
+Radarr, Sonarr, Lidarr, Bazarr, Prowlarr, Flaresolverr, Tautulli, Seerr — all using the `bjw-s/app-template` Helm chart, except Seerr, which has its own.
 
 **SFTPGo** gives access to the files of the NAS over the web and SFTP, with one instance per audience — see `ARCHITECTURE.md`.
 
