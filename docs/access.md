@@ -27,8 +27,7 @@ They can no longer log in, but a page that is already open goes on for a while:
 
 | Application | Closed within |
 | --- | --- |
-| WodTrack | an hour of use |
-| Bookjar | up to 400 days after the last use |
+| Bookjar, WodTrack | an hour of use |
 | The others | 12 hours |
 
 To close Bookjar at once, see

@@ -725,8 +725,7 @@ flowchart LR
   in its namespace that reads the same entry.
 - **Bookjar is its own OIDC client**, so its public route has no login at the
   gateway. That login needs a page load, which an installed web application does
-  not do in the background, and its session lasts 12 hours. Bookjar works offline and
-  keeps a session for 400 days: authentik is only needed to log in.
+  not do in the background, and its session lasts 12 hours. Bookjar works offline.
 - **Bookjar checks the group too**, in the token. An authentik application that
   loses its group binding is open to every user, without any warning.
 - **Bookjar gives each authentik user a library**, and recognises them by the `sub` of
@@ -737,11 +736,12 @@ flowchart LR
 - **WodTrack is its own OIDC client too**, and checks the group in the token. It
   recognises an account by its email address at the first login, then by the `sub`.
   It has no password login.
-- **WodTrack asks authentik every hour of use whether a session may go on**, with a
-  refresh token. authentik refuses for a disabled user, and otherwise gives the groups
-  of the moment, which WodTrack checks itself. A session goes on while authentik does
-  not answer. A refresh token is replaced each time, and lasts as long as the client
-  in [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml) says: after that
+- **Bookjar and WodTrack ask authentik every hour of use whether a session may go
+  on**, with a refresh token. authentik refuses for a disabled user, and otherwise
+  gives the groups of the moment, which the application checks itself. A session goes
+  on while authentik does not answer. A refresh token is replaced each time, and lasts
+  as long as the clients of
+  [blueprints.yaml](manifests/authentik/authentik/blueprints.yaml) say: after that
   time without use, one logs in again.
 - **Bookjar and WodTrack reach authentik by `auth.basget.io`**, whose traffic leaves
   the cluster and comes back through the router: the address in the tokens has to be
