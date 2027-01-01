@@ -203,8 +203,12 @@ data:
                 model:
                   refId: pending
                   instant: true
+                  # Bookjar has rules of its own.
                   expr: |-
-                    max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"})
+                    max by (namespace, pod) (
+                      kube_pod_status_phase{phase=~"Pending|Unknown"}
+                        unless kube_pod_status_phase{namespace="bookjar", pod=~"bookjar-.+"}
+                    )
               - refId: threshold
                 datasourceUid: __expr__
                 model:
@@ -238,7 +242,7 @@ data:
                   instant: true
                   expr: |-
                     sum by (namespace, workload) (
-                      label_replace(kube_deployment_spec_replicas - kube_deployment_status_replicas_available, "workload", "$1", "deployment", "(.+)")
+                      label_replace((kube_deployment_spec_replicas unless kube_deployment_spec_replicas{namespace="bookjar", deployment="bookjar"}) - kube_deployment_status_replicas_available, "workload", "$1", "deployment", "(.+)")
                       or label_replace(kube_statefulset_replicas - kube_statefulset_status_replicas_ready, "workload", "$1", "statefulset", "(.+)")
                       or label_replace(kube_daemonset_status_desired_number_scheduled - kube_daemonset_status_number_ready, "workload", "$1", "daemonset", "(.+)")
                     )
@@ -272,8 +276,9 @@ data:
                 model:
                   refId: failed
                   instant: true
+                  # "Bookjar error" speaks for the check of its backup.
                   expr: |-
-                    max by (namespace, job_name) ((kube_job_failed{condition="true"} == 1) and on (namespace, job_name) (time() - kube_job_created < 86400))
+                    max by (namespace, job_name) ((kube_job_failed{condition="true"} unless kube_job_failed{namespace="bookjar", job_name=~"(bookjar-)?backup-check.*"}) == 1 and on (namespace, job_name) (time() - kube_job_created < 86400))
               - refId: threshold
                 datasourceUid: __expr__
                 model:

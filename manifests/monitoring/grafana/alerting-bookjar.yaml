@@ -1,0 +1,305 @@
+# What each alert means, and what to do about it: docs/bookjar-alerts.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-bookjar
+  namespace: monitoring
+  labels:
+    grafana_alert: 'true'
+data:
+  bookjar.yaml: |-
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: bookjar
+        folder: Applications
+        interval: 1m
+        rules:
+          - uid: bookjar-down
+            title: Bookjar is down
+            condition: threshold
+            data:
+              - refId: available
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: mimir
+                model:
+                  refId: available
+                  instant: true
+                  # A Deployment that no longer exists counts as down. The general rules leave
+                  # this one out, or the same outage would be announced twice.
+                  expr: |-
+                    max(kube_deployment_status_replicas_available{namespace="bookjar", deployment="bookjar"})
+                      or 0 * max(kube_namespace_created)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: available
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 10m
+            # "Metrics no longer collected" speaks for kube-state-metrics.
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: Bookjar has had no running pod for 10 minutes
+              description: Nobody can open it, except for what a phone keeps on the device.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-is-down
+          - uid: bookjar-error
+            title: Bookjar error
+            condition: threshold
+            data:
+              - refId: errors
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: errors
+                  queryType: instant
+                  # Anchored: the log also holds addresses that a visitor chooses.
+                  # A phone that loses its network cancels a request, which is no error.
+                  # "Error:" is how "litestream restore" ends. Its replication and the off-site
+                  # backup have their own rules.
+                  expr: |-
+                    sum by (container) (count_over_time({namespace="bookjar", container=~".+", container!~"backup|restic"}
+                      |~ `^time=\S+ level=ERROR|^Error: |msg="http: panic|^panic:|^fatal error:`
+                      !~ `context canceled|interrupted \(9\)` [10m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: errors
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 0
+            for: 0s
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'Bookjar logged {{ $values.errors.Value }} error(s) in 10 minutes, in the "{{ $labels.container }}" container'
+              description: '{{ if eq $labels.container "app" }}Something failed in the application. The log says what.{{ else }}The backup could not be checked or restored. The check also fails while no library holds a book.{{ end }}'
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-error
+          - uid: bookjar-replication
+            title: Bookjar is no longer backed up
+            condition: failing
+            data:
+              - refId: failed
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: failed
+                  queryType: instant
+                  # When the last error was. Litestream says when it writes again, so two short
+                  # outages of the bucket are not a long one.
+                  expr: |-
+                    max(max_over_time({namespace="bookjar", container="backup"} |~ `^time=\S+ level=ERROR|^Error: `
+                      | label_format at=`{{ __timestamp__ | unixEpochMillis }}` | unwrap at [10m])) or vector(0)
+              - refId: recovered
+                relativeTimeRange:
+                  from: 600
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: recovered
+                  queryType: instant
+                  expr: |-
+                    max(max_over_time({namespace="bookjar", container="backup"} |~ `msg="(replica sync recovered|sync recovered|compaction complete)"`
+                      | label_format at=`{{ __timestamp__ | unixEpochMillis }}` | unwrap at [10m])) or vector(0)
+              - refId: failing
+                datasourceUid: __expr__
+                model:
+                  refId: failing
+                  type: math
+                  expression: $failed > $recovered
+            for: 15m
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: Litestream has failed to write to the bucket of Bookjar for 15 minutes
+              description: The application works, but what is written now exists on its volume only.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-is-no-longer-backed-up
+          - uid: bookjar-lookups
+            title: Bookjar finds no books
+            condition: threshold
+            data:
+              - refId: failures
+                relativeTimeRange:
+                  from: 3600
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: failures
+                  queryType: instant
+                  # A title search is cancelled at each keystroke, and "no request
+                  # before" is the application sparing the source. "title search failed" may
+                  # be about another source.
+                  expr: |-
+                    sum(count_over_time({namespace="bookjar", container="app"}
+                      |~ `msg="BnF (lookup|search) failed"`
+                      !~ `context canceled|no request before` [1h])) or vector(0)
+              - refId: format
+                relativeTimeRange:
+                  from: 46800
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: format
+                  queryType: instant
+                  expr: |-
+                    sum(count_over_time({namespace="bookjar", container="app"}
+                      |~ `msg="BnF (lookup|search) failed" .*answer in an unexpected format` [13h])) or vector(0)
+              - refId: waiting
+                relativeTimeRange:
+                  from: 46800
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: waiting
+                  queryType: instant
+                  # When a scanned book was last put off. Bookjar tries again after 1 minute,
+                  # then less and less, down to every 12 hours: with one book, the failures
+                  # leave the hour above long before the BnF is back.
+                  expr: |-
+                    max(max_over_time({namespace="bookjar", container="app"}
+                      |= `msg="record lookup failed, will retry"` |~ `BnF:|catalogue\.bnf\.fr`
+                      | label_format at=`{{ __timestamp__ | unixEpochMillis }}` | unwrap at [13h])) or vector(0)
+              - refId: answered
+                relativeTimeRange:
+                  from: 46800
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: answered
+                  queryType: instant
+                  # When the BnF last answered. "took=0s" is a record that Bookjar had kept.
+                  expr: |-
+                    max(max_over_time({namespace="bookjar", container="app"}
+                      |~ `msg="record found" .*source=bnf |msg="no record for this book"` != `took=0s`
+                      | label_format at=`{{ __timestamp__ | unixEpochMillis }}` | unwrap at [13h])) or vector(0)
+              - refId: state
+                datasourceUid: __expr__
+                model:
+                  refId: state
+                  type: math
+                  # 2 or 3: the BnF is down. 1: a book still waits for it. 0: all is well.
+                  expression: 2 * ($failures > 4 || ($format > 0 && $waiting > $answered)) + ($waiting > $answered)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: state
+                  conditions:
+                    # Starts at 2, and only ends at 0.
+                    - evaluator:
+                        type: gt
+                        params:
+                          - 1
+                      unloadEvaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 0s
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: warning
+            annotations:
+              summary: 'The BnF {{ if gt $values.format.Value 0.0 }}answers in a format Bookjar cannot read{{ else }}does not answer Bookjar{{ end }}'
+              description: Scanned books stay in the list without their record, and titles are hard to find. They can still be typed by hand.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-finds-no-books
+          - uid: bookjar-image-pull
+            title: Bookjar image cannot be downloaded
+            condition: threshold
+            data:
+              - refId: failures
+                relativeTimeRange:
+                  from: 1800
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: failures
+                  queryType: instant
+                  # Only a refusal: a registry that is down says nothing about the token.
+                  expr: |-
+                    sum(count_over_time({namespace="bookjar", job="kubernetes_events"}
+                      |= `Failed to pull image` |~ `(?i)unauthorized|forbidden|denied` [30m]))
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: failures
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        # The kubelet tries again by itself, and a registry can refuse once by mistake.
+                        params:
+                          - 2
+            for: 0s
+            noDataState: OK
+            execErrState: KeepLast
+            labels:
+              severity: critical
+            annotations:
+              summary: The registry refuses to give the image of Bookjar to the cluster
+              description: The "ghcr-pull" token has probably expired. A running application goes on, but would not start on another node.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-image-cannot-be-downloaded
+      - orgId: 1
+        name: bookjar-weekly
+        folder: Applications
+        # Each evaluation reads 8 days of logs.
+        interval: 10m
+        rules:
+          - uid: bookjar-backup-check
+            title: Bookjar backup not checked for 8 days
+            condition: threshold
+            data:
+              - refId: checks
+                relativeTimeRange:
+                  from: 691200
+                  to: 0
+                datasourceUid: loki
+                model:
+                  refId: checks
+                  queryType: instant
+                  expr: sum(count_over_time({namespace="bookjar", container="check"} |= `msg="backup check passed"` [8d])) or vector(0)
+              - refId: threshold
+                datasourceUid: __expr__
+                model:
+                  refId: threshold
+                  type: threshold
+                  expression: checks
+                  conditions:
+                    - evaluator:
+                        type: lt
+                        params:
+                          - 1
+            for: 1h
+            noDataState: Alerting
+            # Without Loki, none of the other alerts on Bookjar can fire either.
+            execErrState: Alerting
+            labels:
+              severity: critical
+            annotations:
+              summary: No check of the Bookjar backup has passed for 8 days, or its logs cannot be read
+              description: Nothing proves that the library could be restored. The check also fails while no library holds a book.
+              runbook_url: https://github.com/Haibread/homelab-infra/blob/main/docs/bookjar-alerts.md#bookjar-backup-not-checked-for-8-days
