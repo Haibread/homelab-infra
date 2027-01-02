@@ -33,7 +33,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: pre-commit python shellcheck task
@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: kubeconform
@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: kubeconform
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: jq kubeconform kustomize yq
@@ -136,7 +136,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: helm jq kubeconform kustomize yq
@@ -185,7 +185,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: helm yq
@@ -208,7 +208,7 @@ jobs:
         with:
           persist-credentials: false
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: helm jq task yq
@@ -226,7 +226,7 @@ jobs:
         with:
           persist-credentials: false
       - name: install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7  # v5.8.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f  # v5.9.1
         with:
           cache: false
           install_args: talosctl task yq
